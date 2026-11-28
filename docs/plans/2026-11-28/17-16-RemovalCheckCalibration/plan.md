@@ -1,0 +1,211 @@
+# Calibrate the removal check: how large a busy-hour effect can M2 see? (L3)
+
+*Created 28 Nov 2026 (Matteo + agent) from section 7.1 of Matteo's meeting prep, checked against
+`main` after PR #8, the 26 Nov meeting log (`docs/log/ta_feedback.md`, items 9–10, open item L3)
+and Luca's D29 branch (`claude/project-thread-jyusky`). Proposed, not a decision: L3 is Luca's
+item, so agree first on who runs it; the planted rule needs a D-number before any training run.*
+
+## 1. Problem
+
+M2 (the extra loss of `all` over `values` under state-dependent removal, against random removal
+of the same number of values per variable) is about 0 on the real models: 0 of 18 mortality and 3
+of 36 sepsis intervals exclude 0, with no trend in p (`results/cloud_retrain_2026-11-24/`). Two
+readings fit this, and today we cannot tell them apart:
+
+1. the models are not sensitive to the busy-hour measurements, or
+2. the check cannot see that kind of sensitivity.
+
+Why the check could be blind:
+
+- A removed busy-hour extra is usually a repeat, so forward fill puts back almost the same value.
+- The rest of the cue stays: the normal tests of that hour, the other busy hours, the gaps
+  around them.
+- Abnormal values carry the same warning as the extra tests.
+- The `values` reference also sees most of the pattern (D29 leak audit: 81% of mortality
+  measurements show up as a change of x), so it absorbs part of any effect.
+- The intervals are about as wide as the effects we look for: M2 half-widths are 0.002–0.008
+  for mortality and 0.005–0.015 for sepsis before onset.
+
+The planted habit (E5) does not settle this. Its runs were only evaluated with the rule switched
+off: `scripts/evaluate_runs.py` schedules only `planted_off` for planted runs, and
+`results/runs.csv` has no removal rows for them. E5 shows that the models learn a habit and that
+switching it off detects it. It does not show that M2 would.
+
+## 2. Goal
+
+Two statements for the report (RQ2), per model and removal rule:
+
+1. **Equivalence:** M2 lies within ±δ, a margin fixed in advance, or else the largest effect
+   the interval allows.
+2. **Detection power:** "The removal check detects a planted busy-hour sensitivity of X AUROC.
+   On the real models it finds nothing, so a real sensitivity of this kind is most likely
+   smaller than X."
+
+## 3. Steps
+
+### Step 0 · The largest effect the current intervals allow (no compute)
+
+Largest upper 95% bound of M2 in `results/cloud_retrain_2026-11-24/measures.csv` (mortality: all
+stays; sepsis: hours before onset):
+
+| Test set | extras (D5), 5–15% | whole busy hours (D27), 20–30% |
+| --- | --- | --- |
+| mortality | 0.008 | 0.011 |
+| sepsis, hospital 1 | 0.018 | 0.025 |
+| sepsis, hospital 2 | 0.018 | 0.021 |
+
+Proposed margin: δ = 0.01 AUROC, about the size of the whole mortality Δmask (+0.004 to
++0.012). Asking for the 95% interval to lie inside ±δ is stricter than a 5% equivalence test
+(which uses the 90% interval). Today only the mortality extras rule passes. A margin means little
+until we know what the check can detect, which is what steps 1–7 measure.
+
+### Step 1 · Code (one PR, tests on synthetic data)
+
+1. **Planted busy-hour rule** in `perturb/planted.py`, with the config
+   `planted: {rule: busy_extras, q1, q0}` next to the existing HR rule. Busy hours and extras
+   are defined as in D5 (`state_dependent_candidates`). Each extra is kept with probability
+   q1 = 0.8 if the patient died and q0 = q1 / s otherwise, in train, validation and test alike,
+   as in E5. Run names: `..._plantedBusy-q0.8-s<s>_seed<k>`. Removal only (invariants 1–3).
+2. **Two "off" conditions** for these runs (test time):
+   - *rule off*: every patient keeps each extra at the same overall rate. This removes all the
+     planted information.
+   - *timing off*: per patient, the same number of values of each variable as the rule
+     deleted, but taken at random hours (D16 matching). This keeps the planted difference in
+     counts and removes only *where* the deletions are.
+
+   M2 is blind to counts by design (its random removal is matched per variable), so its
+   calibration uses the timing-off loss.
+3. **Evaluation of planted runs:** for this rule, `scripts/evaluate_runs.py` schedules rule off,
+   timing off and the standard removal (D5 at 0.05 / 0.10 / 0.15, D27 at 0.20 / 0.25 / 0.30,
+   removal seed 0), applied to the planted test set the model was trained for. An opt-in flag
+   also runs removal on the old HR runs (step 2).
+4. **Measures:** `scripts/measures.py` computes M2 per strength for planted runs, and M3
+   `loss_off` and `timing_off` for `all`, `values` and all − values.
+5. **Modal runner** `scripts/modal_runs.py` (section 5).
+
+Gate: `ruff check . && ruff format --check . && pytest` pass, and the group agrees on the rule
+(D-number) before step 3.
+
+### Step 2 · Specificity: removal on the existing planted-HR runs (no training)
+
+Run the removal check on the 24 GRU runs of E5 / D24 (HR rule, q1 = 0.8; checkpoints in Matteo's
+`outputs/`). That habit is not tied to busy hours, and random removal takes as many HR values as
+state-dependent removal does. So M2 should stay near 0 even at s = 1.2, where switching the rule
+off costs 0.10–0.14. A result near 0 shows that M2 tests busy-hour timing only, and guards against
+reading "M2 ≈ 0" as "the models ignore the pattern". GRU-D and ODE-RNN only if Giulio still has
+their checkpoints.
+
+### Step 3 · Pilot: choose the strengths
+
+The extras are many (about 20% of a mortality patient's values, `results/removal_shares.csv`),
+but their number varies a lot between patients, so the E5 strengths (1.05–1.2) need not give
+the same effect here. Pilot: GRU `all` and `values`, seed 0, s ∈ {1.1, 1.25, 1.5, 2} (8 runs).
+Choose three strengths whose timing-off loss for `all` falls near 0.005, 0.02 and 0.05 (the
+range of the real Δmask and of E5), without saturation (test AUROC far below 0.99). Choose from
+M3 only: M2 is not computed on the pilot. Write the grid into the D-entry before step 4.
+
+### Step 4 · Training grid
+
+GRU, GRU-D and ODE-RNN (frozen tuned mortality configs) × `all`, `values` × s ∈ {1, a, b, c} ×
+seeds 0–2 = **72 runs**. The GRU seed-0 pilot runs at a, b and c count towards them. s = 1 is
+the control: the same 20% of extras deleted for everyone.
+
+### Step 5 · Evaluation (test time, no training)
+
+Every step-4 run gets rule off, timing off, extras removal (D5 at 0.05 / 0.10 / 0.15) and whole
+busy hours (D27 at 0.20 / 0.25 / 0.30). These can be added later from the saved checkpoints,
+without retraining:
+
+- D29's channel version, if D29 is accepted: `--channel pattern` on the `all` runs (x from the
+  planted test set, m and delta from the removed one), which needs no `values` reference. Check
+  that it uses the planted test set as the clean one.
+- Any rule that L2 adds (remove all busy hours, or flatten every hour to the median count).
+
+### Step 6 · Analysis → `results/removal_calibration/`
+
+Per model, rule and p:
+
+- x = M3 `timing_off` (all − values) for each strength; y = M2 with its 95% interval.
+- **Detection threshold X:** the x of the smallest strength from which every M2 interval lies
+  above 0 (or "not detected up to the largest x"). The primary level is p = 0.10 for the extras
+  rule (D17).
+- **Slope β** of M2 on x across strengths (least squares through 0, with an interval from the
+  same patient bootstrap draws). The real models' upper bound from step 0, divided by β, is the
+  largest busy-hour sensitivity the real result rules out.
+- Checks: M2 near 0 at s = 1 (as for the real models). M3 `loss_off` and `timing_off` are
+  reported for `all` and `values` separately, so a `values` model that learns the rule through
+  forward fill shows up.
+- Figure: M2 against x, one panel per model and one line per rule, with the real models' M2
+  intervals as a horizontal band.
+
+### Step 7 · A less circular cross-check (after step 6, optional)
+
+Steps 1–6 plant the habit into the very measurements that the extras check removes, which is the
+easiest case for the check. Step 5 already tests the extras-planted runs with whole-hour removal.
+The other direction needs new runs: plant on whole busy hours (`rule: busy_hours`, each busy hour
+kept whole with probability q1 or q0) and test with the extras rule. GRU, control and the middle
+strength: 12 runs. GRU-D and ODE-RNN (24 more runs) only if the GRU result differs from step 6.
+
+### Step 8 · Write-up
+
+The step-0 table and the step-6 sentence go into `docs/current/conclusions.md` with the limits
+below, and the work ledger gets a `done` line.
+
+## 4. Fixed in advance
+
+| Item | Choice |
+| --- | --- |
+| Interval | 95% paired patient bootstrap, mean over seeds 0–2, as for every M2 |
+| Detected | the interval lies above 0 |
+| Primary level | extras rule at p = 0.10 (D17); the other levels and D27 are reported too |
+| Margin δ | 0.01 AUROC (to agree) |
+| Strength grid | from the pilot's M3 only |
+
+## 5. Compute and storage
+
+- **CPU containers on Modal.** The mortality models are small (hidden size 128, batch 64, at
+  most 30 epochs; the GRU took about 4 s per epoch on a 14-core laptop CPU, 18 Nov), so GPUs buy
+  little, and heavy work does not run on a laptop. One container per run (4 cores, 4 GiB), all
+  in parallel. The student cluster (`docs/current/cluster.md`, never set up) is not needed at
+  this size.
+- **Cost:** about 90 training runs (8 pilot, 66 more for the grid, 12 cross-check) at about
+  6 minutes each with their evaluation: about 9 container-hours, about 2 USD. With step 2, the
+  measures and a smoke test: about 3 USD. Budget: 6 USD. Real costs from `modal billing report`
+  go into a spend table in `docs/current/cluster.md`.
+- **Storage: no Modal volume.** Code, configs, splits and the processed mortality data (7 MB)
+  go into the image. Each container returns its run folder (config, normalizer, checkpoint,
+  predictions: a few MB) to `outputs/` on the laptop. A copy goes to a private Hugging Face
+  bucket, so later evaluations (D29 channel, L2 rules) need no retraining and teammates can
+  reuse the checkpoints. Nothing patient-level goes into git (data rules).
+- **Smoke test first:** one run with `train.epochs=1` on Modal, then the pilot.
+
+## 6. Limits to state with the result
+
+1. It calibrates the check for one kind of habit: one that lives in busy hours and is tied to
+   the outcome by a fixed rule. A habit that sits elsewhere (which variables, the time of day,
+   test panels) can go unseen; step 2 shows this directly.
+2. The planted rule is clean. Real busy hours go with the patient's state, which the values also
+   show, so a real effect of the same size may be harder to see.
+3. Mortality only. Sepsis intervals are about twice as wide and the sepsis label is built from
+   labs (SOFA), so the sepsis threshold is likely higher. A sepsis version would take another 72
+   runs.
+4. One planting seed, one removal seed and three model seeds, as for the other measures.
+
+## 7. Open for the group
+
+- Who runs it: L3 is Luca's item, and this is Matteo's proposal for its detection-power part.
+- The margin δ = 0.01.
+- The planted rule and the pilot procedure, as a D-entry (draft below).
+- D29's channel version joins step 5 once D29 is decided.
+
+### Draft D-entry (next free number, once agreed)
+
+> Calibration of the removal check (L3). On mortality, keep each extra measurement of a busy
+> hour (D5 definition) with probability q1 = 0.8 for patients who died and q0 = q1 / s for the
+> others, in train, validation and test. Rule off: the same keep rate for everyone. Timing off:
+> the same per-variable counts, deleted at random hours. GRU, GRU-D, ODE-RNN × `all`, `values` ×
+> s ∈ {1, a, b, c} (from a GRU pilot, chosen on M3 only) × seeds 0–2. Evaluate rule off, timing
+> off and the standard removal (D5 at 5–15%, D27 at 20–30%, removal seed 0). Report the detection
+> threshold and the slope of M2 on the timing-off loss, per model and rule. Margin for "no
+> effect": ±0.01 AUROC. Reason: M2 ≈ 0 on the real models cannot be read as no sensitivity
+> without knowing what the check can detect (Sarah, 26 Nov, item 9).
