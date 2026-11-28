@@ -23,12 +23,16 @@ def get_device() -> torch.device:
 def git_commit() -> str:
     """Current commit of the repo, with "-dirty" if files changed since; "unknown" outside git.
 
-    Saved in every run's config.yaml (plan, rule 3) so a result can be traced to its code.
+    Saved in every run's config.yaml (plan, rule 3) so a result can be traced to its code. A
+    run on a machine without the repo's .git (Modal) gets it from ``MISSINGNESS_GIT_COMMIT``.
     """
+    import os
     import subprocess
 
     from missingness.paths import REPO_ROOT
 
+    if os.environ.get("MISSINGNESS_GIT_COMMIT"):
+        return os.environ["MISSINGNESS_GIT_COMMIT"]
     try:
         run = lambda *a: subprocess.run(  # noqa: E731
             ["git", *a], cwd=REPO_ROOT, capture_output=True, text=True, check=True
