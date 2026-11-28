@@ -95,6 +95,11 @@ off costs 0.10–0.14. A result near 0 shows that M2 tests busy-hour timing only
 reading "M2 ≈ 0" as "the models ignore the pattern". GRU-D and ODE-RNN only if Giulio still has
 their checkpoints.
 
+**Result (28 Nov, `results/removal_calibration/`):** with the extras rule, M2 stays within
+±0.004 at every strength (1 of 12 intervals excludes 0, at chance level). With whole busy hours
+at 30% and s = 1.2 it turns negative (−0.011): matched random removal then mimics the planted
+HR habit.
+
 ### Step 3 · Pilot: choose the strengths
 
 The extras are many (about 20% of a mortality patient's values, `results/removal_shares.csv`),
@@ -104,11 +109,18 @@ Choose three strengths whose timing-off loss for `all` falls near 0.005, 0.02 an
 range of the real Δmask and of E5), without saturation (test AUROC far below 0.99). Choose from
 M3 only: M2 is not computed on the pilot. Write the grid into the D-entry before step 4.
 
+**Result (28 Nov, `results/removal_calibration/`):** the timing-off loss of `all` is 0.000
+(s = 1.1), 0.020 (1.25), 0.026 (1.5) and 0.028 (2, saturated at test AUROC 0.990). It levels
+off near 0.03, so the 0.05 target cannot be reached with this rule. The rule-off loss is much
+larger (0.006, 0.099, 0.204, 0.246): the GRU learns the habit mostly as counts, which M2 cannot
+see by design. Proposed grid: **s ∈ {1, 1.1, 1.25, 1.5}**.
+
 ### Step 4 · Training grid
 
-GRU, GRU-D and ODE-RNN (frozen tuned mortality configs) × `all`, `values` × s ∈ {1, a, b, c} ×
-seeds 0–2 = **72 runs**. The GRU seed-0 pilot runs at a, b and c count towards them. s = 1 is
-the control: the same 20% of extras deleted for everyone.
+GRU, GRU-D and ODE-RNN (frozen tuned mortality configs) × `all`, `values` × s ∈ {1, 1.1, 1.25,
+1.5} × seeds 0–2 = **72 runs**. The 6 GRU seed-0 pilot runs at 1.1, 1.25 and 1.5 count towards
+them, so 66 are new (about 2 USD). s = 1 is the control: the same 20% of extras deleted for
+everyone.
 
 ### Step 5 · Evaluation (test time, no training)
 
@@ -194,6 +206,10 @@ below, and the work ledger gets a `done` line.
    labs (SOFA), so the sepsis threshold is likely higher. A sepsis version would take another 72
    runs.
 4. One planting seed, one removal seed and three model seeds, as for the other measures.
+5. M2 can only see timing. In the pilot the GRU learned most of the planted habit as counts
+   (rule-off loss 0.10–0.20, timing-off loss 0.02–0.03), so the calibration bounds a
+   busy-hour *timing* sensitivity. Sensitivity to how many tests a patient gets needs another
+   check (thinning, or a count-matched rule off).
 
 ## 7. Open for the group
 
@@ -208,7 +224,7 @@ below, and the work ledger gets a `done` line.
 > hour (D5 definition) with probability q1 = 0.8 for patients who died and q0 = q1 / s for the
 > others, in train, validation and test. Rule off: the same keep rate for everyone. Timing off:
 > the same per-variable counts, deleted at random hours. GRU, GRU-D, ODE-RNN × `all`, `values` ×
-> s ∈ {1, a, b, c} (from a GRU pilot, chosen on M3 only) × seeds 0–2. Evaluate rule off, timing
+> s ∈ {1, 1.1, 1.25, 1.5} (from a GRU pilot, chosen on M3 only) × seeds 0–2. Evaluate rule off, timing
 > off and the standard removal (D5 at 5–15%, D27 at 20–30%, removal seed 0). Report the detection
 > threshold and the slope of M2 on the timing-off loss, per model and rule. Margin for "no
 > effect": ±0.01 AUROC. Reason: M2 ≈ 0 on the real models cannot be read as no sensitivity

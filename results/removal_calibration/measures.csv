@@ -1,0 +1,67 @@
+measure,task,data_tag,model,planted_q1,planted_rule,inputs,setting,test_set,subset,metric,n_seeds,value,lo,hi,seed_values
+M3_loss_off,mortality,physionet2012,gru,0.8,busy_extras,all,s=1.1,test,all,auroc,1,0.006,0.0013,0.0105,[0.006]
+M3_loss_off,mortality,physionet2012,gru,0.8,busy_extras,values,s=1.1,test,all,auroc,1,0.0031,-0.0009,0.0074,[0.0031]
+M3_loss_off,mortality,physionet2012,gru,0.8,busy_extras,all-values,s=1.1,test,all,auroc,1,0.0029,-0.0014,0.0071,[0.0029]
+M3_timing_off,mortality,physionet2012,gru,0.8,busy_extras,all,s=1.1,test,all,auroc,1,-0.0002,-0.0032,0.0027,[-0.0002]
+M3_timing_off,mortality,physionet2012,gru,0.8,busy_extras,values,s=1.1,test,all,auroc,1,0.0006,-0.0025,0.0039,[0.0006]
+M3_timing_off,mortality,physionet2012,gru,0.8,busy_extras,all-values,s=1.1,test,all,auroc,1,-0.0008,-0.0037,0.0025,[-0.0008]
+M3_loss_off,mortality,physionet2012,gru,0.8,busy_extras,all,s=1.25,test,all,auroc,1,0.0989,0.0804,0.1165,[0.0989]
+M3_loss_off,mortality,physionet2012,gru,0.8,busy_extras,values,s=1.25,test,all,auroc,1,0.002,-0.0036,0.0078,[0.002]
+M3_loss_off,mortality,physionet2012,gru,0.8,busy_extras,all-values,s=1.25,test,all,auroc,1,0.0969,0.0781,0.1155,[0.0969]
+M3_timing_off,mortality,physionet2012,gru,0.8,busy_extras,all,s=1.25,test,all,auroc,1,0.0195,0.0118,0.0269,[0.0195]
+M3_timing_off,mortality,physionet2012,gru,0.8,busy_extras,values,s=1.25,test,all,auroc,1,0.0013,-0.0019,0.0047,[0.0013]
+M3_timing_off,mortality,physionet2012,gru,0.8,busy_extras,all-values,s=1.25,test,all,auroc,1,0.0183,0.0105,0.0263,[0.0183]
+M3_loss_off,mortality,physionet2012,gru,0.8,busy_extras,all,s=1.5,test,all,auroc,1,0.2039,0.1785,0.2306,[0.2039]
+M3_loss_off,mortality,physionet2012,gru,0.8,busy_extras,values,s=1.5,test,all,auroc,1,0.0071,0.0012,0.0135,[0.0071]
+M3_loss_off,mortality,physionet2012,gru,0.8,busy_extras,all-values,s=1.5,test,all,auroc,1,0.1968,0.1703,0.2232,[0.1968]
+M3_timing_off,mortality,physionet2012,gru,0.8,busy_extras,all,s=1.5,test,all,auroc,1,0.0262,0.0177,0.0343,[0.0262]
+M3_timing_off,mortality,physionet2012,gru,0.8,busy_extras,values,s=1.5,test,all,auroc,1,0.0034,-0.0006,0.0073,[0.0034]
+M3_timing_off,mortality,physionet2012,gru,0.8,busy_extras,all-values,s=1.5,test,all,auroc,1,0.0228,0.0134,0.0316,[0.0228]
+M3_loss_off,mortality,physionet2012,gru,0.8,busy_extras,all,s=2.0,test,all,auroc,1,0.2464,0.2179,0.2755,[0.2464]
+M3_loss_off,mortality,physionet2012,gru,0.8,busy_extras,values,s=2.0,test,all,auroc,1,0.0147,0.0077,0.0217,[0.0147]
+M3_loss_off,mortality,physionet2012,gru,0.8,busy_extras,all-values,s=2.0,test,all,auroc,1,0.2317,0.2045,0.2601,[0.2317]
+M3_timing_off,mortality,physionet2012,gru,0.8,busy_extras,all,s=2.0,test,all,auroc,1,0.0282,0.0211,0.0362,[0.0282]
+M3_timing_off,mortality,physionet2012,gru,0.8,busy_extras,values,s=2.0,test,all,auroc,1,0.0006,-0.0034,0.0048,[0.0006]
+M3_timing_off,mortality,physionet2012,gru,0.8,busy_extras,all-values,s=2.0,test,all,auroc,1,0.0276,0.0191,0.0366,[0.0276]
+M3_gain,mortality,physionet2012,gru,0.8,,all,s=1.05,test,all,auroc,3,0.0046,0.0027,0.0067,"[0.0037, 0.003, 0.0072]"
+M3_gain,mortality,physionet2012,gru,0.8,,all,s=1.1,test,all,auroc,3,0.0146,0.0072,0.0227,"[0.0163, 0.0084, 0.0191]"
+M3_gain,mortality,physionet2012,gru,0.8,,all,s=1.2,test,all,auroc,3,0.0689,0.0542,0.0844,"[0.0677, 0.064, 0.075]"
+M3_gain,mortality,physionet2012,gru,0.8,,values,s=1.05,test,all,auroc,3,0.0,-0.0001,0.0002,"[0.0, 0.0, 0.0001]"
+M3_gain,mortality,physionet2012,gru,0.8,,values,s=1.1,test,all,auroc,3,-0.0,-0.0003,0.0002,"[-0.0001, -0.0, -0.0001]"
+M3_gain,mortality,physionet2012,gru,0.8,,values,s=1.2,test,all,auroc,3,-0.0,-0.0004,0.0003,"[-0.0002, 0.0001, -0.0]"
+M3_loss_off,mortality,physionet2012,gru,0.8,,all,s=1.0,test,all,auroc,3,0.0007,-0.0009,0.0028,"[0.0004, 0.0006, 0.001]"
+M3_loss_off,mortality,physionet2012,gru,0.8,,values,s=1.0,test,all,auroc,3,0.0009,-0.0005,0.0029,"[0.0008, 0.0011, 0.0007]"
+M3_loss_off,mortality,physionet2012,gru,0.8,,all-values,s=1.0,test,all,auroc,3,-0.0002,-0.0008,0.0005,"[-0.0004, -0.0004, 0.0003]"
+M3_loss_off,mortality,physionet2012,gru,0.8,,all,s=1.05,test,all,auroc,3,0.0037,0.0015,0.006,"[0.0038, 0.0039, 0.0035]"
+M3_loss_off,mortality,physionet2012,gru,0.8,,values,s=1.05,test,all,auroc,3,0.0009,-0.0004,0.0029,"[0.0008, 0.001, 0.0008]"
+M3_loss_off,mortality,physionet2012,gru,0.8,,all-values,s=1.05,test,all,auroc,3,0.0028,0.0011,0.0047,"[0.0029, 0.0029, 0.0027]"
+M3_loss_off,mortality,physionet2012,gru,0.8,,all,s=1.1,test,all,auroc,3,0.0311,0.0242,0.0388,"[0.0364, 0.0352, 0.0217]"
+M3_loss_off,mortality,physionet2012,gru,0.8,,values,s=1.1,test,all,auroc,3,0.0009,-0.0003,0.0028,"[0.0008, 0.0011, 0.0009]"
+M3_loss_off,mortality,physionet2012,gru,0.8,,all-values,s=1.1,test,all,auroc,3,0.0302,0.0231,0.0381,"[0.0356, 0.0341, 0.0208]"
+M3_loss_off,mortality,physionet2012,gru,0.8,,all,s=1.2,test,all,auroc,3,0.142,0.1216,0.164,"[0.1576, 0.1388, 0.1295]"
+M3_loss_off,mortality,physionet2012,gru,0.8,,values,s=1.2,test,all,auroc,3,0.0009,-0.0004,0.0027,"[0.0007, 0.0011, 0.0008]"
+M3_loss_off,mortality,physionet2012,gru,0.8,,all-values,s=1.2,test,all,auroc,3,0.1411,0.1203,0.1635,"[0.1569, 0.1377, 0.1287]"
+M2_state_vs_random,mortality,physionet2012,gru,0.8,,,s=1.0 p=0.05,test,all,auroc,3,-0.001,-0.0039,0.0021,"[-0.0021, 0.0003, -0.0014]"
+M2_state_vs_random,mortality,physionet2012,gru,0.8,,,s=1.0 p=0.1,test,all,auroc,3,-0.0002,-0.0036,0.003,"[-0.003, 0.0022, 0.0001]"
+M2_state_vs_random,mortality,physionet2012,gru,0.8,,,s=1.0 p=0.15,test,all,auroc,3,0.0026,-0.0017,0.0068,"[0.0037, -0.001, 0.0052]"
+M2_state_vs_random_hours,mortality,physionet2012,gru,0.8,,,s=1.0 p=0.2,test,all,auroc,3,-0.0006,-0.0053,0.0041,"[-0.0002, 0.0013, -0.003]"
+M2_state_vs_random_hours,mortality,physionet2012,gru,0.8,,,s=1.0 p=0.25,test,all,auroc,3,0.001,-0.0038,0.0062,"[-0.0004, 0.0038, -0.0002]"
+M2_state_vs_random_hours,mortality,physionet2012,gru,0.8,,,s=1.0 p=0.3,test,all,auroc,3,0.0006,-0.0051,0.0063,"[-0.0001, 0.0017, 0.0003]"
+M2_state_vs_random,mortality,physionet2012,gru,0.8,,,s=1.05 p=0.05,test,all,auroc,3,0.0016,-0.001,0.0042,"[0.0004, 0.0022, 0.0022]"
+M2_state_vs_random,mortality,physionet2012,gru,0.8,,,s=1.05 p=0.1,test,all,auroc,3,0.0036,0.0004,0.0069,"[0.0002, 0.0046, 0.0059]"
+M2_state_vs_random,mortality,physionet2012,gru,0.8,,,s=1.05 p=0.15,test,all,auroc,3,-0.0029,-0.0069,0.0008,"[-0.0012, -0.0019, -0.0055]"
+M2_state_vs_random_hours,mortality,physionet2012,gru,0.8,,,s=1.05 p=0.2,test,all,auroc,3,0.0007,-0.0035,0.0053,"[0.0015, -0.0007, 0.0013]"
+M2_state_vs_random_hours,mortality,physionet2012,gru,0.8,,,s=1.05 p=0.25,test,all,auroc,3,0.0023,-0.0028,0.0074,"[0.0014, 0.0031, 0.0023]"
+M2_state_vs_random_hours,mortality,physionet2012,gru,0.8,,,s=1.05 p=0.3,test,all,auroc,3,0.0045,-0.0004,0.0097,"[0.0012, 0.0072, 0.0051]"
+M2_state_vs_random,mortality,physionet2012,gru,0.8,,,s=1.1 p=0.05,test,all,auroc,3,-0.0006,-0.0035,0.0024,"[-0.001, 0.0013, -0.0021]"
+M2_state_vs_random,mortality,physionet2012,gru,0.8,,,s=1.1 p=0.1,test,all,auroc,3,0.0036,-0.0009,0.0078,"[0.0024, 0.0079, 0.0005]"
+M2_state_vs_random,mortality,physionet2012,gru,0.8,,,s=1.1 p=0.15,test,all,auroc,3,-0.003,-0.0091,0.0034,"[-0.0016, -0.005, -0.0023]"
+M2_state_vs_random_hours,mortality,physionet2012,gru,0.8,,,s=1.1 p=0.2,test,all,auroc,3,-0.0016,-0.0074,0.0037,"[-0.0037, -0.0001, -0.0012]"
+M2_state_vs_random_hours,mortality,physionet2012,gru,0.8,,,s=1.1 p=0.25,test,all,auroc,3,0.0026,-0.0043,0.0095,"[0.0005, 0.0019, 0.0054]"
+M2_state_vs_random_hours,mortality,physionet2012,gru,0.8,,,s=1.1 p=0.3,test,all,auroc,3,-0.0001,-0.007,0.0068,"[0.0001, -0.0023, 0.0018]"
+M2_state_vs_random,mortality,physionet2012,gru,0.8,,,s=1.2 p=0.05,test,all,auroc,3,0.0009,-0.0024,0.004,"[0.0008, 0.0001, 0.0018]"
+M2_state_vs_random,mortality,physionet2012,gru,0.8,,,s=1.2 p=0.1,test,all,auroc,3,0.0009,-0.0039,0.0054,"[-0.0019, 0.0031, 0.0016]"
+M2_state_vs_random,mortality,physionet2012,gru,0.8,,,s=1.2 p=0.15,test,all,auroc,3,-0.0032,-0.0093,0.0026,"[-0.0074, -0.002, -0.0003]"
+M2_state_vs_random_hours,mortality,physionet2012,gru,0.8,,,s=1.2 p=0.2,test,all,auroc,3,-0.0001,-0.0072,0.0072,"[0.0031, -0.0015, -0.0019]"
+M2_state_vs_random_hours,mortality,physionet2012,gru,0.8,,,s=1.2 p=0.25,test,all,auroc,3,-0.0003,-0.008,0.0066,"[0.0028, -0.0024, -0.0014]"
+M2_state_vs_random_hours,mortality,physionet2012,gru,0.8,,,s=1.2 p=0.3,test,all,auroc,3,-0.0105,-0.0186,-0.0023,"[-0.0144, -0.0091, -0.0079]"
