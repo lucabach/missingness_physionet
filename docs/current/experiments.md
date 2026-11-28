@@ -67,6 +67,27 @@ The first design (D21: q1 = 1.0, strength {1, 1.5, 2, 4}) saturates: the GRU fin
 perfectly at every strength (test AUROC 0.999), so it has no dose-response. Its 24 GRU runs
 stay as the saturated end (`Q1=1.0 STRENGTHS="1 1.5 2 4"`); the other models skip it (D24).
 
+## E7 Calibration of the removal check (L3, proposed)
+
+How large a busy-hour sensitivity M2 can detect. Plan:
+`docs/plans/2026-11-28/17-16-RemovalCheckCalibration/`. Mortality only, on Modal CPU
+containers (`scripts/modal_runs.py`, run folders in the volume `missingness-runs`).
+
+- Planted rule `planted.rule=busy_extras`: each extra measurement of a busy hour (D5) is kept
+  with probability q1 = 0.8 if the patient died and q0 = 0.8/strength otherwise
+  (`busy_hours`: whole busy hours, D27). Run names: `physionet2012_gru_all_plantedBusy-q0.8-s1.5_seed0`.
+- Test conditions: rule off (`planted_off`), timing off (`planted_timing_off`: the same
+  per-variable counts deleted at random hours) and, with `evaluate_runs.py --calibration`, the
+  removal check on the planted test sets (D5 at 5–15%, D27 at 20–30%).
+- Measures: `M3_timing_off` and M2 per strength (setting `s=<s> p=<p>`), column `planted_rule`.
+
+```bash
+modal run scripts/modal_runs.py::smoke                 # one 1-epoch run, end to end
+modal run --detach scripts/modal_runs.py::pilot        # 8 GRU runs, s 1.1-2, no M2
+modal run --detach scripts/modal_runs.py::specificity  # removal on the 24 planted-HR GRU runs
+modal run scripts/modal_runs.py::measures              # -> results/removal_calibration/
+```
+
 ## Standard evaluation and measures (D23)
 
 ```bash
