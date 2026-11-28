@@ -24,6 +24,7 @@ Status: active
 
 ## Left on Modal
 
-Nothing yet (no volume, no deployed app).
+Nothing yet. The plan creates one volume, `missingness-runs`: list it here once it exists, and
+delete it (with Matteo's OK) when the project ends.
 
 *Last update: 2026-11-28.*

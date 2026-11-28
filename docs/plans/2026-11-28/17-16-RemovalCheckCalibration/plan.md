@@ -172,11 +172,15 @@ below, and the work ledger gets a `done` line.
   6 minutes each with their evaluation: about 9 container-hours, about 2 USD. With step 2, the
   measures and a smoke test: about 3 USD. Budget: 6 USD. Real costs from `modal billing report`
   go into a spend table in `docs/current/cluster.md`.
-- **Storage: no Modal volume.** Code, configs, splits and the processed mortality data (7 MB)
-  go into the image. Each container returns its run folder (config, normalizer, checkpoint,
-  predictions: a few MB) to `outputs/` on the laptop. A copy goes to a private Hugging Face
-  bucket, so later evaluations (D29 channel, L2 rules) need no retraining and teammates can
-  reuse the checkpoints. Nothing patient-level goes into git (data rules).
+- **Storage: one Modal volume, `missingness-runs`.** Code, configs, splits and the processed
+  mortality data (7 MB) go into the image. The run folders (config, normalizer, checkpoint,
+  predictions: a few MB each, well under 1 GB in all) go to the volume, and the evaluation and
+  `scripts/measures.py` (about 20 minutes per model on a laptop) run on Modal next to them.
+  Volume storage is free up to 1 TiB a month; the credit pays only for compute. Small results
+  come back into `results/`, and the run folders are copied to `outputs/` on the laptop
+  (`modal volume get`). Later evaluations (D29 channel, L2 rules) need no retraining. When the
+  project ends, the checkpoints worth keeping go to a private Hugging Face bucket and the volume
+  is deleted. Nothing patient-level goes into git (data rules).
 - **Smoke test first:** one run with `train.epochs=1` on Modal, then the pilot.
 
 ## 6. Limits to state with the result
