@@ -19,6 +19,10 @@ Measures (AUROC differences; a positive value means what the name says):
 - M3 gain: rule on at strength s minus rule on at strength 1, per input variant (E5).
 - M3 loss_off: rule on minus rule off at strength s, per input variant, and all minus values.
   Each design of the rule (column ``planted_q1``: 1.0 for D21, 0.8 for D24) is kept apart.
+- M3 timing_off (busy-hour rules, L3): rule on minus timing off (same counts, random hours),
+  as M3 loss_off. Busy-hour rules are kept apart from the E5 rule (column ``planted_rule``).
+- M2 on planted runs (L3 calibration, after ``evaluate_runs.py --calibration``): M2 per
+  strength, setting ``s=<s> p=<p>``.
 - M4 thinning: (recorded − thinned) for all minus the same for values, hospital-1 test set.
 - M4 transfer: (hospital 1 − hospital 2) for all minus the same for values; the two test sets
   are independent samples, so their bootstrap draws are resampled separately.
@@ -66,9 +70,26 @@ def runs_index(outputs: Path, models: list[str] | None) -> pd.DataFrame:
                 "seed": cfg["seed"],
                 "strength": round(pl["q1"] / pl["q0"], 3) if pl else None,
                 "q1": pl.get("q1"),
+                "rule": (pl.get("rule") or "variable") if pl else None,
             }
         )
     return pd.DataFrame(rows)
+
+
+M2_SETTINGS = [("M2_state_vs_random", "", p) for p in (0.05, 0.1, 0.15)] + [
+    ("M2_state_vs_random_hours", "_hours", p) for p in (0.2, 0.25, 0.3)
+]
+
+
+def m2_rows(a: list, v: list, key: dict, prefix: str, test_sets: list, task: str, add) -> None:
+    """M2 for the `all` runs ``a`` and `values` runs ``v`` (same seeds), setting prefix + p."""
+    for name, suffix, p in M2_SETTINGS:
+        for ts in test_sets:
+            tags = [f"random{suffix}_p{p}_seed0", f"state{suffix}_p{p}_seed0"]
+            groups = [[load_pred(r, ts, t) for r in runs] for runs in (a, v) for t in tags]
+            if any(f is None for grp in groups for f in grp):
+                continue
+            add(name, key, f"{prefix}p={p}", ts, groups, [1, -1, -1, 1], task)
 
 
 def load_pred(run: Path, test_set: str, tag: str | None = None) -> pd.DataFrame | None:
@@ -120,20 +141,25 @@ def m3_rows(paths: dict, key: dict, ts: str, task: str, add) -> None:
             on = [load_pred(paths[(inp, s)][i], ts) for i in seeds]
             base = [load_pred(paths[(inp, 1.0)][i], ts) for i in seeds]
             add("M3_gain", key | {"inputs": inp}, f"s={s}", ts, [on, base], [1, -1], task)
+    offs = [
+        ("M3_loss_off", "planted_off_seed0", "_rule_off"),
+        ("M3_timing_off", "planted_timing_off_seed0", "_timing_off"),  # busy-hour rules only
+    ]
     for s in sorted({k[1] for k in paths}):
-        per = {}
-        for inp in ("all", "values"):
-            runs = paths.get((inp, s), {})
-            on = [load_pred(runs[i], ts) for i in sorted(runs)]
-            off = [load_pred(runs[i], f"{ts}_rule_off", "planted_off_seed0") for i in sorted(runs)]
-            if not runs or any(f is None for f in on + off):
-                continue
-            per[inp] = (sorted(runs), on, off)
-            add("M3_loss_off", key | {"inputs": inp}, f"s={s}", ts, [on, off], [1, -1], task)
-        if {"all", "values"} <= set(per) and per["all"][0] == per["values"][0]:
-            groups = [*per["all"][1:], *per["values"][1:]]
-            add("M3_loss_off", key | {"inputs": "all-values"}, f"s={s}", ts, groups,
-                [1, -1, -1, 1], task)  # fmt: skip
+        for measure, tag, suffix in offs:
+            per = {}
+            for inp in ("all", "values"):
+                runs = paths.get((inp, s), {})
+                on = [load_pred(runs[i], ts) for i in sorted(runs)]
+                off = [load_pred(runs[i], f"{ts}{suffix}", tag) for i in sorted(runs)]
+                if not runs or any(f is None for f in on + off):
+                    continue
+                per[inp] = (sorted(runs), on, off)
+                add(measure, key | {"inputs": inp}, f"s={s}", ts, [on, off], [1, -1], task)
+            if {"all", "values"} <= set(per) and per["all"][0] == per["values"][0]:
+                groups = [*per["all"][1:], *per["values"][1:]]
+                add(measure, key | {"inputs": "all-values"}, f"s={s}", ts, groups,
+                    [1, -1, -1, 1], task)  # fmt: skip
 
 
 def measure_rows(idx: pd.DataFrame, metrics: list[str], n_boot: int) -> list[dict]:
@@ -176,15 +202,7 @@ def measure_rows(idx: pd.DataFrame, metrics: list[str], n_boot: int) -> list[dic
                 extra = {"S_all_rows": round(information_share(pa, aa), 3)}
             add("M1_delta_mask", key, "", ts, [ga, gv], [1, -1], task, extra)
 
-        m2 = [("M2_state_vs_random", "", p) for p in (0.05, 0.1, 0.15)]
-        m2 += [("M2_state_vs_random_hours", "_hours", p) for p in (0.2, 0.25, 0.3)]
-        for name, suffix, p in m2:  # M2
-            for ts in test_sets:
-                tags = [f"random{suffix}_p{p}_seed0", f"state{suffix}_p{p}_seed0"]
-                groups = [[load_pred(r, ts, t) for r in runs] for runs in (a, v) for t in tags]
-                if any(f is None for grp in groups for f in grp):
-                    continue
-                add(name, key, f"p={p}", ts, groups, [1, -1, -1, 1], task)
+        m2_rows(a, v, key, "", test_sets, task, add)  # M2
 
         if "test_hospital2" in test_sets:  # M4
             thin = [f"thin_seed{t}" for t in (0, 1, 2)]
@@ -219,15 +237,26 @@ def measure_rows(idx: pd.DataFrame, metrics: list[str], n_boot: int) -> list[dic
                     | {"lo": round(float(lo), 4), "hi": round(float(hi), 4)}
                 )
 
-    planted = idx[idx["strength"].notna()]  # M3, one design (q1) at a time: D21 q1 = 1, D24 0.8
-    for (data_tag, model, task, q1), g in planted.groupby(["data_tag", "model", "task", "q1"]):
+    # M3, one design at a time: the rule (E5 variable or busy-hour, L3) and q1 (D21 1, D24 0.8)
+    planted = idx[idx["strength"].notna()]
+    design = ["data_tag", "model", "task", "rule", "q1"]
+    for (data_tag, model, task, rule, q1), g in planted.groupby(design):
         key = {"task": TASK_OF[task], "data_tag": data_tag, "model": model, "planted_q1": q1}
+        if rule != "variable":
+            key["planted_rule"] = rule
         paths = defaultdict(dict)
         for _, r in g.iterrows():
             paths[(r["inputs"], r["strength"])][r["seed"]] = r["path"]
         first = g["path"].iloc[0] / "predictions"
-        for ts in [f.stem for f in sorted(first.glob("*.parquet"))]:
+        test_sets = [f.stem for f in sorted(first.glob("*.parquet"))]
+        for ts in test_sets:
             m3_rows(paths, key, ts, task, add)
+        for s in sorted({k[1] for k in paths}):  # M2 per strength (L3 calibration)
+            a_runs, v_runs = paths.get(("all", s), {}), paths.get(("values", s), {})
+            seeds = sorted(set(a_runs) & set(v_runs))
+            if seeds:
+                a, v = [a_runs[i] for i in seeds], [v_runs[i] for i in seeds]
+                m2_rows(a, v, key, f"s={s} ", test_sets, task, add)
     return rows
 
 

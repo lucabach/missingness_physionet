@@ -42,7 +42,10 @@ def run_info(cfg: dict, run_dir: Path) -> dict:
     info["data_tag"] = info["data_tag"] or info["dataset"]
     info["n_vars"] = len(_get(cfg, ("data", "variables")) or [])
     pl = cfg.get("planted") or {}
-    info["planted_variable"] = pl.get("variable")
+    # Busy-hour rules (L3) have no variable: their rule name fills the column, so filters on
+    # planted_variable.isna() keep finding only the runs without a planted rule.
+    info["planted_variable"] = pl.get("variable") or pl.get("rule")
+    info["planted_rule"] = (pl.get("rule") or "variable") if pl else None
     info["planted_strength"] = pl["q1"] / pl["q0"] if pl else None
     info["planted_q1"] = pl.get("q1")
     info["tuning"] = run_dir.name.startswith("tune_")
@@ -91,7 +94,7 @@ def collect(outputs: Path, models: list[str] | None = None) -> pd.DataFrame:
         for f in sorted((run_dir / "perturbed").glob("*.json")):
             res = json.loads(f.read_text())
             tag = res.get("perturb", "?")
-            if tag not in ("thin", "planted_off"):
+            if tag not in ("thin", "planted_off", "planted_timing_off"):
                 tag = f"{tag}_p{res.get('p')}"
             sources.append((f"{tag}_seed{res.get('seed', 0)}", res))
         n_before = len(rows)

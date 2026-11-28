@@ -3,6 +3,7 @@
     python scripts/evaluate_runs.py                          # every run in outputs/
     python scripts/evaluate_runs.py --runs 'physionet2012_gru_*' --dry-run
     python scripts/evaluate_runs.py --hours        # only the whole-busy-hour removal (D27)
+    python scripts/evaluate_runs.py --calibration  # planted runs also get removal (L3)
 
 Per run (tuning runs are skipped; evaluations that exist are skipped):
 
@@ -10,7 +11,10 @@ Per run (tuning runs are skipped; evaluations that exist are skipped):
   0.15, removal seed 0 (D17).
 - The same runs for sepsis: also thinning of hospital 1 to hospital 2's rates, thinning seeds
   0, 1, 2 (D14).
-- Planted rule (E5): rule off, seed 0.
+- Planted rule (E5): rule off, seed 0. Busy-hour rules (L3) also get timing off, seed 0.
+- With ``--calibration``, planted `all` and `values` runs also get the removal check on their
+  planted test sets: random and state-dependent removal at 0.05-0.15 (D5) and whole busy
+  hours at 0.20-0.30 (D27), removal seed 0 (calibration of M2, plan 2026-11-28/17-16).
 - `pattern`: nothing (train.py scores the clean test sets).
 
 Every model sees the same perturbed test sets (same seeds), so the paired measures in
@@ -38,9 +42,20 @@ def hours_jobs(cfg: dict) -> list[tuple[str, float | None, int]]:
     return [(m, p, 0) for p in HOURS_P for m in ("random_hours", "state_hours")]
 
 
-def standard_jobs(cfg: dict) -> list[tuple[str, float | None, int]]:
+def planted_jobs(cfg: dict, calibration: bool = False) -> list[tuple[str, float | None, int]]:
+    """Rule off (and timing off for busy-hour rules); with ``calibration`` also removal."""
+    jobs = [("planted_off", None, 0)]
+    if (cfg["planted"].get("rule") or "variable") != "variable":
+        jobs.append(("planted_timing_off", None, 0))
+    if calibration and cfg["inputs"] in ("all", "values"):
+        jobs += [(m, p, 0) for p in REMOVAL_P for m in ("random", "state")]
+        jobs += [(m, p, 0) for p in HOURS_P for m in ("random_hours", "state_hours")]
+    return jobs
+
+
+def standard_jobs(cfg: dict, calibration: bool = False) -> list[tuple[str, float | None, int]]:
     if cfg.get("planted"):
-        return [("planted_off", None, 0)]
+        return planted_jobs(cfg, calibration)
     if cfg["inputs"] not in ("all", "values"):
         return []
     jobs = [(m, p, 0) for p in REMOVAL_P for m in ("random", "state")]
@@ -54,13 +69,14 @@ def main() -> None:
     ap.add_argument("--runs", default="*", help="glob of run folders inside outputs/")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--hours", action="store_true", help="only whole-busy-hour removal (D27)")
+    ap.add_argument("--calibration", action="store_true", help="planted runs also get removal (L3)")
     args = ap.parse_args()
     for cfg_path in sorted(OUTPUT_DIR.glob(f"{args.runs}/config.yaml")):
         run = cfg_path.parent
         if run.name.startswith("tune_") or not (run / "metrics.json").exists():
             continue
         cfg = yaml.safe_load(cfg_path.read_text())
-        jobs = hours_jobs(cfg) if args.hours else standard_jobs(cfg)
+        jobs = hours_jobs(cfg) if args.hours else standard_jobs(cfg, args.calibration)
         if args.dry_run:
             print(run.name, jobs)
         elif jobs:

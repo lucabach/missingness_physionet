@@ -123,3 +123,30 @@ def test_tuned_block_sets_values_and_command_line_still_wins(tmp_path):
     assert cfg["model"]["hidden_size"] == 128 and cfg["train"]["lr"] == 3e-4
     assert cfg["train"]["weight_decay"] == 1e-5
     assert load_config(exp, ["train.lr=1.0e-3"])["train"]["lr"] == 1e-3
+
+
+def test_busy_hour_rule_run_names_and_evaluations(tmp_path, monkeypatch):
+    from missingness.evaluate import evaluate_run
+
+    cfg = load_config(paths.CONFIG_DIR / "experiment" / "mortality_gru.yaml", ["seed=1"])
+    cfg["planted"] = {"rule": "busy_extras", "q1": 0.8, "q0": 0.4}
+    assert train.run_name(cfg) == "physionet2012_gru_all_plantedBusy-q0.8-s2_seed1"
+    cfg["planted"]["rule"] = "busy_hours"
+    assert train.run_name(cfg) == "physionet2012_gru_all_plantedBusyHours-q0.8-s2_seed1"
+
+    monkeypatch.setattr(train, "OUTPUT_DIR", tmp_path)
+    cfg = load_config(
+        paths.CONFIG_DIR / "experiment" / "smoke.yaml",
+        ["train.epochs=1", "eval.n_boot=10", "run_name=busy"],
+    )
+    cfg["planted"] = {"rule": "busy_extras", "q1": 0.8, "q0": 0.4}
+    train.train(cfg)
+    jobs = [("planted_off", None, 0), ("planted_timing_off", None, 0), ("state", 0.1, 0)]
+    written = evaluate_run(tmp_path / "busy", jobs)
+    assert [f.name for f in written] == [
+        "planted_off_seed0.json",
+        "planted_timing_off_seed0.json",
+        "state_p0.1_seed0.json",
+    ]
+    res = json.loads(written[1].read_text())
+    assert "test_hospital1_timing_off" in res and "test_hospital2_timing_off" in res

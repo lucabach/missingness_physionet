@@ -5,14 +5,18 @@
     python -m missingness.evaluate outputs/<run> --perturb random_hours state_hours --p 0.2 0.25 0.3
     python -m missingness.evaluate outputs/<run> --perturb thin --seed 0 1 2   # sepsis only
     python -m missingness.evaluate outputs/<run> --perturb planted_off         # E5 runs only
+    python -m missingness.evaluate outputs/<run> --perturb planted_timing_off  # busy-hour rules
 
 ``random`` and ``state`` remove the same number of values per patient (paired_removal).
 ``random_hours`` and ``state_hours`` do the same with whole busy hours as the state-dependent
 candidates (D27); random removal is again matched per variable.
 Random removal takes the same count per variable as state-dependent removal (D16).
+On a planted run, removal is applied to the test sets as trained (rule on).
 ``thin`` thins test_hospital1 to the measurement rates of test_hospital2.
 ``planted_off`` (runs trained with a ``planted`` rule, E5): the rule switched off, i.e. the
-same share of the planted variable deleted for every patient.
+same share of the planted variable (or of the busy-hour units) deleted for every patient.
+``planted_timing_off`` (busy-hour rules, L3): per patient, as many values of each variable as
+the rule deleted, taken at random hours instead (``perturb.planted_timing_off``).
 
 All combinations of the given perturbations, fractions and seeds are evaluated with one load
 of the data and the model. Each writes outputs/<run>/perturbed/<tag>_seed<seed>.json and the
@@ -41,22 +45,24 @@ from missingness.experiment import (
 )
 from missingness.models import build_model
 from missingness.perturb import (
+    apply_rule_off,
     check_only_removed,
     measurement_rates,
     paired_removal,
-    planted_off,
+    planted_timing_off,
     thin_to_rates,
 )
-from missingness.perturb.planted import planted_index
 from missingness.utils import get_device
 
-PERTURBS = ("random", "state", "random_hours", "state_hours", "thin", "planted_off")
+PLANTED_PERTURBS = ("planted_off", "planted_timing_off")
+PERTURBS = ("random", "state", "random_hours", "state_hours", "thin", *PLANTED_PERTURBS)
 REMOVAL_PERTURBS = ("random", "state", "random_hours", "state_hours")
+PLANTED_SUFFIX = {"planted_off": "_rule_off", "planted_timing_off": "_timing_off"}
 
 
 def result_tag(perturb: str, p: float | None, seed: int) -> str:
     """File stem of one evaluation, e.g. ``state_p0.1_seed0`` or ``thin_seed2``."""
-    base = perturb if perturb in ("thin", "planted_off") else f"{perturb}_p{p}"
+    base = perturb if perturb in ("thin", *PLANTED_PERTURBS) else f"{perturb}_p{p}"
     return f"{base}_seed{seed}"
 
 
@@ -72,21 +78,23 @@ def perturb_sets(
     """Perturbed test sets for one evaluation, each checked with ``check_only_removed``.
 
     ``tests`` are the run's test sets as trained (planted rule on for E5 runs); ``clean`` are
-    the same sets without the planted rule (only needed for ``planted_off``). ``cache`` keeps
-    the paired removal of a (p, seed), so random and state-dependent share one computation.
+    the same sets without the planted rule (only needed for ``planted_off`` and
+    ``planted_timing_off``). ``cache`` keeps the paired removal of a (p, seed), so random and
+    state-dependent share one computation.
     """
     extra: dict = {}
-    if perturb == "planted_off":
+    if perturb in PLANTED_PERTURBS:
         pl = cfg.get("planted")
         if not pl or clean is None:
-            raise SystemExit("planted_off needs a run trained with a `planted` block (E5)")
-        d = planted_index(pl, cfg["data"].get("variables", []))
-        out = {
-            f"{name}_rule_off": planted_off(recs, d, pl["q1"], pl["q0"], seed=seed)
-            for name, recs in clean.items()
-        }
+            raise SystemExit(f"{perturb} needs a run trained with a `planted` block (E5)")
+        out = {}
         for name, recs in clean.items():
-            check_only_removed(recs, out[f"{name}_rule_off"])
+            if perturb == "planted_off":
+                off = apply_rule_off(pl, recs, cfg["data"].get("variables", []), seed=seed)
+            else:
+                off = planted_timing_off(recs, tests[name], seed=seed)
+            check_only_removed(recs, off)
+            out[f"{name}{PLANTED_SUFFIX[perturb]}"] = off
         return out, extra
     if perturb == "thin":
         src, tgt = tests["test_hospital1"], tests["test_hospital2"]

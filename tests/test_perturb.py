@@ -97,3 +97,71 @@ def test_whole_busy_hours_empty_busy_hours_and_reach_more(records):
         removed_r = (obs & np.isnan(r.values)).sum(axis=0)
         np.testing.assert_array_equal(removed_r, gone.sum(axis=0))  # matched per variable
         assert len(busy_hour_candidates(o, rng)) == obs[busy].sum()
+
+
+def _busy(values):
+    obs = ~np.isnan(values)
+    counts = obs.sum(axis=1)
+    return obs, counts, int(np.floor(np.median(counts)))
+
+
+def test_planted_busy_extras_only_remove_extras_and_link_them_to_outcome(records):
+    from missingness.perturb import planted_busy_off, planted_busy_removal
+    from missingness.perturb.planted import busy_unit_count, planted_busy_keep_rate
+
+    on = planted_busy_removal(records, q1=1.0, q0=0.25, unit="extras", seed=0)
+    off = planted_busy_off(records, q1=1.0, q0=0.25, unit="extras", seed=0)
+    check_only_removed(records, on)
+    check_only_removed(records, off)
+    for o, r in zip(records, on, strict=True):
+        obs, counts, baseline = _busy(o.values)
+        per_hour = (obs & np.isnan(r.values)).sum(axis=1)
+        assert (per_hour[counts <= baseline] == 0).all()  # only busy hours lose values
+        assert (per_hour <= np.maximum(counts - baseline, 0)).all()  # never below the median
+        if o.stay_label:
+            assert per_hour.sum() == 0  # q1 = 1: patients with the outcome keep every extra
+
+    def kept(recs, pos):
+        pairs = [(r, r0) for r, r0 in zip(recs, records, strict=True) if r0.stay_label == pos]
+        gone = sum((~np.isnan(r0.values) & np.isnan(r.values)).sum() for r, r0 in pairs)
+        return 1 - gone / max(sum(busy_unit_count(r0, "extras") for _, r0 in pairs), 1)
+
+    assert kept(on, 0) < 0.4  # rule on: the others keep about a quarter of their extras
+    rate = planted_busy_keep_rate(records, 1.0, 0.25, "extras")
+    assert abs(kept(off, 1) - rate) < 0.15 and abs(kept(off, 0) - rate) < 0.15  # rule off
+
+
+def test_planted_busy_hours_remove_whole_busy_hours(records):
+    from missingness.perturb import planted_busy_removal
+
+    on = planted_busy_removal(records, q1=1.0, q0=0.25, unit="hours", seed=0)
+    check_only_removed(records, on)
+    for o, r in zip(records, on, strict=True):
+        obs, counts, baseline = _busy(o.values)
+        per_hour = (obs & np.isnan(r.values)).sum(axis=1)
+        assert ((per_hour == 0) | (per_hour == counts)).all()  # an hour goes whole or not at all
+        assert (per_hour[counts <= baseline] == 0).all()
+
+
+def test_timing_off_keeps_the_counts_and_moves_the_deletions(records):
+    from missingness.perturb import planted_busy_removal, planted_timing_off
+
+    on = planted_busy_removal(records, q1=1.0, q0=0.25, unit="extras", seed=0)
+    moved = planted_timing_off(records, on, seed=0)
+    check_only_removed(records, moved)
+    outside = 0
+    for o, r, m in zip(records, on, moved, strict=True):
+        obs, counts, baseline = _busy(o.values)
+        gone_on, gone_moved = obs & np.isnan(r.values), obs & np.isnan(m.values)
+        np.testing.assert_array_equal(gone_on.sum(axis=0), gone_moved.sum(axis=0))
+        outside += gone_moved[counts <= baseline].sum()
+    assert outside > 0  # deletions now also fall outside the busy hours
+
+
+def test_planted_rule_names_are_checked():
+    from missingness.perturb.planted import planted_rule
+
+    assert planted_rule({"variable": "HR", "q1": 0.8, "q0": 0.8}) == "variable"
+    assert planted_rule({"rule": "busy_extras", "q1": 0.8, "q0": 0.4}) == "busy_extras"
+    with pytest.raises(ValueError, match="unknown planted rule"):
+        planted_rule({"rule": "busy", "q1": 0.8, "q0": 0.4})
