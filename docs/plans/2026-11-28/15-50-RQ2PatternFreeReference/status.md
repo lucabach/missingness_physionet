@@ -26,6 +26,11 @@ Status: active
   include 0, gate depends on L3); thinning only m and delta costs the `all` models
   0.019-0.023 AUROC, thinning only values about 0.
 
+- Model-vs-model contrasts (29 Nov, `scripts/model_contrasts.py`): no differences in thinning or
+  Δmask; weak hint that GRU-D is slightly more sensitive to state-dependent removal (~0.005).
+- Narrow bins, 72 runs (29 Nov): 2 h and 1 h vital bins recover at most 0.02 AUROC; bin width is
+  not the lever, snapshot stays a check.
+
 ## Next
 
 1. Group confirms D29 and the widths.
