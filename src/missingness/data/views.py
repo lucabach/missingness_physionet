@@ -10,6 +10,10 @@ one for slow ones (labs), and a minimum coverage. At training time each variable
 width only if at least ``min_coverage`` of the complete bins of the training records hold a
 value; otherwise it is hidden (width 0). The resolved widths and coverages are written into
 the run's ``config.yaml``, so evaluation uses exactly the same view without recomputing it.
+
+``data.snapshot.pattern: hourly`` (with its own tag, e.g. ``addback``) keeps the snapshot
+values but feeds the true hourly m and delta of every variable: the pattern is added back to a
+pattern-free values input without bringing back the forward-fill value leak.
 """
 
 from __future__ import annotations
@@ -84,7 +88,9 @@ def feature_kwargs(cfg: dict) -> dict:
     if not widths:
         raise ValueError("snapshot widths not resolved; call views.resolve_snapshot first")
     names = variable_names(cfg, len(widths))
-    return {"view": view, "snapshot_widths": np.array([widths[v] for v in names], dtype=int)}
+    out = {"view": view, "snapshot_widths": np.array([widths[v] for v in names], dtype=int)}
+    pattern = cfg["data"]["snapshot"].get("pattern", "schedule")
+    return out | ({"snapshot_pattern": pattern} if pattern != "schedule" else {})
 
 
 def view_name(cfg: dict) -> str:

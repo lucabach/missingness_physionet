@@ -36,6 +36,10 @@ RQ2 redesign (D29, proposed). Runs trained on another view (``features: snapshot
 - M2_channel_pattern / M2_channel_values: (random − state) for the forward-fill all model
   when only its pattern inputs (or only its values) come from the removed data;
   M4_thinning_channel_pattern / _values: recorded − thinned in the same way.
+- M1_addback: all model on snapshot values + the true hourly m and delta (view
+  ``snapshot-addback``) − snapshot values model. The values input is pattern-free in both, so
+  this is Δmask without the forward-fill leak. M2_addback, M4_thinning_addback: M2 and M4 for
+  this pair; view ``channel-addback``: the channel intervention on the add-back model.
 
 Only runs with the same seeds for all variants of a measure are combined. Rows of all
 prediction files of a measure must match (same patients, hours, labels); this is checked.
@@ -190,6 +194,8 @@ def cross_view_rows(plain: pd.DataFrame, add) -> None:
         for snap in sorted(v for v in g["view"].unique() if v.startswith("snapshot")):
             suffix = snap.removeprefix("snapshot")  # '' or '-<tag>' for a snapshot variant
             pairs.append(("M1_bound_snapshot", ("forward_fill", "all"), (snap, "values"), suffix))
+        # Add-back: snapshot values + the true hourly pattern vs the pattern-free reference.
+        pairs.append(("M1_addback", ("snapshot-addback", "all"), ("snapshot", "values"), ""))
         for name, first, second, suffix in pairs:
             a, b = paired_runs(g, first, second)
             if not a:
@@ -200,13 +206,17 @@ def cross_view_rows(plain: pd.DataFrame, add) -> None:
                 add(f"{name}{suffix}", key, "", ts, groups, [1, -1], task)
             if name == "M1_bound_snapshot":
                 m2_m4_rows(f"ref_snapshot{suffix}", key, a, b, test_sets, task, add)
+            if name == "M1_addback":
+                m2_m4_rows("addback", key, a, b, test_sets, task, add)
 
 
 def channel_rows(plain: pd.DataFrame, add) -> None:
-    """Channel intervention (D29) on the forward-fill all runs."""
-    sel = plain[(plain["view"] == "forward_fill") & (plain["inputs"] == "all")]
-    for (data_tag, model, task), g in sel.groupby(["data_tag", "model", "task"]):
-        key = {"task": TASK_OF[task], "data_tag": data_tag, "model": model, "view": "channel"}
+    """Channel intervention (D29) on the forward-fill and add-back all runs."""
+    views = ["forward_fill", "snapshot-addback"]
+    sel = plain[plain["view"].isin(views) & (plain["inputs"] == "all")]
+    for (data_tag, model, task, view), g in sel.groupby(["data_tag", "model", "task", "view"]):
+        name = "channel" if view == "forward_fill" else "channel-addback"
+        key = {"task": TASK_OF[task], "data_tag": data_tag, "model": model, "view": name}
         runs = list(g.sort_values("seed")["path"])
         test_sets = [f.stem for f in sorted((runs[0] / "predictions").glob("*.parquet"))]
         for ch in ("pattern", "values"):

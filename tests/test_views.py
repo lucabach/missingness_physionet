@@ -71,6 +71,22 @@ def test_snapshot_view_is_blind_to_timing_and_extra_measurements_within_a_bin():
         np.testing.assert_array_equal(fa[key], fb[key])
 
 
+def test_addback_view_keeps_snapshot_values_and_the_true_hourly_pattern():
+    widths = np.array([4])
+    a = _record([[1.0], [NAN], [NAN], [2.0], [NAN], [3.0], [3.5], [2.5]])
+    b = _record([[NAN], [1.5], [NAN], [2.0], [9.0], [NAN], [NAN], [2.5]])
+    norm = Normalizer(np.zeros(1), np.ones(1), np.zeros(1), np.ones(1))
+    kw = {"view": "snapshot", "snapshot_widths": widths, "snapshot_pattern": "hourly"}
+    fa, fb = featurize(a, norm, **kw), featurize(b, norm, **kw)
+    np.testing.assert_array_equal(fa["x"], fb["x"])  # same scheduled values, no value leak
+    np.testing.assert_array_equal(fa["x"], featurize(a, norm, "snapshot", widths)["x"])
+    for r, f in ((a, fa), (b, fb)):  # m and delta are those of the forward-fill view
+        ff = featurize(r, norm)
+        np.testing.assert_array_equal(f["m"], ff["m"])
+        np.testing.assert_array_equal(f["delta"], ff["delta"])
+    assert not np.array_equal(fa["m"], fb["m"])
+
+
 def test_snapshot_view_is_causal(records):
     norm = Normalizer.fit(records)
     widths = np.array([2, 2, 4, 4, 4])
@@ -189,3 +205,15 @@ def test_model_contrast_is_zero_against_itself_and_a_difference_of_measures(tmp_
     (fa,), (fv,) = part[0]
     direct = roc_auc_score(fa["label"], fa["score"]) - roc_auc_score(fv["label"], fv["score"])
     assert abs(diff[("all", "auroc")]["value"] - direct) < 1e-9
+
+
+def test_addback_config_reaches_featurize_and_the_run_name():
+    cfg = load_config(
+        paths.CONFIG_DIR / "experiment" / "smoke.yaml",
+        ["features=snapshot", "data.snapshot.pattern=hourly", "data.snapshot.tag=addback"],
+    )
+    from missingness.experiment import load_data
+
+    resolve_snapshot(cfg, load_data(cfg)["train"])
+    assert feature_kwargs(cfg)["snapshot_pattern"] == "hourly"
+    assert train.run_name(cfg).endswith("_all_snapshot-addback_seed0")

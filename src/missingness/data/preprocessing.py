@@ -151,13 +151,20 @@ def featurize(
     norm: Normalizer,
     view: str = "forward_fill",
     snapshot_widths: np.ndarray | None = None,
+    snapshot_pattern: str = "schedule",
 ) -> dict[str, np.ndarray]:
     """Model inputs for one record. Missing static values become 0 (= training mean).
 
     ``view``: ``forward_fill`` (default, Che et al. 2018), ``snapshot`` (common schedule with
     ``snapshot_widths`` per variable; m and delta then describe the schedule) or ``decoded``
     (x as usual, m and delta rebuilt from x only).
+
+    ``snapshot_pattern`` (snapshot view only): ``schedule`` (m and delta of the snapshot
+    values) or ``hourly`` (the true hourly m and delta of all variables, the "add-back" model:
+    x carries only the common-schedule values, the pattern enters only through m and delta).
     """
+    if snapshot_pattern not in ("schedule", "hourly"):
+        raise ValueError(f"snapshot_pattern must be schedule or hourly, got {snapshot_pattern!r}")
     if view not in FEATURE_VIEWS:
         raise ValueError(f"view must be one of {FEATURE_VIEWS}, got {view!r}")
     values = record.values
@@ -167,7 +174,12 @@ def featurize(
         values = snapshot_values(values, record.hours, snapshot_widths)
     z = (values - norm.mean) / norm.std
     x = forward_fill(z, 0.0)
-    m = decode_mask(x) if view == "decoded" else compute_mask(values)
+    if view == "decoded":
+        m = decode_mask(x)
+    elif view == "snapshot" and snapshot_pattern == "hourly":
+        m = compute_mask(record.values)
+    else:
+        m = compute_mask(values)
     return {
         "x": x,
         "m": m,
