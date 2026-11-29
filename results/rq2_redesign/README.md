@@ -144,3 +144,34 @@ python scripts/model_contrasts.py --out results/rq2_redesign/model_contrasts.csv
   they point the same way but include 0, and with 51 uncorrected tests about 2–3 would
   exclude 0 by chance. Read it as a weak, consistent hint (GRU-D feeds m and delta into its
   decay, so a pattern shift moves its state more directly), not as an established ranking.
+
+## Narrower bins (`snapshot-w2`, `snapshot-w1`, 72 runs)
+
+Vitals binned at 2 h or 1 h instead of 4 h, labs still 24 h, coverage cut 0.90 (mortality) and
+0.88 (sepsis) so that some vitals survive the narrower bins. Kept: mortality 11 variables (HR
+plus 10 labs) for both widths; sepsis 15 at 2 h (HR, O2Sat, MAP, Resp + 11 labs) and 14 at
+1 h (no O2Sat). Same three models × `values`/`all` × 3 seeds.
+
+Clean test AUROC of the `values` snapshot (mean of 3 seeds), 4 h / 2 h / 1 h:
+
+| Model | mortality | sepsis hospital 1 | sepsis hospital 2 |
+| --- | --- | --- | --- |
+| GRU | 0.777 / 0.768 / 0.768 | 0.682 / 0.698 / 0.700 | 0.590 / 0.592 / 0.598 |
+| GRU-D | 0.776 / 0.766 / 0.766 | 0.681 / 0.696 / 0.707 | 0.587 / 0.587 / 0.599 |
+| ODE-RNN | 0.774 / 0.773 / 0.772 | 0.684 / 0.684 / 0.689 | 0.613 / 0.600 / 0.599 |
+
+- **Narrower bins do not recover the information.** Mortality does not change at all, and sepsis
+  hospital 1 gains at most 0.02. The bound `M1_bound_snapshot` stays at about 0.09–0.10
+  (mortality), 0.06–0.08 (hospital 1) and 0.11–0.12 (hospital 2). The cost comes from the
+  24 h lab bins and the variables that the coverage cut drops, not from the vital-sign bin width.
+- **The check mostly still holds but gets weaker.** `all − values` in the narrow views is
+  −0.009 to +0.014 at mortality and hospital 1. Two intervals exclude 0: ODE-RNN 1 h at
+  hospital 1 (+0.014 [0.003, 0.026]) and GRU 2 h at hospital 2 (+0.026 [0.007, 0.046]).
+  Narrower bins leave more bins empty, so more pattern comes back.
+- **`M2_ref_snapshot` at p = 0.15** is +0.004 to +0.014 in both narrow views. Every interval
+  includes 0, and the mortality reference artefact of the 4 h view is smaller.
+- **For differences between models (RQ2),** the narrow views do not separate the three models
+  either. No model's check or bound stands apart from the others beyond seed noise.
+- Conclusion: the bin width is not the lever. A common schedule costs about 0.06–0.12 AUROC at
+  any width tried, so the snapshot stays a check. The channel intervention stays the usable
+  measure.
