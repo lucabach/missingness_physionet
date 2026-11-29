@@ -119,3 +119,28 @@ Clean test AUROC (mean of 3 seeds), hospital 1 / hospital 2:
   for state-dependent removal the pattern channel matters little.
 - Open for the group: confirm D29, set the L3 margin (decides the sepsis snapshot gate),
   and decide whether the channel arms go into the report as the main M2/M4 variant.
+
+## Differences between models (`model_contrasts.csv`)
+
+`scripts/model_contrasts.py` tests measure(model 2) − measure(model 1) for each pair of models,
+with one paired patient bootstrap over both models' prediction files (same test patients,
+independent seeds; forward-fill runs). Positive means the first-named model is more
+sensitive. 51 contrasts at subset `all`, AUROC; pre-onset subsets are in the file.
+
+```bash
+python scripts/model_contrasts.py --out results/rq2_redesign/model_contrasts.csv
+```
+
+- **Thinning (sepsis, hospital 1): no difference.** `M4_thinning` and
+  `M4_thinning_channel_pattern` differ by at most 0.004 between any two models, every
+  interval includes 0. All three architectures lose about the same through m and delta.
+- **Δmask: no difference** except ODE-RNN − GRU-D at hospital 2 (+0.033 [0.004, 0.059]).
+- **State-dependent vs random removal: GRU-D is slightly more sensitive.** 5 of the 6
+  intervals that exclude 0 involve GRU-D, all in the direction "GRU-D more sensitive":
+  mortality `M2_channel_pattern` p = 0.1 (GRU-D − GRU +0.004 [0.001, 0.007]; ODE-RNN − GRU-D
+  −0.005 [−0.008, −0.002]) and sepsis hospital 1 p = 0.15 (`M2_channel_pattern` GRU-D − GRU
+  +0.005 [0.001, 0.010], ODE-RNN − GRU-D −0.005 [−0.010, −0.001]; `M2_state_vs_random`
+  GRU-D − GRU +0.006 [0.001, 0.012]). The differences are about 0.005 AUROC, at hospital 2
+  they point the same way but include 0, and with 51 uncorrected tests about 2–3 would
+  exclude 0 by chance. Read it as a weak, consistent hint (GRU-D feeds m and delta into its
+  decay, so a pattern shift moves its state more directly), not as an established ranking.

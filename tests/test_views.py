@@ -4,6 +4,7 @@ import importlib.util
 
 import numpy as np
 import yaml
+from sklearn.metrics import roc_auc_score
 
 from missingness import paths, train
 from missingness.config import load_config
@@ -170,3 +171,21 @@ def test_d29_runs_channel_evaluation_and_measures(tmp_path, monkeypatch):
     table = _script("collect_results").collect(tmp_path)
     assert {"forward_fill", "snapshot", "decoded"} <= set(table["view"])
     assert "state_p0.1_chpattern_seed0" in set(table["perturb"])
+
+
+def test_model_contrast_is_zero_against_itself_and_a_difference_of_measures(tmp_path, monkeypatch):
+    monkeypatch.setattr(train, "OUTPUT_DIR", tmp_path)
+    smoke = paths.CONFIG_DIR / "experiment" / "smoke.yaml"
+    for inputs in ("all", "values"):
+        train.train(load_config(smoke, ["train.epochs=1", "eval.n_boot=20", f"inputs={inputs}"]))
+    mc = _script("model_contrasts")
+    by = {i: [tmp_path / f"synthetic_gru_{i}_seed0"] for i in ("all", "values")}
+    ts = next((by["all"][0] / "predictions").glob("*.parquet")).stem
+    part = mc.measure_groups(by, "M1_delta_mask", ts, None)
+    same = {(s, m): r for s, m, r in mc.model_contrast(part, part, "hourly", ["auroc"], 20)}
+    assert abs(same[("all", "auroc")]["value"]) < 1e-12
+    zero = ([part[0][0]], [0])  # a "model" whose measure is 0
+    diff = {(s, m): r for s, m, r in mc.model_contrast(part, zero, "hourly", ["auroc"], 20)}
+    (fa,), (fv,) = part[0]
+    direct = roc_auc_score(fa["label"], fa["score"]) - roc_auc_score(fv["label"], fv["score"])
+    assert abs(diff[("all", "auroc")]["value"] - direct) < 1e-9
