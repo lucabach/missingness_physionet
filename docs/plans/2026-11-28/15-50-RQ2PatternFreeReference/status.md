@@ -20,11 +20,18 @@ Status: active
   the snapshot costs 0.08-0.10 AUROC; channel M2 about 0; M2_ref_snapshot is driven by the
   reference, not pattern sensitivity (see README).
 
+- cov90 snapshot variant (18 mortality runs, 28 Nov): 12 of 37 variables, no gain.
+- Sepsis, 54 runs, evaluated incl. thinning and channel (29 Nov): `results/rq2_redesign/`.
+  Decoded gap 0.02-0.03 at hospital 1 (leak partial); snapshot check 0.004-0.016 (all CIs
+  include 0, gate depends on L3); thinning only m and delta costs the `all` models
+  0.019-0.023 AUROC, thinning only values about 0.
+
 ## Next
 
 1. Group confirms D29 and the widths.
-2. cov90 snapshot variant (18 mortality runs) and sepsis (54 runs): running in the cloud.
-3. Decide how M2_ref_snapshot is reported (reference reacts to information loss).
+2. Set the L3 margin (decides the sepsis snapshot gate).
+3. Decide whether the channel arms become the main M2/M4 variant in the report; how
+   M2_ref_snapshot is reported (mortality reference reacts to information loss).
 
 ## Blockers
 
