@@ -63,8 +63,59 @@ The bound (about 0.09) and `M2_ref_snapshot-cov90` (+0.013 to +0.015 at p = 0.15
 unchanged. So the snapshot's information cost for mortality comes from the 4 h / 24 h bins,
 not from the coverage cut. A narrower bin would be the lever, not more variables.
 
-## Still to come
+## Sepsis (54 runs, PhysioNet 2019; Reyna et al. 2020)
 
-- Sepsis (both hospitals, including thinning and M4), 54 runs.
+The models are trained on hospital 1 and tested on both hospitals. These are the same six variants × 3 models × 3 seeds as
+for mortality. Thinning is to the hospital 2 rates (as in the main protocol). AUROC over all hours
+(`subset all`). The pre-onset subsets are in `measures.csv` and point the same way.
 
-These will be added to this folder when they finish.
+Clean test AUROC (mean of 3 seeds), hospital 1 / hospital 2:
+
+| Model | all | values | pattern | pattern decoded | values snapshot | all snapshot |
+| --- | --- | --- | --- | --- | --- | --- |
+| GRU | 0.765 / 0.717 | 0.730 / 0.710 | 0.727 / 0.686 | 0.702 / 0.665 | 0.682 / 0.590 | 0.693 / 0.606 |
+| GRU-D | 0.767 / 0.707 | 0.728 / 0.712 | 0.733 / 0.686 | 0.702 / 0.682 | 0.681 / 0.587 | 0.685 / 0.593 |
+| ODE-RNN | 0.767 / 0.723 | 0.719 / 0.696 | 0.727 / 0.694 | 0.699 / 0.671 | 0.684 / 0.613 | 0.694 / 0.616 |
+
+1. **The leak is partial for sepsis.** The mask rebuilt from x loses 0.024–0.030 AUROC at
+   hospital 1 (`M1_decoded_gap`, all intervals above 0) and 0.004–0.023 at hospital 2. Many
+   sepsis measurements repeat the carried value exactly (leak audit: 85–88% visible), so
+   forward fill hides more of the pattern here than for mortality. Δmask with forward fill
+   (0.035–0.048 at hospital 1) is still a lower bound, but probably not a far one.
+2. **Snapshot check:** `all − values` in the snapshot view is 0.004–0.011 at hospital 1
+   and 0.003–0.016 at hospital 2. Every interval includes 0, but the GRU values are close
+   to or above 0.01. Whether the gate passes depends on the L3 margin. The empty bins
+   (2.0% hospital 1, 8.2% hospital 2) are the remaining pattern.
+3. **The snapshot is again expensive.** It costs about 0.05 AUROC at hospital 1 and 0.12 at
+   hospital 2, so the upper end of the bound (`M1_bound_snapshot`, 0.08–0.13) is not
+   informative.
+4. **Thinning works through the pattern inputs (main new result).** The forward-fill
+   `all` model under thinning, with only its m and delta thinned and the values kept
+   (`M4_thinning_channel_pattern`), loses 0.023 [0.011, 0.036] (GRU), 0.022 [0.011, 0.034]
+   (GRU-D) and 0.019 [0.008, 0.031] (ODE-RNN). With only the values thinned
+   (`M4_thinning_channel_values`) it loses −0.000 to 0.002. In the pattern arm no value is
+   lost, so this loss is not information loss, which answers Sarah's thinning objection for
+   this arm. It matches the forward-fill M4 (0.015–0.019) in size. Caveat: in the pattern
+   arm x still changes at the removed hours while m says "not measured", a combination
+   never seen in training (Hooker et al. 2019). So read it as "sensitivity through the
+   explicit pattern inputs", and it may overstate what a consistent change would do.
+5. **State-dependent vs random removal:** small. `M2_channel_pattern` is 0.000–0.004 at
+   p ≤ 0.10 and 0.004–0.009 at p = 0.15 (above 0 at hospital 1 for GRU-D and ODE-RNN). The
+   forward-fill M2 is only above 0 for GRU-D at p = 0.15 (0.011 [0.003, 0.020]).
+   `M2_ref_snapshot` is −0.008 to +0.009 with every interval including 0. For sepsis, unlike
+   mortality, it shows no reference artefact.
+6. **Transfer (RQ3, exploratory).** `M4_transfer` (Δmask at hospital 1 − at hospital 2) is
+   0.021–0.044 with forward fill and −0.005 to 0.007 in the snapshot view. That is expected,
+   since the snapshot Δmask is about 0 at both hospitals.
+
+## Summary across both tasks
+
+- Forward fill leaks most of the pattern: almost all of it for mortality, a large part for
+  sepsis. Δmask and M2 against the forward-fill `values` model are lower bounds.
+- A common schedule (snapshot) removes the pattern's usefulness, but at 4 h / 24 h bins it
+  costs 0.05–0.12 AUROC. So it is a check, not a usable reference for the size of Δmask.
+- The channel intervention needs no reference model. It shows that the thinning loss of
+  the `all` sepsis models comes through m and delta (≈0.02 AUROC), while for mortality and
+  for state-dependent removal the pattern channel matters little.
+- Open for the group: confirm D29, set the L3 margin (decides the sepsis snapshot gate),
+  and decide whether the channel arms go into the report as the main M2/M4 variant.
