@@ -220,3 +220,39 @@ Clean test AUROC (mean of 3 seeds), snapshot values → add-back:
 - So for RQ2: all three architectures are sensitive to measurement changes through the
   pattern (thinning, about 0.03 AUROC with a pattern-free reference) and hardly to
   state-dependent removal. The architecture makes little difference.
+
+## Stronger state-dependent removal: whole busy hours at 35–50% (30 Nov)
+
+Sarah (26 Nov) suggested removal above 30%. We added p = 0.35, 0.40, 0.45 and 0.50 to the
+whole-busy-hour removal (D27, already at 0.20–0.30) and evaluated four model types for each
+architecture, 3 seeds each: forward-fill `all` and `values`, the pattern-free snapshot `values`
+model and the add-back `all` model. Evaluation only, no retraining; one removal draw (seed 0)
+per rate, as for the other M2 rows.
+
+- **Achieved removal.** On target up to 45% (mortality 0.349/0.398/0.445/0.488; hospital 1
+  0.348/0.395/0.438/0.475). Hospital 2 runs out of busy-hour candidates: 0.336/0.375/0.406/0.429.
+- **Raw gap, random − state** (`removal_gap_hours.csv`, seeds pooled, paired patient
+  bootstrap, 500 draws). Every model, the pattern-free one included, stays within −0.02 and
+  +0.03 AUROC. The gap does not grow with the rate, and its sign often flips between
+  neighbouring rates. Hospital 1 at 0.45 is −0.000 to −0.009 for every model, and at 0.50 the
+  add-back model is +0.015 to +0.023. The pattern-free snapshot model shows gaps of the same
+  size (+0.019 at hospital 2, p = 0.45, GRU and GRU-D), although it cannot see the pattern. So
+  a gap of this size can come from information loss or from the single removal draw. It does
+  not show sensitivity to the pattern.
+- **M2 (all − reference) at 35–50%**, 36 checks per reference (3 models × 3 test sets × 4
+  rates), counting the intervals that exclude 0 (about 2 expected by chance):
+  - `M2_state_vs_random_hours` (forward-fill values reference): 8 of 36. These are hospital 1 at
+    0.50 for all three models (+0.013 to +0.026), hospital 2 at 0.35–0.45 (GRU, GRU-D, +0.016 to
+    +0.021) and mortality ODE-RNN at 0.50 (−0.006).
+  - `M2_ref_snapshot_hours` (pattern-free reference): 2 of 36 (GRU-D hospital 1 0.50, +0.018;
+    GRU hospital 2 0.40, +0.025).
+  - `M2_addback_hours` (add-back model vs pattern-free reference): 5 of 36. These are hospital 1
+    at 0.50 for all three (+0.014 to +0.031) and at 0.40 for GRU and GRU-D (+0.015).
+- **Reading.** Hospital 1 at p = 0.50 is the one place where all three architectures agree, and
+  the add-back model loses more under state-dependent than random removal (+0.014 to +0.031)
+  while its pattern-free reference does not. But at 0.45 the same measure is −0.005 to +0.004,
+  and no trend leads up to 0.50. With one removal draw per rate the intervals cover only the
+  test patients, not the draw. We would not report it as an effect before repeating the removal
+  with draws 1 and 2 at 0.40–0.50.
+- So, as with 5–30%: even when half of the measurements are taken out of the busy hours, the
+  models are hardly more sensitive to state-dependent than to matched random removal.

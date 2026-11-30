@@ -33,6 +33,10 @@ Status: active
 - Add-back, 18 runs (29-30 Nov, view `snapshot-addback`): snapshot values + true hourly m/delta.
   Δmask vs pattern-free reference 0.042 (mortality), 0.065-0.074 (hospital 1); thinning 0.026-0.035,
   all above 0; M2 about 0; no clear model differences.
+- Whole-busy-hour removal at 35/40/45/50% (30 Nov, evaluation of 72 runs): raw random − state gap
+  within −0.02 and +0.03 for all models, pattern-free included, with no trend in the rate. Only
+  hospital 1 at p = 0.5 is consistent (M2_addback +0.014 to +0.031, all 3 models), not at 0.45.
+  Hospital 2 reaches only 43% at p = 0.5. See results/rq2_redesign/README.md.
 
 ## Next
 
