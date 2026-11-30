@@ -175,3 +175,48 @@ Clean test AUROC of the `values` snapshot (mean of 3 seeds), 4 h / 2 h / 1 h:
 - Conclusion: the bin width is not the lever. A common schedule costs about 0.06–0.12 AUROC at
   any width tried, so the snapshot stays a check. The channel intervention stays the usable
   measure.
+
+## Adding the pattern back (`snapshot-addback`, 18 runs)
+
+The `all` models get the 4 h / 24 h snapshot values in x, plus the **true hourly m and delta
+of every variable**, including those that the coverage cut hides
+(`features=snapshot data.snapshot.pattern=hourly data.snapshot.tag=addback`). x is the same
+for every measurement pattern, so the pattern can only enter through m and delta, and no
+value can leak through them. The reference is the snapshot `values` model, which is pattern-free.
+So `M1_addback` is a Δmask with no forward-fill leak, and `M2_addback` / `M4_thinning_addback`
+are M2 and M4 against a pattern-free reference. Caveat for GRU-D: it decays its (snapshot)
+input whenever the hourly mask says "not measured", so its input decay works a bit
+differently from forward fill.
+
+Clean test AUROC (mean of 3 seeds), snapshot values → add-back:
+
+| Model | mortality | sepsis hospital 1 | sepsis hospital 2 |
+| --- | --- | --- | --- |
+| GRU | 0.777 → 0.819 | 0.682 → 0.757 | 0.590 → 0.682 |
+| GRU-D | 0.776 → 0.819 | 0.681 → 0.746 | 0.587 → 0.685 |
+| ODE-RNN | 0.774 → 0.817 | 0.684 → 0.750 | 0.613 → 0.670 |
+
+- **The pattern carries a lot once the values cannot carry it.** `M1_addback` is +0.042
+  [0.022, 0.061] (GRU), +0.043 (GRU-D) and +0.043 (ODE-RNN) for mortality, and +0.065 to
+  +0.074 at hospital 1 (pre-onset 0.052–0.062). All intervals exclude 0. Compare the
+  forward-fill Δmask of 0.005–0.010 (mortality) and 0.035–0.048 (hospital 1). Read it as the
+  value of the pattern *given coarse values*. Part of it stands in for value information that
+  the snapshot drops, for example a variable measured often because it is abnormal. So it
+  bounds Δmask from above, as the forward-fill Δmask bounds it from below.
+- **Thinning against a pattern-free reference.** `M4_thinning_addback` is 0.027 [0.009, 0.043]
+  (GRU), 0.026 [0.009, 0.043] (GRU-D) and 0.035 [0.017, 0.054] (ODE-RNN). The channel arm with
+  only m and delta thinned loses 0.031–0.037 (all above 0). With only the values thinned it
+  loses 0.001–0.005. These are the clearest thinning results so far: the loss comes from the
+  pattern channel, and the reference cannot see the pattern.
+- **State-dependent vs random removal stays small.** `M2_addback` is −0.008 to +0.011, and only
+  ODE-RNN at hospital 2, p = 0.15 is above 0 (+0.011 [0.004, 0.018]). The channel arms are
+  −0.006 to +0.006.
+- **Differences between models** (`model_contrasts_addback.csv`, same 51 contrasts as above):
+  3 of 51 exclude 0, which is about the chance level. Two of them are GRU-D more sensitive than
+  ODE-RNN to state-dependent removal for mortality (p = 0.1, about 0.008), the same direction
+  as with forward fill. The third is a smaller Δmask for ODE-RNN than GRU-D at hospital 2
+  (−0.040). Thinning sensitivity does not differ between the models; ODE-RNN is 0.006–0.009
+  higher, but every interval includes 0.
+- So for RQ2: all three architectures are sensitive to measurement changes through the
+  pattern (thinning, about 0.03 AUROC with a pattern-free reference) and hardly to
+  state-dependent removal. The architecture makes little difference.

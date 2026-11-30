@@ -7,6 +7,11 @@ resample draws the same patients for every prediction file of both models. Seeds
 models are independent; each model's measure is the mean over its seeds, as in measures.py.
 
     python scripts/model_contrasts.py --out results/rq2_redesign/model_contrasts.csv
+    python scripts/model_contrasts.py --view addback \
+        --out results/rq2_redesign/model_contrasts_addback.csv
+
+``--view addback``: the same measures with the add-back model (snapshot values + true hourly
+pattern) as ``all`` and the snapshot values model as the pattern-free reference.
 """
 
 from __future__ import annotations
@@ -101,10 +106,18 @@ def main() -> None:
     ap.add_argument("--tasks", nargs="+", default=["mortality", "sepsis"])
     ap.add_argument("--metrics", nargs="+", default=["auroc"])
     ap.add_argument("--n-boot", type=int, default=1000)
+    ap.add_argument("--view", choices=["forward_fill", "addback"], default="forward_fill")
     args = ap.parse_args()
 
     idx = runs_index(args.outputs, list(MODELS))
-    idx = idx[(idx["view"] == "forward_fill") & idx["strength"].isna()]
+    idx = idx[idx["strength"].isna()]
+    if args.view == "forward_fill":
+        idx = idx[idx["view"] == "forward_fill"]
+    else:
+        keep = ((idx["view"] == "snapshot-addback") & (idx["inputs"] == "all")) | (
+            (idx["view"] == "snapshot") & (idx["inputs"] == "values")
+        )
+        idx = idx[keep]
     idx["task_name"] = idx["task"].map(TASK_OF)
     rows = []
     for task in args.tasks:
@@ -123,7 +136,8 @@ def main() -> None:
                     parts[m2], parts[m1], kind, args.metrics, args.n_boot
                 ):
                     rows.append(
-                        {"measure": name, "task": task, "contrast": f"{m2}-{m1}"}
+                        {"measure": name, "view": args.view, "task": task}
+                        | {"contrast": f"{m2}-{m1}"}
                         | {"setting": "" if p is None else f"p={p}", "test_set": ts}
                         | {"subset": subset, "metric": metric}
                         | {k: round(res[k], 4) for k in ("value", "lo", "hi")}
