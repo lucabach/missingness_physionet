@@ -34,7 +34,8 @@ from missingness.models import build_model
 from missingness.paths import OUTPUT_DIR
 from missingness.utils import get_device, git_commit, set_seed
 
-RULE_TAGS = {"busy_extras": "Busy", "busy_hours": "BusyHours"}  # planted.rule -> run name
+# planted.rule -> run name
+RULE_TAGS = {"busy_extras": "Busy", "busy_hours": "BusyHours", "busy_draws": "BusyDraws"}
 
 
 def planted_tag(cfg: dict) -> str:

@@ -14,10 +14,14 @@ when the rule is switched off; the ``values`` model should not.
 Busy-hour rules (calibration of the removal check, L3; config ``planted.rule``): the same idea
 for the units the removal check takes away. ``busy_extras`` keeps each extra measurement of a
 busy hour (D5: the observations above the patient's median count per hour) with probability
-q1 or q0; ``busy_hours`` keeps each busy hour whole (D27) with probability q1 or q0. For these
+q1 or q0; ``busy_hours`` keeps each busy hour whole (D27) with probability q1 or q0;
+``busy_draws`` keeps or drops, per busy hour, everything that is not routine for the patient
+(variables seen in at most half of their measured hours) together, like a draw not ordered.
+Only ``busy_draws`` leaves little deletion trace: the other two break up panels that are
+measured together or empty whole hours, which alone gives the label away. For these
 rules there is a second test condition, "timing off": per patient, as many values of each
 variable as the rule deleted, but taken at random hours (D16 matching). It keeps the planted
-difference in counts and removes only where the deletions are, the part M2 can see.
+difference in counts. It does not isolate timing: a deletion trace survives it.
 
 Removal only, same patients (invariants 2 and 3).
 """
@@ -30,7 +34,7 @@ from missingness.data.records import PatientRecord
 from missingness.perturb.removal import matched_random_removal, state_dependent_candidates
 
 # planted.rule -> the unit a busy-hour rule keeps or deletes; "variable" is the E5 rule.
-BUSY_UNITS = {"busy_extras": "extras", "busy_hours": "hours"}
+BUSY_UNITS = {"busy_extras": "extras", "busy_hours": "hours", "busy_draws": "draws"}
 
 
 def planted_rule(planted: dict) -> str:
@@ -80,7 +84,7 @@ def planted_off(
 
 
 def busy_unit_count(record: PatientRecord, unit: str) -> int:
-    """Number of extras (D5) or busy hours (D27) a busy-hour rule acts on in ``record``."""
+    """Number of extras (D5), or busy hours (D27, draws), a busy-hour rule acts on."""
     counts = (~np.isnan(record.values)).sum(axis=1)
     baseline = int(np.floor(np.median(counts)))
     busy = counts > baseline
@@ -99,7 +103,10 @@ def _keep_busy(
         counts = obs.sum(axis=1)
         hours = np.flatnonzero(counts > int(np.floor(np.median(counts))))
         gone = hours[rng.random(len(hours)) >= prob]
-        drop = [t * n_vars + np.flatnonzero(obs[t]) for t in gone]
+        taken = np.ones(n_vars, dtype=bool)
+        if unit == "draws":  # keep the routine variables, so a thinned hour looks ordinary
+            taken = obs[counts > 0].mean(axis=0) <= 0.5 if counts.any() else ~taken
+        drop = [t * n_vars + np.flatnonzero(obs[t] & taken) for t in gone]
         drop = np.concatenate(drop) if drop else np.empty(0, dtype=int)
     v = record.values.copy()
     v.reshape(-1)[drop.astype(int)] = np.nan

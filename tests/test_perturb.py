@@ -143,6 +143,26 @@ def test_planted_busy_hours_remove_whole_busy_hours(records):
         assert (per_hour[counts <= baseline] == 0).all()
 
 
+def test_planted_busy_draws_keep_routine_variables_and_drop_the_rest_together(records):
+    from missingness.perturb import planted_busy_removal
+
+    on = planted_busy_removal(records, q1=1.0, q0=0.25, unit="draws", seed=0)
+    check_only_removed(records, on)
+    n_gone = 0
+    for o, r in zip(records, on, strict=True):
+        obs, counts, baseline = _busy(o.values)
+        routine = obs[counts > 0].mean(axis=0) > 0.5
+        gone = obs & np.isnan(r.values)
+        assert not gone[:, routine].any()  # routine variables stay
+        assert not gone[counts <= baseline].any()  # only busy hours
+        for t in np.flatnonzero(gone.any(axis=1)):  # the rest of the hour goes together
+            np.testing.assert_array_equal(gone[t], obs[t] & ~routine)
+        if o.stay_label:
+            assert not gone.any()
+        n_gone += gone.sum()
+    assert n_gone > 0
+
+
 def test_timing_off_keeps_the_counts_and_moves_the_deletions(records):
     from missingness.perturb import planted_busy_removal, planted_timing_off
 

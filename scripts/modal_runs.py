@@ -1,7 +1,8 @@
 """Training and evaluation on Modal CPU containers (removal-check calibration, L3).
 
     modal run scripts/modal_runs.py::smoke               # one 1-epoch run, end to end
-    modal run --detach scripts/modal_runs.py::pilot      # step 3: 8 GRU runs, rule/timing off
+    modal run --detach scripts/modal_runs.py::pilot      # step 3: 8 GRU runs, no M2
+    modal run --detach scripts/modal_runs.py::grid --strengths "1 1.25 1.5 2"   # step 4
     modal run --detach scripts/modal_runs.py::specificity  # step 2: removal on planted-HR runs
     modal run scripts/modal_runs.py::measures            # -> results/removal_calibration/
     MODAL_PROFILE=<profile> modal run ...                # choose the workspace per command
@@ -154,7 +155,7 @@ def _commit() -> str:
 
 
 def _busy(strength: float, q1: float = 0.8) -> list[str]:
-    return ["planted.rule=busy_extras", f"planted.q1={q1}", f"planted.q0={q1 / strength}"]
+    return ["planted.rule=busy_draws", f"planted.q1={q1}", f"planted.q0={q1 / strength}"]
 
 
 def _show(results: list[dict]) -> None:
@@ -179,6 +180,21 @@ def pilot():
         for s in PILOT_STRENGTHS
     ]
     _show(batch.remote("pilot", "train", jobs))
+
+
+@app.local_entrypoint()
+def grid(strengths: str, models: str = "gru grud odernn"):
+    """Step 4 and 5: every model x input x strength x seed, with the removal check."""
+    commit = _commit()
+    jobs = [
+        (model, [f"inputs={inputs}", f"seed={seed}", *_busy(float(s))], commit, True)
+        for model in models.split()
+        for inputs in ("all", "values")
+        for s in strengths.split()
+        for seed in (0, 1, 2)
+    ]
+    print(f"{len(jobs)} runs")
+    _show(batch.remote("grid", "train", jobs))
 
 
 @app.local_entrypoint()
