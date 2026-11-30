@@ -247,7 +247,13 @@ rises with s and is above 0 (interval) at two strengths or more, (b) test AUROC 
 below 0.98, (c) trace AUROC is at most 0.60 at every strength used. Grid strengths: the control 1
 and the pilot strengths that pass (b), at most four.
 
-**Grid:** 3 models × `all`, `values` × strengths × seeds 0–2, with rule off and the removal check.
+**Gate result (30 Nov, GRU, seed 0): passed.** Rule-off loss all − values +0.001 [−0.005, +0.007],
++0.035 [+0.024, +0.046], +0.110 [+0.092, +0.130], +0.177 [+0.153, +0.204] at s = 1.1, 1.25, 1.5, 2;
+test AUROC of `all` at most 0.959; trace AUROC at most 0.585. All four strengths pass (b).
+The `values` model loses 0.054 at s = 2, so it learns part of the habit through forward fill.
+
+**Grid:** 3 models × `all`, `values` × s ∈ {1, 1.1, 1.25, 1.5, 2} × seeds 0–2 = 90 runs (8 from the
+pilot), with rule off and the removal check.
 
 **Reading, fixed before M2 is seen.** Detected = M2 interval above 0. Primary: extras at p = 0.10;
 the other five settings are reported. X = the smallest rule-off loss from which every larger
