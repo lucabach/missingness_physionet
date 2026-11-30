@@ -1,0 +1,7 @@
+rule,p,removed,state_in_busy_hours,random_in_busy_hours
+extras,0.05,0.05,1.0,0.707
+extras,0.1,0.1,1.0,0.705
+extras,0.15,0.146,1.0,0.709
+whole_hours,0.2,0.2,1.0,0.657
+whole_hours,0.25,0.25,1.0,0.656
+whole_hours,0.3,0.3,1.0,0.657

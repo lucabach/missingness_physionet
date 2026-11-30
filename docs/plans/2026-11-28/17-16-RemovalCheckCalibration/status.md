@@ -11,25 +11,25 @@ Status: active
   `busy_hours`, rule off and timing off, `evaluate_runs.py --calibration`, M3 `timing_off` and
   M2 per strength in `scripts/measures.py`, Modal runner `scripts/modal_runs.py`. Ruff and
   pytest pass (64 passed, 3 skipped). Modal smoke test passed.
-- Matteo gave the go to run step 2 and the pilot before the D-entry, as a preview (Luca did the
-  same for D29).
+- Matteo asked to try the calibration on Modal (28 Nov). The agent then ran step 2 and the pilot
+  although the plan put the group's agreement before step 3; he was not asked about that gate.
+  On 30 Nov he asked to start the calibration and to get a report at the end. The group and Luca
+  have not agreed yet as far as the repo shows, so everything here is a preview.
 - Step 2 (removal on the 24 planted-HR GRU runs): M2 stays within ±0.004 with the extras rule;
-  with whole busy hours at 30% and s = 1.2 it turns negative (−0.011).
-- Step 3 (pilot, 8 GRU runs): the timing-off loss levels off near 0.03 while the rule-off loss
-  reaches 0.20, so the GRU learns the habit mostly as counts. Proposed grid: s ∈ {1, 1.1, 1.25,
-  1.5}. Details: `results/removal_calibration/README.md`.
+  with whole busy hours at 30% and s = 1.2 it is negative (−0.011).
+- Step 3, first pilot (28 Nov, rule `busy_extras`): **withdrawn 30 Nov.** The rule leaves a
+  deletion trace; "mostly as counts" was not tested. See `plan.md` section 8.
+- 30 Nov: rule `busy_draws`, `scripts/planted_trace.py`, gate and reading fixed in `plan.md`.
 - Cost so far: 0.43 USD (workspace `andreasback2390`).
 
 ## Next
 
-1. Agree with Luca (L3 owner) and the group on the margin, the grid and the D-entry
-   (`plan.md`, end).
-2. Step 4: the 66 new runs of the grid (about 2 USD), then step 5 (evaluation with
-   `--calibration`) and step 6 (analysis).
+1. Second pilot (8 GRU runs), gate, grid, report (Swiss style, self-explaining plots).
+2. Agree with Luca (L3 owner) and the group on the margin and the D-entry.
 
 ## Blockers
 
-- The group's agreement and a D-number before step 4.
+- The group's agreement and a D-number before any of this counts as a result.
 
 ## Left on Modal
 
@@ -37,4 +37,4 @@ Status: active
   pilot runs), `/smoke` (the smoke run, can go), `/batches` (batch summaries). Delete it (with
   Matteo's OK) when the project ends.
 
-*Last update: 2026-11-28.*
+*Last update: 2026-11-30.*

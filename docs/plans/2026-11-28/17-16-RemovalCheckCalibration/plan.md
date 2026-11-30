@@ -1,5 +1,9 @@
 # Calibrate the removal check: how large a busy-hour effect can M2 see? (L3)
 
+> **Changed 30 Nov, before any M2 on a busy-hour run.** Section 8 replaces the planted rule, the
+> x axis and the grid of steps 1, 3, 4, 6 and 7. The reading of the first pilot ("mostly counts",
+> "timing-off loss") is withdrawn: the rule left a deletion trace that timing off keeps.
+
 *Created 28 Nov 2026 (Matteo + agent) from section 7.1 of Matteo's meeting prep, checked against
 `main` after PR #8, the 26 Nov meeting log (`docs/log/ta_feedback.md`, items 9–10, open item L3)
 and Luca's D29 branch (`claude/project-thread-jyusky`). Proposed, not a decision: L3 is Luca's
@@ -97,8 +101,7 @@ their checkpoints.
 
 **Result (28 Nov, `results/removal_calibration/`):** with the extras rule, M2 stays within
 ±0.004 at every strength (1 of 12 intervals excludes 0, at chance level). With whole busy hours
-at 30% and s = 1.2 it turns negative (−0.011): matched random removal then mimics the planted
-HR habit.
+at 30% and s = 1.2 it is negative (−0.011), one interval of 12; the reason was not tested.
 
 ### Step 3 · Pilot: choose the strengths
 
@@ -109,11 +112,8 @@ Choose three strengths whose timing-off loss for `all` falls near 0.005, 0.02 an
 range of the real Δmask and of E5), without saturation (test AUROC far below 0.99). Choose from
 M3 only: M2 is not computed on the pilot. Write the grid into the D-entry before step 4.
 
-**Result (28 Nov, `results/removal_calibration/`):** the timing-off loss of `all` is 0.000
-(s = 1.1), 0.020 (1.25), 0.026 (1.5) and 0.028 (2, saturated at test AUROC 0.990). It levels
-off near 0.03, so the 0.05 target cannot be reached with this rule. The rule-off loss is much
-larger (0.006, 0.099, 0.204, 0.246): the GRU learns the habit mostly as counts, which M2 cannot
-see by design. Proposed grid: **s ∈ {1, 1.1, 1.25, 1.5}**.
+**Result (28 Nov, withdrawn 30 Nov, see section 8):** rule-off loss of `all` 0.006, 0.099, 0.204,
+0.246 and timing-off loss 0.000, 0.020, 0.026, 0.028 at s = 1.1, 1.25, 1.5, 2.
 
 ### Step 4 · Training grid
 
@@ -206,10 +206,8 @@ below, and the work ledger gets a `done` line.
    labs (SOFA), so the sepsis threshold is likely higher. A sepsis version would take another 72
    runs.
 4. One planting seed, one removal seed and three model seeds, as for the other measures.
-5. M2 can only see timing. In the pilot the GRU learned most of the planted habit as counts
-   (rule-off loss 0.10–0.20, timing-off loss 0.02–0.03), so the calibration bounds a
-   busy-hour *timing* sensitivity. Sensitivity to how many tests a patient gets needs another
-   check (thinning, or a count-matched rule off).
+5. M2 compares two arms with equal counts per variable, so it cannot see sensitivity to *how
+   many* tests a patient gets; thinning is the check for that.
 
 ## 7. Open for the group
 
@@ -229,3 +227,32 @@ below, and the work ledger gets a `done` line.
 > threshold and the slope of M2 on the timing-off loss, per model and rule. Margin for "no
 > effect": ±0.01 AUROC. Reason: M2 ≈ 0 on the real models cannot be read as no sensitivity
 > without knowing what the check can detect (Sarah, 26 Nov, item 9).
+
+## 8. Design from 30 Nov (replaces steps 1, 3, 4, 6, 7 where they differ)
+
+**Planted rule `busy_draws`.** In each busy hour (D5 definition), everything that is not routine for
+the patient (variables seen in at most half of their measured hours) is kept or dropped *together*,
+with probability 0.8 if the patient died and 0.8 / s otherwise, in train, validation and test. It
+looks like a draw that was not ordered. Trace check without a model
+(`scripts/planted_trace.py`, `results/removal_calibration/planted_trace.csv`): trace AUROC at s = 2
+is 0.585, against 0.952 for `busy_extras`.
+
+**Effect size (x axis):** M3 `loss_off`, all − values: how much AUROC the model loses when the
+planted habit is switched off. Timing off is not used. **Response (y axis):** M2, all − values.
+
+**Pilot:** GRU, `all` and `values`, seed 0, s ∈ {1.1, 1.25, 1.5, 2}, rule off only, no M2.
+
+**Gate, fixed before the pilot.** Run the grid only if (a) the rule-off loss of `all` − `values`
+rises with s and is above 0 (interval) at two strengths or more, (b) test AUROC of `all` stays
+below 0.98, (c) trace AUROC is at most 0.60 at every strength used. Grid strengths: the control 1
+and the pilot strengths that pass (b), at most four.
+
+**Grid:** 3 models × `all`, `values` × strengths × seeds 0–2, with rule off and the removal check.
+
+**Reading, fixed before M2 is seen.** Detected = M2 interval above 0. Primary: extras at p = 0.10;
+the other five settings are reported. X = the smallest rule-off loss from which every larger
+strength is also detected; "not detected up to x_max" otherwise. With 6 settings × 3 models × the
+strengths, about one interval in 20 excludes 0 by chance: single hits are not read.
+
+**Known in advance:** the random arm also takes 66–71% of its values from busy hours
+(`arm_overlap.csv`), so M2 is expected to be small even for a real busy-hour sensitivity.

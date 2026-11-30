@@ -1,4 +1,11 @@
-# Calibrating the removal check (L3): specificity check and pilot, 28 Nov 2026
+# Calibrating the removal check (L3): specificity check and first pilot, 28 Nov 2026
+
+> **Correction, 30 Nov.** The first version of this page said the GRU learns the planted habit
+> "mostly as counts" and that the timing-off loss bounds the timing part. Neither was tested and
+> neither holds. `busy_extras` breaks up panels that are measured together, and that trace alone
+> gives AUROC 0.95 at s = 2 without a neural network (`planted_trace.csv`). Timing off keeps the
+> trace. The step-3 pilot below therefore cannot say *how* the GRU recognises the habit, and its
+> grid is withdrawn. The calibration continues with the rule `busy_draws`.
 
 Plan: `docs/plans/2026-11-28/17-16-RemovalCheckCalibration/`. **Proposed, not yet a decision:**
 these runs are a preview before the D-entry (as Luca's D29 preview). Mortality (PhysioNet 2012,
@@ -22,11 +29,11 @@ removal, against random removal of the same values per variable:
 - With the extras rule (D5), M2 stays within ±0.004 at every strength, although switching the HR
   habit off costs up to 0.14. One interval of 12 excludes 0 (+0.004 [+0.000, +0.007]), which is
   what chance gives. M2 does not react to a strong habit that is not about busy hours.
-- With whole busy hours (D27) at 30% and the strongest rule, M2 turns negative (−0.011
-  [−0.019, −0.002]). Matched random removal then takes HR values out of hours that keep their
-  other measurements, which is what the planted habit looks like, so random removal hurts more.
-- So M2 tests busy-hour timing only. A habit that sits elsewhere does not raise it and can even
-  push it below 0, and "M2 ≈ 0" cannot be read as "the model ignores the pattern".
+- With whole busy hours (D27) at 30% and the strongest rule, M2 is negative (−0.011
+  [−0.019, −0.002]), one interval of 12. Possible reason, not tested: random removal takes HR out
+  of hours that keep their other tests, which looks like the planted habit.
+- So a strong habit that is not about busy hours does not raise M2, and "M2 ≈ 0" cannot be read
+  as "the model ignores the pattern". GRU only.
 
 ## Step 3 · Pilot: the planted busy-hour rule (GRU, seed 0)
 
@@ -41,18 +48,29 @@ and 0.8 / s otherwise. Test AUROC and M3 (rule on minus the condition; all − v
 | 2 | 0.990 | 0.743 | 0.962 | +0.232 [+0.205, +0.260] * | +0.028 [+0.019, +0.037] * | 0.866 |
 
 - The `all` model learns the planted habit quickly; s = 2 saturates (test AUROC 0.990).
-- **Most of what it learns is the number of measurements, not their timing.** Switching the
-  rule off costs 0.10–0.23. Moving the same deletions to random hours (timing off, counts kept)
-  costs only 0.02–0.03. M2's random arm is matched per variable, so M2 can at most see this
-  timing part.
+- Switching the rule off costs 0.10–0.23 from s = 1.25 on; moving the same deletions to random
+  hours (timing off) costs 0.02–0.03. Timing off keeps both the counts and the deletion trace, so
+  this does not separate timing from counts (see the correction above).
 - The `values` model barely reacts (rule-off loss at most 0.015): forward fill leaks little of
   this habit.
-- **Proposed grid for step 4:** s ∈ {1, 1.1, 1.25, 1.5}. That spans no timing signal (1.1),
-  the steep part (1.25) and close to the plateau (1.5), without saturation. It was chosen on M3
-  only; M2 was not computed on the pilot.
+- M2 was not computed on this pilot.
 
-Caveats: one seed and the GRU only. Timing off also deletes values in hours the rule never
-touches, an input the model never saw in training, so its loss is an upper bound on the timing
-part.
+Caveats: one seed and the GRU only.
 
 Cost of the smoke test, both steps and the measures: 0.43 USD (Modal, 28 Nov).
+
+## Why the rule was changed, and what the random arm removes (30 Nov, `scripts/planted_trace.py`)
+
+Logistic regression on the planted records, mortality test set: can it tell the outcome from the
+deletion trace alone (broken panels, empty hours), or from the busy-hour counts (the habit)?
+
+| rule at s = 2 | trace AUROC | habit AUROC |
+| --- | --- | --- |
+| `busy_extras` (single extra tests, 28 Nov pilot) | 0.952 | 0.958 |
+| `busy_hours` (whole busy hours) | 0.923 | 0.915 |
+| `busy_draws` (everything non-routine in a busy hour together) | 0.585 | 0.851 |
+| no planted habit (`busy_draws`, s = 1) | 0.470 | 0.591 |
+
+Separately (`arm_overlap.csv`): the random arm of the removal check also takes 66-71% of its values
+from busy hours, because labs are mostly measured there and the matching is per variable. The two
+arms differ on only about a third of the removed values, which by itself keeps M2 small.
