@@ -30,6 +30,9 @@ Status: active
   Δmask; weak hint that GRU-D is slightly more sensitive to state-dependent removal (~0.005).
 - Narrow bins, 72 runs (29 Nov): 2 h and 1 h vital bins recover at most 0.02 AUROC; bin width is
   not the lever, snapshot stays a check.
+- Add-back, 18 runs (29-30 Nov, view `snapshot-addback`): snapshot values + true hourly m/delta.
+  Δmask vs pattern-free reference 0.042 (mortality), 0.065-0.074 (hospital 1); thinning 0.026-0.035,
+  all above 0; M2 about 0; no clear model differences.
 
 ## Next
 
