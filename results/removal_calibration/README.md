@@ -1,8 +1,8 @@
 # Calibrating the removal check (L3): specificity check and first pilot, 28 Nov 2026
 
 > **Correction, 30 Nov.** The first version of this page said the GRU learns the planted habit
-> "mostly as counts" and that the timing-off loss bounds the timing part. Neither was tested and
-> neither holds. `busy_extras` breaks up panels that are measured together, and that trace alone
+> "mostly as counts" and that the timing-off loss bounds the timing part. Neither was tested, and
+> neither is supported. `busy_extras` breaks up panels that are measured together, and that trace alone
 > gives AUROC 0.95 at s = 2 without a neural network (`planted_trace.csv`). Timing off keeps the
 > trace. The step-3 pilot below therefore cannot say *how* the GRU recognises the habit, and its
 > grid is withdrawn. The calibration continues with the rule `busy_draws`.
