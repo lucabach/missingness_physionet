@@ -262,3 +262,10 @@ strengths, about one interval in 20 excludes 0 by chance: single hits are not re
 
 **Known in advance:** the random arm also takes 66–71% of its values from busy hours
 (`arm_overlap.csv`), so M2 is expected to be small even for a real busy-hour sensitivity.
+
+**Result (30 Nov):** the check does not detect the planted habit: no threshold X in the primary
+setting for any model, although the habit is worth 0.17 to 0.18 AUROC at s = 2. Numbers and page:
+`results/removal_calibration/README.md`, `report.html`. Goal 2 of this plan (the "smaller than X"
+sentence) cannot be met with this check. Step 7 (cross-check) is not run. Proposed next, not
+decided: keep "the check cannot decide" in the report, and test on the saved checkpoints a check
+that removes whole draws or compares busy with calm hours, and D29's channel version.

@@ -1,4 +1,35 @@
-# Calibrating the removal check (L3): specificity check and first pilot, 28 Nov 2026
+# Calibrating the removal check (L3)
+
+Page with the figures: `report.html`. **Proposed, not agreed by the group: a preview.**
+
+## Result (30 Nov, 90 runs, rule `busy_draws`)
+
+The check does not see a planted busy-hour habit, even a strong one. Primary setting (extras, 10%),
+mean of 3 seeds, all − values:
+
+| | habit worth at s = 2 (rule-off loss) | M2 at s = 2 | real models' M2 |
+| --- | --- | --- | --- |
+| GRU | 0.178 [0.156, 0.204] | +0.004 [−0.002, +0.009] | −0.002 [−0.006, +0.002] |
+| GRU-D | 0.170 [0.146, 0.195] | +0.005 [−0.000, +0.010] | +0.003 [−0.002, +0.008] |
+| ODE-RNN | 0.180 [0.155, 0.207] | +0.004 [−0.002, +0.010] | −0.001 [−0.004, +0.002] |
+
+- By the reading fixed before M2 was seen (`plan.md` section 8) there is **no detection threshold X**
+  in the primary setting for any model (`thresholds.csv`). One of the 18 model × setting cells has
+  one (GRU, extras 5%), only at the strongest habit. The sentence "any real effect is smaller than
+  X" is not available.
+- Of 72 intervals with a planted habit, 2 lie above 0 and 4 below (about 4 expected by chance; they
+  share patients and draws). M2 leans to +0.004 to +0.005 at s = 2 in all three models at 5 and 10%.
+- So M2 near 0 on the real models is not evidence of no sensitivity. It is not evidence of
+  sensitivity either.
+- At s = 2 removing 10% of values costs `all` at most 0.007 AUROC in each arm, against 0.21 to 0.23
+  for switching the habit off. The two arms share most of what they remove (last section). Other
+  explanations were not tested.
+- Limits: one habit, mortality only, one planting seed, one removal seed.
+
+Scripts: `scripts/modal_runs.py`, `planted_trace.py`, `calibration_table.py`, `calibration_report.py`.
+Cost 30 Nov: 1.80 USD by Modal's report at 14:37 (it can lag).
+
+# Earlier: specificity check and first pilot, 28 Nov 2026
 
 > **Correction, 30 Nov.** The first version of this page said the GRU learns the planted habit
 > "mostly as counts" and that the timing-off loss bounds the timing part. Neither was tested, and

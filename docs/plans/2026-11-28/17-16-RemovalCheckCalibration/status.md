@@ -20,12 +20,14 @@ Status: active
 - Step 3, first pilot (28 Nov, rule `busy_extras`): **withdrawn 30 Nov.** The rule leaves a
   deletion trace; "mostly as counts" was not tested. See `plan.md` section 8.
 - 30 Nov: rule `busy_draws`, `scripts/planted_trace.py`, gate and reading fixed in `plan.md`.
-- Cost so far: 0.43 USD (workspace `andreasback2390`).
+- 30 Nov: second pilot passed the gate; grid of 90 runs done, 0 errors; measures, analysis by the
+  rules fixed before M2 was seen, report. **The check does not see the planted habit.**
+- Cost: 0.43 USD (28 Nov) + 1.80 USD (30 Nov, Modal's report at 14:37, can lag).
 
 ## Next
 
-1. Second pilot (8 GRU runs), gate, grid, report (Swiss style, self-explaining plots).
-2. Agree with Luca (L3 owner) and the group on the margin and the D-entry.
+1. Discuss the result with Luca (L3 owner) and the group: what the report says about M2.
+2. Decide whether to try another check on the saved checkpoints (`plan.md`, end).
 
 ## Blockers
 
@@ -34,7 +36,7 @@ Status: active
 ## Left on Modal
 
 - Volume `missingness-runs` (workspace `andreasback2390`): `/outputs` (24 planted-HR GRU runs, 8
-  pilot runs), `/smoke` (the smoke run, can go), `/batches` (batch summaries). Delete it (with
+  pilot runs, 90 grid runs), `/smoke` (the smoke run, can go), `/batches` (batch summaries). Delete it (with
   Matteo's OK) when the project ends.
 
 *Last update: 2026-11-30.*

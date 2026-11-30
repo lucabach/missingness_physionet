@@ -29,3 +29,4 @@ Spend (cost from `modal billing report`, not estimates):
 | Date | Workspace | What | Resources | Cost (USD) |
 | --- | --- | --- | --- | --- |
 | 2026-11-28 | andreasback2390 | L3: smoke test, removal on 24 planted-HR GRU runs, 8 pilot GRU runs, measures | 4 cores / 4 GiB per run, 8 cores for measures | 0.43 |
+| 2026-11-30 | andreasback2390 | L3: second pilot, 90 grid runs with the removal check, measures | same | 1.80 (report at 14:37, can lag) |

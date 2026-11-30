@@ -1,0 +1,190 @@
+<title>Removal Check Calibration</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: flush-left 12-column grid, a narrow label column beside the content. Red = what the habit is worth, ink = what the check reports, in every figure. */
+:root{--bg:#fff;--ink:#111;--soft:#5c5c5c;--rule:#d9d9d9;--fill:#efefef;--red:#d2141c;--band:rgba(17,17,17,.12);--sans:"Helvetica Neue",Helvetica,"Nimbus Sans",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141414;--ink:#f2f2f2;--soft:#a8a8a8;--rule:#3a3a3a;--fill:#262626;--red:#ff5b54;--band:rgba(242,242,242,.16);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141414;--ink:#f2f2f2;--soft:#a8a8a8;--rule:#3a3a3a;--fill:#262626;--red:#ff5b54;--band:rgba(242,242,242,.16);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+main{max-width:1120px;margin-inline:auto;padding-block:48px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(2.2rem,6.4vw,4.6rem);line-height:1;letter-spacing:-.035em;font-weight:700;margin:0;max-width:13ch;text-wrap:balance}
+h2{font-size:1.5rem;line-height:1.2;letter-spacing:-.015em;font-weight:700;margin:0 0 12px;text-wrap:balance}
+p{margin:0 0 12px;max-width:64ch}
+.head{display:grid;gap:28px;margin-bottom:40px}
+.lede{font-size:1.25rem;line-height:1.4;max-width:46ch;margin:0}
+.state{color:var(--soft);font-size:.875rem;margin:0}
+section{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 32px;padding-block:40px 8px}
+.tag{font-size:.875rem;color:var(--soft);margin:0}
+.body{min-width:0}
+@media (min-width:820px){section{grid-template-columns:150px minmax(0,1fr)}.tag{padding-top:.45em}}
+.key{display:flex;flex-wrap:wrap;gap:6px 24px;margin:0 0 12px;padding:0;list-style:none;font-size:.9375rem}
+.key li{display:flex;align-items:center;gap:8px}
+.key i{width:22px;height:4px;background:var(--ink)}.key i.r{background:var(--red)}.key i.g{background:var(--rule)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:24px}
+figure{margin:0 0 12px;min-width:0}
+figcaption{font-size:.9375rem;color:var(--soft);max-width:64ch;margin-top:8px}
+svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--sans)}
+svg text{fill:var(--ink);font-size:12.5px}svg .m{fill:var(--soft)}svg .b{font-weight:700}
+.hit{fill:transparent;cursor:default;outline-offset:2px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:20px 28px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;border-top:3px solid var(--ink);padding-top:8px}
+.steps li::before{content:counter(s);font-weight:700;margin-right:8px;color:var(--red)}
+ul.plain{margin:0;padding-left:1.1em;max-width:64ch}ul.plain li{margin-bottom:8px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums;min-width:560px}
+th,td{text-align:left;padding:4px 18px 4px 0;border-bottom:1px solid var(--rule);white-space:nowrap}
+summary{cursor:pointer;font-weight:700;padding-block:8px}
+summary:focus-visible,.hit:focus-visible{outline:2px solid var(--red)}
+#tip{position:fixed;z-index:5;pointer-events:none;background:var(--ink);color:var(--bg);font-size:.8125rem;line-height:1.35;padding:6px 9px;max-width:240px}
+</style>
+<main>
+<header class="head">
+<p class="state">Mortality task, PhysioNet 2012 (Silva et al. 2012). 30 November 2026. Preview: proposed, not yet agreed by the group.</p>
+<h1>The removal check misses the habit</h1>
+<p class="lede" id="lede"></p>
+</header>
+
+<section><p class="tag">The result</p><div class="body">
+<h2>The habit grows. The check stays at zero.</h2>
+<ul class="key"><li><i class="r"></i>What the habit is worth to the model</li><li><i></i>What the removal check reports</li></ul>
+<figure><div class="trio" id="f1"></div>
+<figcaption>Both lines share one scale, in AUROC. The horizontal axis is how strongly the habit was planted: 1 is no habit, and at 2 patients who died keep twice as many of these tests as survivors. The fifth point is at 1.1. Shaded: 95% interval over test patients, three training seeds. Check setting: single extra tests, 10% removed.</figcaption></figure>
+</div></section>
+
+<section><p class="tag">The question</p><div class="body">
+<h2>When the check says “no effect”, can we believe it?</h2>
+<p>Sicker patients are tested more. A model could learn to read that busy testing. The removal check looks for it: it deletes tests from a patient’s busy hours, deletes as many tests at random hours, and asks whether the first hurts more. On the real models the answer is about zero.</p>
+<p>Zero can mean two things. The models may not be sensitive to busy hours, or the check may not be able to notice. To tell them apart, we planted a habit we know is there.</p>
+</div></section>
+
+<section><p class="tag">The test</p><div class="body">
+<h2>Plant a habit, then look for it</h2>
+<ol class="steps">
+<li>In a busy hour, drop all non-routine tests together, more often for survivors than for patients who died. Busy hours now point to death.</li>
+<li>Train on these records. 3 models, 2 input versions, 5 strengths, 3 seeds: 90 runs.</li>
+<li>Switch the habit off at test time. The AUROC the model loses is what the habit was worth.</li>
+<li>Run the removal check on the same models and compare.</li>
+</ol></div></section>
+
+<section><p class="tag">Side by side</p><div class="body">
+<h2>The check gives nearly the same answer with and without the habit</h2>
+<figure><div id="f2"></div>
+<figcaption>Removal check result with its 95% interval, 10% of values removed. “Strong habit” is strength 2. The real models are the 24 November runs. The strong-habit rows lean right by 0.004 to 0.005, but every interval reaches zero and overlaps the real model’s. The habits themselves are worth 0.17 to 0.18, far to the right of this plot.</figcaption></figure>
+</div></section>
+
+<section><p class="tag">One reason</p><div class="body">
+<h2>The random arm removes busy-hour tests too</h2>
+<figure><div id="f3"></div>
+<figcaption>Share of the removed values that came from busy hours, mortality test set, 10% removed. The check compares the two arms, and they differ on less than a third of what they remove.</figcaption></figure>
+<h2 style="margin-top:28px">Both arms leave the habit in place</h2>
+<ul class="key"><li><i></i>Filled black: nothing removed</li><li><i class="r"></i>Red: habit switched off</li><li>Upper ring: busy-hour arm</li><li>Lower ring: random arm</li></ul><figure><div id="f4"></div>
+<figcaption>Test AUROC at strength 2, all inputs, mean of three seeds, 10% of values removed. Switching the habit off costs more than 0.2. Removal costs at most 0.01, the same for both arms. Other explanations were not tested.</figcaption></figure>
+</div></section>
+
+<section><p class="tag">A fair habit</p><div class="body">
+<h2>The planted habit must not give itself away</h2>
+<ul class="key"><li>Ring: damage the deletion leaves behind</li><li><i class="r"></i>Red: the busy-hour habit itself</li></ul><figure><div id="f5"></div>
+<figcaption>How well simple features predict death on the planted records, strength 2, without any neural network. Deleting single tests, or whole hours, leaves damage that predicts the outcome by itself. Dropping a whole draw does not (0.5 is a coin flip), so the 90 runs use it. An earlier pilot used single tests; its reading was withdrawn.</figcaption></figure>
+</div></section>
+
+<section><p class="tag">What follows</p><div class="body">
+<h2>What we can and cannot say</h2>
+<ul class="plain">
+<li id="can"></li>
+<li>We cannot say the models are insensitive to busy hours. The sentence “any real effect is smaller than X” has no X: the check did not reach a threshold in the main setting for any model.</li>
+<li>This does not show that the models are sensitive, either. It shows that this check cannot decide.</li>
+<li id="chance"></li>
+</ul>
+<h2 style="margin-top:28px">Limits</h2>
+<ul class="plain">
+<li>One kind of habit, mortality only, one planting seed and one removal seed. Results for other habits or for sepsis could differ.</li>
+<li>The habit is simpler than a real one, which probably makes it easier to detect. The check still missed it.</li>
+<li>At strength 2 the values-only model also learns part of the habit through forward fill, and the check subtracts that.</li>
+</ul>
+<h2 style="margin-top:28px">Options for the group</h2>
+<ul class="plain">
+<li>Keep the null result in the report as “the check cannot decide”, and lead with thinning and the pattern-only intervention instead.</li>
+<li>Try a check that removes whole draws, or that compares busy hours with calm hours. The trained models are saved, so this needs no new training.</li>
+</ul>
+</div></section>
+
+<section><p class="tag">Numbers</p><div class="body">
+<details><summary>All 90 check results</summary><div class="wrap"><table id="tab"></table></div></details>
+</div></section>
+</main>
+<div id="tip" hidden></div>
+<script id="data" type="application/json">/*DATA*/{"cal": [{"model": "gru", "removal": "extras", "p": 0.05, "s": 1.0, "m2": -0.0003, "lo": -0.0025, "hi": 0.0019, "x": -0.0012, "xlo": -0.0045, "xhi": 0.0024, "r": 0.0, "rlo": -0.0026, "rhi": 0.0028}, {"model": "gru", "removal": "extras", "p": 0.05, "s": 1.1, "m2": -0.0019, "lo": -0.0044, "hi": 0.0005, "x": 0.0023, "xlo": -0.0029, "xhi": 0.0078, "r": 0.0, "rlo": -0.0026, "rhi": 0.0028}, {"model": "gru", "removal": "extras", "p": 0.05, "s": 1.25, "m2": 0.0008, "lo": -0.002, "hi": 0.0034, "x": 0.0346, "xlo": 0.024, "xhi": 0.0454, "r": 0.0, "rlo": -0.0026, "rhi": 0.0028}, {"model": "gru", "removal": "extras", "p": 0.05, "s": 1.5, "m2": 0.0011, "lo": -0.0027, "hi": 0.0049, "x": 0.1071, "xlo": 0.0892, "xhi": 0.126, "r": 0.0, "rlo": -0.0026, "rhi": 0.0028}, {"model": "gru", "removal": "extras", "p": 0.05, "s": 2.0, "m2": 0.0047, "lo": 0.0005, "hi": 0.0091, "x": 0.1781, "xlo": 0.1563, "xhi": 0.204, "r": 0.0, "rlo": -0.0026, "rhi": 0.0028}, {"model": "gru", "removal": "extras", "p": 0.1, "s": 1.0, "m2": -0.0008, "lo": -0.0044, "hi": 0.0028, "x": -0.0012, "xlo": -0.0045, "xhi": 0.0024, "r": -0.0019, "rlo": -0.0056, "rhi": 0.002}, {"model": "gru", "removal": "extras", "p": 0.1, "s": 1.1, "m2": 0.0028, "lo": -0.0006, "hi": 0.0063, "x": 0.0023, "xlo": -0.0029, "xhi": 0.0078, "r": -0.0019, "rlo": -0.0056, "rhi": 0.002}, {"model": "gru", "removal": "extras", "p": 0.1, "s": 1.25, "m2": 0.0017, "lo": -0.0024, "hi": 0.0057, "x": 0.0346, "xlo": 0.024, "xhi": 0.0454, "r": -0.0019, "rlo": -0.0056, "rhi": 0.002}, {"model": "gru", "removal": "extras", "p": 0.1, "s": 1.5, "m2": 0.0021, "lo": -0.0035, "hi": 0.0078, "x": 0.1071, "xlo": 0.0892, "xhi": 0.126, "r": -0.0019, "rlo": -0.0056, "rhi": 0.002}, {"model": "gru", "removal": "extras", "p": 0.1, "s": 2.0, "m2": 0.0036, "lo": -0.0015, "hi": 0.0092, "x": 0.1781, "xlo": 0.1563, "xhi": 0.204, "r": -0.0019, "rlo": -0.0056, "rhi": 0.002}, {"model": "gru", "removal": "extras", "p": 0.15, "s": 1.0, "m2": 0.0007, "lo": -0.003, "hi": 0.0047, "x": -0.0012, "xlo": -0.0045, "xhi": 0.0024, "r": -0.0004, "rlo": -0.0055, "rhi": 0.0045}, {"model": "gru", "removal": "extras", "p": 0.15, "s": 1.1, "m2": -0.0014, "lo": -0.0055, "hi": 0.0028, "x": 0.0023, "xlo": -0.0029, "xhi": 0.0078, "r": -0.0004, "rlo": -0.0055, "rhi": 0.0045}, {"model": "gru", "removal": "extras", "p": 0.15, "s": 1.25, "m2": -0.0005, "lo": -0.0053, "hi": 0.0044, "x": 0.0346, "xlo": 0.024, "xhi": 0.0454, "r": -0.0004, "rlo": -0.0055, "rhi": 0.0045}, {"model": "gru", "removal": "extras", "p": 0.15, "s": 1.5, "m2": 0.0022, "lo": -0.0039, "hi": 0.0088, "x": 0.1071, "xlo": 0.0892, "xhi": 0.126, "r": -0.0004, "rlo": -0.0055, "rhi": 0.0045}, {"model": "gru", "removal": "extras", "p": 0.15, "s": 2.0, "m2": 0.0033, "lo": -0.0038, "hi": 0.011, "x": 0.1781, "xlo": 0.1563, "xhi": 0.204, "r": -0.0004, "rlo": -0.0055, "rhi": 0.0045}, {"model": "gru", "removal": "whole_hours", "p": 0.2, "s": 1.0, "m2": -0.0017, "lo": -0.0066, "hi": 0.0029, "x": -0.0012, "xlo": -0.0045, "xhi": 0.0024, "r": 0.0004, "rlo": -0.0039, "rhi": 0.0044}, {"model": "gru", "removal": "whole_hours", "p": 0.2, "s": 1.1, "m2": 0.0007, "lo": -0.0033, "hi": 0.005, "x": 0.0023, "xlo": -0.0029, "xhi": 0.0078, "r": 0.0004, "rlo": -0.0039, "rhi": 0.0044}, {"model": "gru", "removal": "whole_hours", "p": 0.2, "s": 1.25, "m2": 0.0001, "lo": -0.0055, "hi": 0.0059, "x": 0.0346, "xlo": 0.024, "xhi": 0.0454, "r": 0.0004, "rlo": -0.0039, "rhi": 0.0044}, {"model": "gru", "removal": "whole_hours", "p": 0.2, "s": 1.5, "m2": -0.0022, "lo": -0.0091, "hi": 0.0047, "x": 0.1071, "xlo": 0.0892, "xhi": 0.126, "r": 0.0004, "rlo": -0.0039, "rhi": 0.0044}, {"model": "gru", "removal": "whole_hours", "p": 0.2, "s": 2.0, "m2": -0.0033, "lo": -0.0111, "hi": 0.0053, "x": 0.1781, "xlo": 0.1563, "xhi": 0.204, "r": 0.0004, "rlo": -0.0039, "rhi": 0.0044}, {"model": "gru", "removal": "whole_hours", "p": 0.25, "s": 1.0, "m2": -0.0006, "lo": -0.0058, "hi": 0.0042, "x": -0.0012, "xlo": -0.0045, "xhi": 0.0024, "r": -0.0022, "rlo": -0.0069, "rhi": 0.003}, {"model": "gru", "removal": "whole_hours", "p": 0.25, "s": 1.1, "m2": -0.0013, "lo": -0.007, "hi": 0.0044, "x": 0.0023, "xlo": -0.0029, "xhi": 0.0078, "r": -0.0022, "rlo": -0.0069, "rhi": 0.003}, {"model": "gru", "removal": "whole_hours", "p": 0.25, "s": 1.25, "m2": -0.0025, "lo": -0.008, "hi": 0.0037, "x": 0.0346, "xlo": 0.024, "xhi": 0.0454, "r": -0.0022, "rlo": -0.0069, "rhi": 0.003}, {"model": "gru", "removal": "whole_hours", "p": 0.25, "s": 1.5, "m2": 0.0049, "lo": -0.0037, "hi": 0.0133, "x": 0.1071, "xlo": 0.0892, "xhi": 0.126, "r": -0.0022, "rlo": -0.0069, "rhi": 0.003}, {"model": "gru", "removal": "whole_hours", "p": 0.25, "s": 2.0, "m2": 0.0003, "lo": -0.0075, "hi": 0.0091, "x": 0.1781, "xlo": 0.1563, "xhi": 0.204, "r": -0.0022, "rlo": -0.0069, "rhi": 0.003}, {"model": "gru", "removal": "whole_hours", "p": 0.3, "s": 1.0, "m2": 0.0004, "lo": -0.0047, "hi": 0.006, "x": -0.0012, "xlo": -0.0045, "xhi": 0.0024, "r": 0.0014, "rlo": -0.004, "rhi": 0.0059}, {"model": "gru", "removal": "whole_hours", "p": 0.3, "s": 1.1, "m2": -0.0061, "lo": -0.0118, "hi": 0.0002, "x": 0.0023, "xlo": -0.0029, "xhi": 0.0078, "r": 0.0014, "rlo": -0.004, "rhi": 0.0059}, {"model": "gru", "removal": "whole_hours", "p": 0.3, "s": 1.25, "m2": -0.0089, "lo": -0.0156, "hi": -0.0014, "x": 0.0346, "xlo": 0.024, "xhi": 0.0454, "r": 0.0014, "rlo": -0.004, "rhi": 0.0059}, {"model": "gru", "removal": "whole_hours", "p": 0.3, "s": 1.5, "m2": -0.0047, "lo": -0.0142, "hi": 0.0052, "x": 0.1071, "xlo": 0.0892, "xhi": 0.126, "r": 0.0014, "rlo": -0.004, "rhi": 0.0059}, {"model": "gru", "removal": "whole_hours", "p": 0.3, "s": 2.0, "m2": 0.0007, "lo": -0.0084, "hi": 0.0096, "x": 0.1781, "xlo": 0.1563, "xhi": 0.204, "r": 0.0014, "rlo": -0.004, "rhi": 0.0059}, {"model": "grud", "removal": "extras", "p": 0.05, "s": 1.0, "m2": 0.0007, "lo": -0.0019, "hi": 0.0035, "x": -0.0035, "xlo": -0.0084, "xhi": 0.0017, "r": 0.0001, "rlo": -0.0034, "rhi": 0.0034}, {"model": "grud", "removal": "extras", "p": 0.05, "s": 1.1, "m2": -0.0002, "lo": -0.0044, "hi": 0.0041, "x": 0.0002, "xlo": -0.009, "xhi": 0.0089, "r": 0.0001, "rlo": -0.0034, "rhi": 0.0034}, {"model": "grud", "removal": "extras", "p": 0.05, "s": 1.25, "m2": 0.001, "lo": -0.0029, "hi": 0.0044, "x": 0.0216, "xlo": 0.0087, "xhi": 0.0335, "r": 0.0001, "rlo": -0.0034, "rhi": 0.0034}, {"model": "grud", "removal": "extras", "p": 0.05, "s": 1.5, "m2": -0.0013, "lo": -0.0047, "hi": 0.0022, "x": 0.084, "xlo": 0.0661, "xhi": 0.1013, "r": 0.0001, "rlo": -0.0034, "rhi": 0.0034}, {"model": "grud", "removal": "extras", "p": 0.05, "s": 2.0, "m2": 0.0042, "lo": -0.0003, "hi": 0.0091, "x": 0.1698, "xlo": 0.1464, "xhi": 0.195, "r": 0.0001, "rlo": -0.0034, "rhi": 0.0034}, {"model": "grud", "removal": "extras", "p": 0.1, "s": 1.0, "m2": -0.0025, "lo": -0.0071, "hi": 0.0021, "x": -0.0035, "xlo": -0.0084, "xhi": 0.0017, "r": 0.0026, "rlo": -0.0024, "rhi": 0.0076}, {"model": "grud", "removal": "extras", "p": 0.1, "s": 1.1, "m2": 0.0014, "lo": -0.0037, "hi": 0.0067, "x": 0.0002, "xlo": -0.009, "xhi": 0.0089, "r": 0.0026, "rlo": -0.0024, "rhi": 0.0076}, {"model": "grud", "removal": "extras", "p": 0.1, "s": 1.25, "m2": 0.0007, "lo": -0.0046, "hi": 0.0062, "x": 0.0216, "xlo": 0.0087, "xhi": 0.0335, "r": 0.0026, "rlo": -0.0024, "rhi": 0.0076}, {"model": "grud", "removal": "extras", "p": 0.1, "s": 1.5, "m2": 0.0059, "lo": 0.0006, "hi": 0.0112, "x": 0.084, "xlo": 0.0661, "xhi": 0.1013, "r": 0.0026, "rlo": -0.0024, "rhi": 0.0076}, {"model": "grud", "removal": "extras", "p": 0.1, "s": 2.0, "m2": 0.0048, "lo": -0.0002, "hi": 0.01, "x": 0.1698, "xlo": 0.1464, "xhi": 0.195, "r": 0.0026, "rlo": -0.0024, "rhi": 0.0076}, {"model": "grud", "removal": "extras", "p": 0.15, "s": 1.0, "m2": -0.0001, "lo": -0.0054, "hi": 0.0053, "x": -0.0035, "xlo": -0.0084, "xhi": 0.0017, "r": 0.0011, "rlo": -0.0052, "rhi": 0.0066}, {"model": "grud", "removal": "extras", "p": 0.15, "s": 1.1, "m2": -0.0052, "lo": -0.0107, "hi": 0.0005, "x": 0.0002, "xlo": -0.009, "xhi": 0.0089, "r": 0.0011, "rlo": -0.0052, "rhi": 0.0066}, {"model": "grud", "removal": "extras", "p": 0.15, "s": 1.25, "m2": -0.0032, "lo": -0.0091, "hi": 0.003, "x": 0.0216, "xlo": 0.0087, "xhi": 0.0335, "r": 0.0011, "rlo": -0.0052, "rhi": 0.0066}, {"model": "grud", "removal": "extras", "p": 0.15, "s": 1.5, "m2": -0.0023, "lo": -0.0097, "hi": 0.0046, "x": 0.084, "xlo": 0.0661, "xhi": 0.1013, "r": 0.0011, "rlo": -0.0052, "rhi": 0.0066}, {"model": "grud", "removal": "extras", "p": 0.15, "s": 2.0, "m2": 0.0027, "lo": -0.0037, "hi": 0.0091, "x": 0.1698, "xlo": 0.1464, "xhi": 0.195, "r": 0.0011, "rlo": -0.0052, "rhi": 0.0066}, {"model": "grud", "removal": "whole_hours", "p": 0.2, "s": 1.0, "m2": 0.0006, "lo": -0.0052, "hi": 0.0063, "x": -0.0035, "xlo": -0.0084, "xhi": 0.0017, "r": -0.0005, "rlo": -0.0068, "rhi": 0.0057}, {"model": "grud", "removal": "whole_hours", "p": 0.2, "s": 1.1, "m2": -0.0005, "lo": -0.0062, "hi": 0.0064, "x": 0.0002, "xlo": -0.009, "xhi": 0.0089, "r": -0.0005, "rlo": -0.0068, "rhi": 0.0057}, {"model": "grud", "removal": "whole_hours", "p": 0.2, "s": 1.25, "m2": -0.0006, "lo": -0.0085, "hi": 0.0078, "x": 0.0216, "xlo": 0.0087, "xhi": 0.0335, "r": -0.0005, "rlo": -0.0068, "rhi": 0.0057}, {"model": "grud", "removal": "whole_hours", "p": 0.2, "s": 1.5, "m2": 0.0007, "lo": -0.0072, "hi": 0.0081, "x": 0.084, "xlo": 0.0661, "xhi": 0.1013, "r": -0.0005, "rlo": -0.0068, "rhi": 0.0057}, {"model": "grud", "removal": "whole_hours", "p": 0.2, "s": 2.0, "m2": -0.0076, "lo": -0.0162, "hi": 0.0008, "x": 0.1698, "xlo": 0.1464, "xhi": 0.195, "r": -0.0005, "rlo": -0.0068, "rhi": 0.0057}, {"model": "grud", "removal": "whole_hours", "p": 0.25, "s": 1.0, "m2": -0.0033, "lo": -0.0098, "hi": 0.0025, "x": -0.0035, "xlo": -0.0084, "xhi": 0.0017, "r": 0.0021, "rlo": -0.0038, "rhi": 0.0084}, {"model": "grud", "removal": "whole_hours", "p": 0.25, "s": 1.1, "m2": -0.0013, "lo": -0.0093, "hi": 0.0076, "x": 0.0002, "xlo": -0.009, "xhi": 0.0089, "r": 0.0021, "rlo": -0.0038, "rhi": 0.0084}, {"model": "grud", "removal": "whole_hours", "p": 0.25, "s": 1.25, "m2": -0.0002, "lo": -0.0089, "hi": 0.0085, "x": 0.0216, "xlo": 0.0087, "xhi": 0.0335, "r": 0.0021, "rlo": -0.0038, "rhi": 0.0084}, {"model": "grud", "removal": "whole_hours", "p": 0.25, "s": 1.5, "m2": 0.0041, "lo": -0.005, "hi": 0.0139, "x": 0.084, "xlo": 0.0661, "xhi": 0.1013, "r": 0.0021, "rlo": -0.0038, "rhi": 0.0084}, {"model": "grud", "removal": "whole_hours", "p": 0.25, "s": 2.0, "m2": -0.0021, "lo": -0.0108, "hi": 0.0073, "x": 0.1698, "xlo": 0.1464, "xhi": 0.195, "r": 0.0021, "rlo": -0.0038, "rhi": 0.0084}, {"model": "grud", "removal": "whole_hours", "p": 0.3, "s": 1.0, "m2": 0.0008, "lo": -0.0057, "hi": 0.0074, "x": -0.0035, "xlo": -0.0084, "xhi": 0.0017, "r": 0.0043, "rlo": -0.0038, "rhi": 0.0115}, {"model": "grud", "removal": "whole_hours", "p": 0.3, "s": 1.1, "m2": -0.0037, "lo": -0.0125, "hi": 0.0055, "x": 0.0002, "xlo": -0.009, "xhi": 0.0089, "r": 0.0043, "rlo": -0.0038, "rhi": 0.0115}, {"model": "grud", "removal": "whole_hours", "p": 0.3, "s": 1.25, "m2": -0.0115, "lo": -0.0216, "hi": -0.0013, "x": 0.0216, "xlo": 0.0087, "xhi": 0.0335, "r": 0.0043, "rlo": -0.0038, "rhi": 0.0115}, {"model": "grud", "removal": "whole_hours", "p": 0.3, "s": 1.5, "m2": -0.0041, "lo": -0.0138, "hi": 0.0054, "x": 0.084, "xlo": 0.0661, "xhi": 0.1013, "r": 0.0043, "rlo": -0.0038, "rhi": 0.0115}, {"model": "grud", "removal": "whole_hours", "p": 0.3, "s": 2.0, "m2": -0.0011, "lo": -0.0109, "hi": 0.0081, "x": 0.1698, "xlo": 0.1464, "xhi": 0.195, "r": 0.0043, "rlo": -0.0038, "rhi": 0.0115}, {"model": "odernn", "removal": "extras", "p": 0.05, "s": 1.0, "m2": 0.0003, "lo": -0.0012, "hi": 0.0018, "x": -0.0004, "xlo": -0.0035, "xhi": 0.0036, "r": 0.0007, "rlo": -0.0009, "rhi": 0.0023}, {"model": "odernn", "removal": "extras", "p": 0.05, "s": 1.1, "m2": -0.0036, "lo": -0.0066, "hi": -0.001, "x": 0.0019, "xlo": -0.0019, "xhi": 0.0058, "r": 0.0007, "rlo": -0.0009, "rhi": 0.0023}, {"model": "odernn", "removal": "extras", "p": 0.05, "s": 1.25, "m2": 0.0014, "lo": -0.0011, "hi": 0.0038, "x": 0.0135, "xlo": 0.0077, "xhi": 0.0194, "r": 0.0007, "rlo": -0.0009, "rhi": 0.0023}, {"model": "odernn", "removal": "extras", "p": 0.05, "s": 1.5, "m2": 0.0031, "lo": -0.0004, "hi": 0.0071, "x": 0.0741, "xlo": 0.0579, "xhi": 0.09, "r": 0.0007, "rlo": -0.0009, "rhi": 0.0023}, {"model": "odernn", "removal": "extras", "p": 0.05, "s": 2.0, "m2": 0.0037, "lo": -0.0007, "hi": 0.0079, "x": 0.1803, "xlo": 0.1553, "xhi": 0.2069, "r": 0.0007, "rlo": -0.0009, "rhi": 0.0023}, {"model": "odernn", "removal": "extras", "p": 0.1, "s": 1.0, "m2": 0.0017, "lo": -0.001, "hi": 0.0044, "x": -0.0004, "xlo": -0.0035, "xhi": 0.0036, "r": -0.001, "rlo": -0.0039, "rhi": 0.0017}, {"model": "odernn", "removal": "extras", "p": 0.1, "s": 1.1, "m2": -0.0016, "lo": -0.0055, "hi": 0.0018, "x": 0.0019, "xlo": -0.0019, "xhi": 0.0058, "r": -0.001, "rlo": -0.0039, "rhi": 0.0017}, {"model": "odernn", "removal": "extras", "p": 0.1, "s": 1.25, "m2": 0.0029, "lo": -0.0013, "hi": 0.007, "x": 0.0135, "xlo": 0.0077, "xhi": 0.0194, "r": -0.001, "rlo": -0.0039, "rhi": 0.0017}, {"model": "odernn", "removal": "extras", "p": 0.1, "s": 1.5, "m2": -0.0007, "lo": -0.0082, "hi": 0.0067, "x": 0.0741, "xlo": 0.0579, "xhi": 0.09, "r": -0.001, "rlo": -0.0039, "rhi": 0.0017}, {"model": "odernn", "removal": "extras", "p": 0.1, "s": 2.0, "m2": 0.0036, "lo": -0.0024, "hi": 0.0102, "x": 0.1803, "xlo": 0.1553, "xhi": 0.2069, "r": -0.001, "rlo": -0.0039, "rhi": 0.0017}, {"model": "odernn", "removal": "extras", "p": 0.15, "s": 1.0, "m2": -0.0011, "lo": -0.0046, "hi": 0.0026, "x": -0.0004, "xlo": -0.0035, "xhi": 0.0036, "r": -0.0012, "rlo": -0.0044, "rhi": 0.0022}, {"model": "odernn", "removal": "extras", "p": 0.15, "s": 1.1, "m2": 0.0012, "lo": -0.0022, "hi": 0.0047, "x": 0.0019, "xlo": -0.0019, "xhi": 0.0058, "r": -0.0012, "rlo": -0.0044, "rhi": 0.0022}, {"model": "odernn", "removal": "extras", "p": 0.15, "s": 1.25, "m2": -0.0021, "lo": -0.0068, "hi": 0.0027, "x": 0.0135, "xlo": 0.0077, "xhi": 0.0194, "r": -0.0012, "rlo": -0.0044, "rhi": 0.0022}, {"model": "odernn", "removal": "extras", "p": 0.15, "s": 1.5, "m2": -0.0039, "lo": -0.0098, "hi": 0.0019, "x": 0.0741, "xlo": 0.0579, "xhi": 0.09, "r": -0.0012, "rlo": -0.0044, "rhi": 0.0022}, {"model": "odernn", "removal": "extras", "p": 0.15, "s": 2.0, "m2": -0.0009, "lo": -0.007, "hi": 0.0054, "x": 0.1803, "xlo": 0.1553, "xhi": 0.2069, "r": -0.0012, "rlo": -0.0044, "rhi": 0.0022}, {"model": "odernn", "removal": "whole_hours", "p": 0.2, "s": 1.0, "m2": 0.0005, "lo": -0.003, "hi": 0.0039, "x": -0.0004, "xlo": -0.0035, "xhi": 0.0036, "r": 0.0034, "rlo": -0.0006, "rhi": 0.0075}, {"model": "odernn", "removal": "whole_hours", "p": 0.2, "s": 1.1, "m2": 0.0011, "lo": -0.003, "hi": 0.0048, "x": 0.0019, "xlo": -0.0019, "xhi": 0.0058, "r": 0.0034, "rlo": -0.0006, "rhi": 0.0075}, {"model": "odernn", "removal": "whole_hours", "p": 0.2, "s": 1.25, "m2": 0.0021, "lo": -0.0024, "hi": 0.0069, "x": 0.0135, "xlo": 0.0077, "xhi": 0.0194, "r": 0.0034, "rlo": -0.0006, "rhi": 0.0075}, {"model": "odernn", "removal": "whole_hours", "p": 0.2, "s": 1.5, "m2": -0.0027, "lo": -0.0114, "hi": 0.0048, "x": 0.0741, "xlo": 0.0579, "xhi": 0.09, "r": 0.0034, "rlo": -0.0006, "rhi": 0.0075}, {"model": "odernn", "removal": "whole_hours", "p": 0.2, "s": 2.0, "m2": -0.0009, "lo": -0.0096, "hi": 0.0074, "x": 0.1803, "xlo": 0.1553, "xhi": 0.2069, "r": 0.0034, "rlo": -0.0006, "rhi": 0.0075}, {"model": "odernn", "removal": "whole_hours", "p": 0.25, "s": 1.0, "m2": -0.0013, "lo": -0.0053, "hi": 0.0029, "x": -0.0004, "xlo": -0.0035, "xhi": 0.0036, "r": 0.0004, "rlo": -0.0032, "rhi": 0.0039}, {"model": "odernn", "removal": "whole_hours", "p": 0.25, "s": 1.1, "m2": -0.001, "lo": -0.0054, "hi": 0.0034, "x": 0.0019, "xlo": -0.0019, "xhi": 0.0058, "r": 0.0004, "rlo": -0.0032, "rhi": 0.0039}, {"model": "odernn", "removal": "whole_hours", "p": 0.25, "s": 1.25, "m2": 0.0018, "lo": -0.0032, "hi": 0.007, "x": 0.0135, "xlo": 0.0077, "xhi": 0.0194, "r": 0.0004, "rlo": -0.0032, "rhi": 0.0039}, {"model": "odernn", "removal": "whole_hours", "p": 0.25, "s": 1.5, "m2": 0.0024, "lo": -0.005, "hi": 0.0094, "x": 0.0741, "xlo": 0.0579, "xhi": 0.09, "r": 0.0004, "rlo": -0.0032, "rhi": 0.0039}, {"model": "odernn", "removal": "whole_hours", "p": 0.25, "s": 2.0, "m2": 0.0061, "lo": -0.0027, "hi": 0.0145, "x": 0.1803, "xlo": 0.1553, "xhi": 0.2069, "r": 0.0004, "rlo": -0.0032, "rhi": 0.0039}, {"model": "odernn", "removal": "whole_hours", "p": 0.3, "s": 1.0, "m2": -0.0005, "lo": -0.0054, "hi": 0.0046, "x": -0.0004, "xlo": -0.0035, "xhi": 0.0036, "r": -0.0003, "rlo": -0.0057, "rhi": 0.006}, {"model": "odernn", "removal": "whole_hours", "p": 0.3, "s": 1.1, "m2": 0.0021, "lo": -0.0023, "hi": 0.0067, "x": 0.0019, "xlo": -0.0019, "xhi": 0.0058, "r": -0.0003, "rlo": -0.0057, "rhi": 0.006}, {"model": "odernn", "removal": "whole_hours", "p": 0.3, "s": 1.25, "m2": -0.007, "lo": -0.0136, "hi": -0.0004, "x": 0.0135, "xlo": 0.0077, "xhi": 0.0194, "r": -0.0003, "rlo": -0.0057, "rhi": 0.006}, {"model": "odernn", "removal": "whole_hours", "p": 0.3, "s": 1.5, "m2": 0.0022, "lo": -0.0071, "hi": 0.0126, "x": 0.0741, "xlo": 0.0579, "xhi": 0.09, "r": -0.0003, "rlo": -0.0057, "rhi": 0.006}, {"model": "odernn", "removal": "whole_hours", "p": 0.3, "s": 2.0, "m2": 0.0086, "lo": -0.0012, "hi": 0.0182, "x": 0.1803, "xlo": 0.1553, "xhi": 0.2069, "r": -0.0003, "rlo": -0.0057, "rhi": 0.006}], "overlap": [{"rule": "extras", "p": 0.05, "removed": 0.05, "state": 1.0, "random": 0.707}, {"rule": "extras", "p": 0.1, "removed": 0.1, "state": 1.0, "random": 0.705}, {"rule": "extras", "p": 0.15, "removed": 0.146, "state": 1.0, "random": 0.709}, {"rule": "whole_hours", "p": 0.2, "removed": 0.2, "state": 1.0, "random": 0.657}, {"rule": "whole_hours", "p": 0.25, "removed": 0.25, "state": 1.0, "random": 0.656}, {"rule": "whole_hours", "p": 0.3, "removed": 0.3, "state": 1.0, "random": 0.657}], "trace": [{"rule": "busy_extras", "s": 1.0, "trace": 0.54, "habit": 0.594}, {"rule": "busy_extras", "s": 1.1, "trace": 0.684, "habit": 0.676}, {"rule": "busy_extras", "s": 1.25, "trace": 0.816, "habit": 0.774}, {"rule": "busy_extras", "s": 1.5, "trace": 0.904, "habit": 0.876}, {"rule": "busy_extras", "s": 2.0, "trace": 0.952, "habit": 0.958}, {"rule": "busy_hours", "s": 1.0, "trace": 0.462, "habit": 0.593}, {"rule": "busy_hours", "s": 1.1, "trace": 0.589, "habit": 0.637}, {"rule": "busy_hours", "s": 1.25, "trace": 0.731, "habit": 0.732}, {"rule": "busy_hours", "s": 1.5, "trace": 0.85, "habit": 0.834}, {"rule": "busy_hours", "s": 2.0, "trace": 0.923, "habit": 0.915}, {"rule": "busy_draws", "s": 1.0, "trace": 0.47, "habit": 0.591}, {"rule": "busy_draws", "s": 1.1, "trace": 0.49, "habit": 0.636}, {"rule": "busy_draws", "s": 1.25, "trace": 0.511, "habit": 0.696}, {"rule": "busy_draws", "s": 1.5, "trace": 0.544, "habit": 0.769}, {"rule": "busy_draws", "s": 2.0, "trace": 0.585, "habit": 0.851}], "arms": {"gru": {"on": 0.9586, "off": 0.7252, "rand": 0.9531, "state": 0.952}, "grud": {"on": 0.9523, "off": 0.7262, "rand": 0.9472, "state": 0.947}, "odernn": {"on": 0.9433, "off": 0.7311, "rand": 0.9382, "state": 0.9413}}}/*END*/</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent.replace('/*DATA*/','').replace('/*END*/',''));
+const N={gru:'GRU',grud:'GRU-D',odernn:'ODE-RNN'},M=Object.keys(N);
+const f=(v,d=3)=>(v<0?'−':'')+Math.abs(v).toFixed(d),sg=(v,d=3)=>(v<0?'−':'+')+Math.abs(v).toFixed(d);
+const NS='http://www.w3.org/2000/svg';
+function el(p,t,a={},txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
+function svg(host,w,h,label){const s=el(host,'svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':label});return s}
+const tip=document.getElementById('tip');
+function hit(s,x,y,r,text){const c=el(s,'circle',{cx:x,cy:y,r,class:'hit',tabindex:0,'aria-label':text});
+ const show=e=>{tip.textContent=text;tip.hidden=false;const b=c.getBoundingClientRect();tip.style.left=Math.min(innerWidth-250,Math.max(8,b.left))+'px';tip.style.top=(b.top>60?b.top-tip.offsetHeight-6:b.bottom+6)+'px'};
+ c.addEventListener('pointerenter',show);c.addEventListener('focus',show);for(const k of['pointerleave','blur'])c.addEventListener(k,()=>tip.hidden=true)}
+const v=n=>`var(--${n})`;
+const main=(m,s)=>D.cal.find(r=>r.model===m&&r.removal==='extras'&&r.p===.1&&r.s===s);
+const S=[1,1.1,1.25,1.5,2];
+const w0=Math.min(...M.map(m=>main(m,2).x)),w1=Math.max(...M.map(m=>main(m,2).x)),c0=Math.min(...M.map(m=>main(m,2).m2)),c1=Math.max(...M.map(m=>main(m,2).m2));
+document.getElementById('lede').textContent=`We planted a measuring habit that is worth ${f(w0,2)} to ${f(w1,2)} AUROC to the models. The check that should notice it reported ${f(c0)} to ${f(c1)}.`;
+document.getElementById('can').textContent=`We can say that the check would miss a habit of this kind even when it is worth ${f(w0,2)} AUROC to the model. “No effect” on the real models is therefore not evidence of no sensitivity.`;
+const cells=D.cal.filter(r=>r.s>1),pos=cells.filter(r=>r.lo>0).length,neg=cells.filter(r=>r.hi<0).length;
+document.getElementById('chance').textContent=`Over all ${cells.length} checks with a planted habit, ${pos} intervals lie above zero and ${neg} below. They are small (0.012 or less) and share one set of patients, so single hits should not be read.`;
+/* figure 1 */
+for(const m of M){const host=document.createElement('div');document.getElementById('f1').appendChild(host);
+ const W=320,H=270,L=34,R=14,T=34,B=44,x=s=>L+(W-L-R)*(s-1),y=q=>T+(H-T-B)*(1-(q+.02)/.24);
+ const s=svg(host,W,H,`${N[m]}: habit worth up to ${f(main(m,2).x)} AUROC, check reports ${f(main(m,2).m2)}`);
+ el(s,'text',{x:0,y:14,class:'b','style':'font-size:16px'},N[m]);
+ for(const g of[0,.05,.1,.15,.2]){el(s,'line',{x1:L,x2:W-R,y1:y(g),y2:y(g),stroke:v(g?'rule':'soft'),'stroke-width':1});el(s,'text',{x:L-6,y:y(g)+4,'text-anchor':'end',class:'m'},g.toFixed(2))}
+ S.forEach(k=>{if(k!==1.1)el(s,'text',{x:x(k),y:H-B+20,'text-anchor':'middle',class:'m'},k)});
+ el(s,'text',{x:(L+W-R)/2,y:H-6,'text-anchor':'middle',class:'m'},'habit strength (1 = none)');
+ for(const[key,a,b,col]of[['x','xlo','xhi','red'],['m2','lo','hi','ink']]){const P=S.map(k=>main(m,k));
+  el(s,'path',{d:'M'+P.map(p=>`${x(p.s)} ${y(p[b])}`).join('L')+'L'+[...P].reverse().map(p=>`${x(p.s)} ${y(p[a])}`).join('L')+'Z',fill:col==='red'?v('red'):v('ink'),'fill-opacity':.14});
+  el(s,'path',{d:'M'+P.map(p=>`${x(p.s)} ${y(p[key])}`).join('L'),fill:'none',stroke:v(col),'stroke-width':2.5,'stroke-linejoin':'round'});
+  P.forEach(p=>{el(s,'circle',{cx:x(p.s),cy:y(p[key]),r:4,fill:v(col),stroke:v('bg'),'stroke-width':2});
+   hit(s,x(p.s),y(p[key]),11,`${N[m]}, strength ${p.s}: ${key==='x'?'habit worth':'check reports'} ${f(p[key])} [${f(p[a])}, ${f(p[b])}]`)});
+  const e=P[4];el(s,'text',{x:x(2)-8,y:y(e[key])+(key==='x'?-12:-12),'text-anchor':'end',class:'b'},f(e[key]))}}
+function draw(){
+/* figure 2 */
+{const host=document.getElementById('f2');host.textContent='';const W=Math.max(300,host.clientWidth),nar=W<560,L=nar?96:190,R=nar?52:80,rowH=nar?96:78,H=M.length*rowH+44,x=q=>L+(W-L-R)*(q+.01)/.025,s=svg(host,W,H,'Check result for models with a strong planted habit and for the real models');
+ for(const g of nar?[-.01,0,.01]:[-.01,-.005,0,.005,.01]){el(s,'line',{x1:x(g),x2:x(g),y1:4,y2:H-32,stroke:v(g===0?'ink':'rule'),'stroke-width':g===0?1.5:1});el(s,'text',{x:x(g),y:H-12,'text-anchor':'middle',class:'m'},g===0?'0':sg(g,nar?2:3))}
+ M.forEach((m,i)=>{const q=main(m,2),top=nar?22:24,rows=[['strong habit',q.m2,q.lo,q.hi,true],['real model',q.r,q.rlo,q.rhi,false]],y0=top+i*rowH;
+  el(s,'text',{x:0,y:y0,class:'b','style':'font-size:16px'},N[m]);
+  rows.forEach((r,k)=>{const yy=y0+(nar?22:0)+k*28+(nar?0:0);el(s,'text',{x:nar?0:L-14,y:yy+4,'text-anchor':nar?'start':'end',class:k?'m':''},r[0]);
+   el(s,'line',{x1:x(r[2]),x2:x(r[3]),y1:yy,y2:yy,stroke:v('ink'),'stroke-width':2});
+   el(s,'circle',{cx:x(r[1]),cy:yy,r:6,fill:r[4]?v('red'):v('bg'),stroke:r[4]?v('red'):v('ink'),'stroke-width':2});
+   el(s,'text',{x:W-R+12,y:yy+4},sg(r[1]));
+   hit(s,x(r[1]),yy,13,`${N[m]}, ${r[0]}: ${sg(r[1])} [${f(r[2])}, ${f(r[3])}]`)})})}
+/* figure 3 */
+{const o=D.overlap.find(r=>r.rule==='extras'&&r.p===.1),host=document.getElementById('f3');host.textContent='';const W=Math.max(300,host.clientWidth),H=134,s=svg(host,W,H,'Share of removed values from busy hours in each arm');
+ [['Busy-hour arm',o.state],['Random arm',o.random]].forEach(([n,q],i)=>{const yy=22+i*64;el(s,'text',{x:0,y:yy-7,class:'b'},n);
+  el(s,'rect',{x:0,y:yy,width:W*q-(q<1?1:0),height:28,fill:v('ink')});
+  if(q<1)el(s,'rect',{x:W*q+1,y:yy,width:W*(1-q)-1,height:28,fill:v('fill')});
+  el(s,'text',{x:10,y:yy+19,style:'fill:var(--bg)',class:'b'},`${Math.round(q*100)}% from busy hours`);
+  if(q<1)el(s,'text',{x:W*q+10,y:yy+19},W<460?`${100-Math.round(q*100)}% calm`:`${100-Math.round(q*100)}% from calm hours`)})}
+/* figure 4 */
+{const host=document.getElementById('f4');host.textContent='';const W=Math.max(300,host.clientWidth),H=210,L=74,R=26,x=q=>L+(W-L-R)*(q-.7)/.3,s=svg(host,W,H,'AUROC with the habit, after removal in each arm, and with the habit off');
+ for(const g of[.7,.8,.9,1]){el(s,'line',{x1:x(g),x2:x(g),y1:8,y2:H-30,stroke:v('rule')});el(s,'text',{x:x(g),y:H-10,'text-anchor':'middle',class:'m'},g.toFixed(1))}
+ M.forEach((m,i)=>{const yy=42+i*50,r=D.arms[m];el(s,'text',{x:0,y:yy+5,class:'b'},N[m]);
+  el(s,'line',{x1:x(r.off),x2:x(r.on),y1:yy,y2:yy,stroke:v('rule'),'stroke-width':2});
+  [['off','habit switched off',0,'red',true],['state','busy-hour arm',-9,'ink',false],['rand','random arm',9,'ink',false],['on','nothing removed',0,'ink',true]].forEach(([k,n,dy,c,solid])=>{
+   el(s,'circle',{cx:x(r[k]),cy:yy+dy,r:5.5,fill:solid?v(c):v('bg'),stroke:v(c),'stroke-width':2});hit(s,x(r[k]),yy+dy,10,`${N[m]}, ${n}: AUROC ${f(r[k])}`)});
+  el(s,'text',{x:x(r.off)+11,y:yy-8,class:'m'},f(r.off));el(s,'text',{x:x(r.on)-16,y:yy-14,'text-anchor':'end',class:'m'},f(r.state)+' / '+f(r.rand))})}
+/* figure 5 */
+{const host=document.getElementById('f5');host.textContent='';const W=Math.max(300,host.clientWidth),H=196,L=W<560?112:150,R=26,x=q=>L+(W-L-R)*(q-.5)/.5,s=svg(host,W,H,'Damage and habit AUROC for each planting rule');
+ for(const g of[.5,.6,.7,.8,.9,1]){el(s,'line',{x1:x(g),x2:x(g),y1:8,y2:H-32,stroke:v('rule')});el(s,'text',{x:x(g),y:H-12,'text-anchor':'middle',class:'m'},g.toFixed(1))}
+ [['busy_extras','Single tests'],['busy_hours','Whole hours'],['busy_draws','Whole draws']].forEach(([k,n],i)=>{const r=D.trace.find(t=>t.rule===k&&t.s===2),yy=36+i*46;
+  el(s,'text',{x:0,y:yy+5,class:i===2?'b':''},n);
+  el(s,'line',{x1:x(r.trace),x2:x(r.habit),y1:yy,y2:yy,stroke:v('rule'),'stroke-width':2});
+  [['trace','damage left behind','bg','ink',-8],['habit','busy-hour habit','red','red',8]].forEach(([a,t,c,k2,dy])=>{const d=Math.abs(r.trace-r.habit)<.05?dy:0;el(s,'circle',{cx:x(r[a]),cy:yy+d,r:6,fill:v(c),stroke:v(k2),'stroke-width':2});hit(s,x(r[a]),yy+d,11,`${n}, ${t}: AUROC ${f(r[a])}`)});
+  el(s,'text',{x:x(r.trace)+(i<2?-14:0),y:yy+(i<2?-4:-12),'text-anchor':i<2?'end':'middle',class:'m'},f(r.trace));el(s,'text',{x:x(r.habit)+(i<2?-14:0),y:yy+(i<2?12:-12),'text-anchor':i<2?'end':'middle',class:'m'},f(r.habit))})}
+}
+draw();let last=innerWidth;addEventListener('resize',()=>{if(innerWidth!==last){last=innerWidth;draw()}});
+/* table */
+{const t=document.getElementById('tab');const h=['Model','Removal','p','Strength','Habit worth','Check reports (M2)','95% interval'];
+ t.innerHTML='<thead><tr>'+h.map(a=>`<th scope="col">${a}</th>`).join('')+'</tr></thead><tbody>'+D.cal.map(r=>`<tr><td>${N[r.model]}</td><td>${r.removal==='extras'?'extra tests':'whole hours'}</td><td>${r.p}</td><td>${r.s}</td><td>${f(r.x)}</td><td>${sg(r.m2)}</td><td>[${f(r.lo)}, ${f(r.hi)}]</td></tr>`).join('')+'</tbody>'}
+</script>
