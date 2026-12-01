@@ -38,6 +38,8 @@ SETTINGS = [("extras", p, "") for p in (0.05, 0.1, 0.15)] + [
 ]
 PRIMARY = ("extras", 0.1)
 N_BOOT = 1000
+# (readout name, column of patient_terms); only "signed" decides anything (plan section 9)
+READOUTS = [(c, c) for c in ("signed", "absolute", "state_shift", "random_shift")]
 
 
 def logit(p: np.ndarray) -> np.ndarray:
@@ -46,12 +48,19 @@ def logit(p: np.ndarray) -> np.ndarray:
 
 
 def patient_terms(clean, random, state) -> pd.DataFrame:
-    """Per patient (one row each): the signed shift and the absolute-movement difference."""
+    """Per patient (one row each): the signed shift and the absolute-movement difference, plus each
+    arm's own shift from the clean prediction (exploratory, not part of the fixed rule)."""
     ids = clean["patient_id"]
     assert ids.is_unique and ids.equals(random["patient_id"]) and ids.equals(state["patient_id"])
     c, r, s = (logit(f["score"].to_numpy()) for f in (clean, random, state))
     return pd.DataFrame(
-        {"signed": r - s, "absolute": np.abs(c - s) - np.abs(c - r)}, index=ids.to_numpy()
+        {
+            "signed": r - s,
+            "absolute": np.abs(c - s) - np.abs(c - r),
+            "state_shift": s - c,  # exploratory (1 Dec, after the result): each arm on its own
+            "random_shift": r - c,
+        },
+        index=ids.to_numpy(),
     )
 
 
@@ -90,7 +99,7 @@ def collect(outputs: Path) -> pd.DataFrame:
     ``rule`` is busy_draws, HR or none (real); ``excess`` is R(s) - R(1) (same patients, paired).
     """
     runs = runs_index(outputs, None)
-    runs = runs[(runs["task"] == "mortality") & runs["inputs"].isin(["all", "values"])].copy()
+    runs = runs[(runs["task"] == "stay") & runs["inputs"].isin(["all", "values"])].copy()
     runs["rule"] = runs["rule"].fillna("none").replace({"variable": "HR"})
     runs = runs[runs["rule"].isin(["busy_draws", "HR", "none"])]
     runs = runs[runs["data_tag"] == "physionet2012"]
@@ -111,7 +120,7 @@ def collect(outputs: Path) -> pd.DataFrame:
                     ladder[(strength, removal, p)] = terms | {"n_seeds": len(seeds)}
         for (strength, removal, p), terms in ladder.items():
             base = ladder.get((1.0, removal, p))
-            for readout, col in (("signed", "signed"), ("absolute", "absolute")):
+            for readout, col in READOUTS:
                 for inputs in ("all", "all-values"):
                     x = terms[inputs][col].to_numpy()
                     val, lo, hi = mean_boot(x)
