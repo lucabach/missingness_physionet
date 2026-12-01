@@ -22,12 +22,59 @@ mean of 3 seeds, all − values:
 - So M2 near 0 on the real models is not evidence of no sensitivity. It is not evidence of
   sensitivity either.
 - At s = 2 removing 10% of values costs `all` at most 0.007 AUROC in each arm, against 0.21 to 0.23
-  for switching the habit off. The two arms share most of what they remove (last section). Other
-  explanations were not tested.
+  for switching the habit off. **Corrected 1 Dec:** the overlap of the two arms (last section) is not
+  the main reason. See "Why the check cannot see it" below.
 - Limits: one habit, mortality only, one planting seed, one removal seed.
 
-Scripts: `scripts/modal_runs.py`, `planted_trace.py`, `calibration_table.py`, `calibration_report.py`.
+Scripts: `scripts/modal_runs.py`, `planted_trace.py`, `calibration_table.py`, `calibration_report.py`, `risk_shift.py`, `draw_counts.py`.
 Cost 30 Nov: 1.80 USD by Modal's report at 14:37 (it can lag).
+
+
+## 1 Dec: a second readout (fixed rule, no threshold), and why the check cannot see it
+
+Plan section 9, fixed before any number: `scripts/risk_shift.py`, tables `shift.csv` and
+`shift_summary.csv`. Nothing was trained; the predictions of the saved runs were used.
+
+**Result: the readout is not usable.** R = the extra drop of the predicted log-odds under
+state-dependent removal over random removal, `all` - `values`, mean of 3 seeds. In the primary
+setting (extras 10%) its excess over the s = 1 control is above 0 for no model at s = 1.25, 1.5 or
+2 (the rule asked for all three models). Over all 72 planted cells, 4 intervals lie above 0 and 24
+below; the negative ones are mostly at the higher strengths, in all three models (GRU-D most). The HR-planted runs (specificity) pass. R is not used.
+
+**Why the check cannot see it.** Two facts, the first without any model (`scripts/draw_counts.py`,
+`draw_counts.csv`, `draw_removal_arms.csv`):
+
+1. *AUROC only compares patients, and removing the same share from everyone leaves their order.*
+   The number of draws per stay (strength 2, planted test set) predicts death at AUROC 0.794. It
+   is 0.794 / 0.791 / 0.782 after 25% / 50% / 75% of each patient's draws are removed, 0.728 at
+   90%, 0.550 when every patient keeps at most 6 draws, and 0.567 with the habit off.
+2. *Both arms remove the same number of values per variable (D16), and the habit is mostly how many
+   draws a patient has.* At s = 2 removing 10% lowers the `all` models' predicted log-odds by 1.0 to
+   1.1 in **both** arms (`random_shift` -1.09 / -1.04 / -1.04 for GRU / GRU-D / ODE-RNN; state-dependent
+   within 0.02). At s = 1 it changes by 0.01 to 0.06. Subtracting one arm from the other cancels a shift
+   that large. The per-variable matching is the likely main reason rather than the overlap of the
+   arms, but the two were not separated.
+
+The calm hours could not give a control either: they hold 29% of the non-routine values the extras
+rule removes at 10% (27% for whole hours at 30%), since a draw is usually what makes an hour busy.
+Today's extras rule removes 1% of draws completely, 44% in part; whole hours at 30% remove 51%
+completely and report nothing, as above.
+
+**Exploratory, chosen after the result above: the plain shift of one arm.** Random removal alone,
+`all` - `values` (change of predicted log-odds, extras 10%), with the same 95% bootstrap:
+
+| | s = 1 | 1.1 | 1.25 | 1.5 | 2 |
+| --- | --- | --- | --- | --- | --- |
+| GRU | -0.024 | -0.198 | -0.469 | -0.779 | -0.914 |
+| GRU-D | -0.010 | -0.170 | -0.354 | -0.535 | -0.884 |
+| ODE-RNN | +0.025 | -0.021 | -0.095 | -0.574 | -0.981 |
+
+The change from s = 1 is below 0 at every planted strength in all three models, also at 1.1 (habit
+worth 0.002 or less). Real GRU (`all` - `values`): -0.036 [-0.046, -0.026], close to the GRU s = 1
+control (-0.024) and far from s = 1.1. It is not a test of busy hours only: the planted-HR runs
+move too (-0.029, -0.101, -0.261 at 1.05, 1.1, 1.2), and it is a change of risk, not of accuracy.
+It was chosen after seeing that R failed, so it needs its own rule and fresh data before it counts.
+GRU-D and ODE-RNN real runs are not on this machine.
 
 # Earlier: specificity check and first pilot, 28 Nov 2026
 
@@ -104,4 +151,4 @@ deletion trace alone (broken panels, empty hours), or from the busy-hour counts 
 
 Separately (`arm_overlap.csv`): the random arm of the removal check also takes 66-71% of its values
 from busy hours, because labs are mostly measured there and the matching is per variable. The two
-arms differ on only about a third of the removed values, which by itself keeps M2 small.
+arms differ on only about a third of the removed values. (Not the main reason, see the 1 Dec section.)

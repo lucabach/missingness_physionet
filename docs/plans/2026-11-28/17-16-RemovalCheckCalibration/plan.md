@@ -309,3 +309,12 @@ about 0.035 AUROC and more there) and the specificity holds. Otherwise the reado
 the next step is a cap on draws with D29's channel version. Real models: R of the GRU mortality
 runs, reported but with no pass or fail. Changing M2 to this readout is a group decision, not part
 of this step.
+
+**Result (1 Dec):** not usable. In the primary setting the excess is above 0 for no model at any of
+s = 1.25, 1.5, 2 (the rule wanted all three); specificity holds. What it measures is small because
+both arms move the risk alike: at s = 2 both lower the `all` models' log-odds by about 1.0 to 1.1
+(10% removed). Numbers: `results/removal_calibration/README.md`, 1 Dec section. A readout of one
+arm only (the plain shift) sees every planted strength, down to 1.1, but was chosen after looking.
+By the rule the next step is the cap on draws with D29's channel version; the alternative is a
+fresh, pre-registered test of the plain shift. Neither is run yet. The script for the draw counts
+is `scripts/draw_counts.py`; the one-arm numbers are the `random_shift` rows of `shift.csv`.

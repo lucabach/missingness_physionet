@@ -22,12 +22,22 @@ Status: active
 - 30 Nov: rule `busy_draws`, `scripts/planted_trace.py`, gate and reading fixed in `plan.md`.
 - 30 Nov: second pilot passed the gate; grid of 90 runs done, 0 errors; measures, analysis by the
   rules fixed before M2 was seen, report. **The check does not see the planted habit.**
+- 1 Dec (Matteo asked to try it): risk-shift readout from the saved predictions, no training, no
+  Modal compute (downloaded from the volume). Plan section 9, fixed before any number. **Fails the
+  rule: not used.** Likely reason for the blindness: both arms remove the same number of values of
+  each variable and AUROC ignores a common shift; reason in the report corrected; `scripts/risk_shift.py`,
+  `scripts/draw_counts.py` committed. Exploratory: the plain shift of one arm sees every planted
+  strength, down to 1.1.
 - Cost: 0.43 USD (28 Nov) + 1.80 USD (30 Nov, Modal's report at 14:37, can lag).
 
 ## Next
 
 1. Discuss the result with Luca (L3 owner) and the group: what the report says about M2.
-2. Decide whether to try another check on the saved checkpoints (`plan.md`, end).
+2. Decide the next test: the plain shift with its own rule and fresh data (needs new real GRU-D and
+   ODE-RNN runs and a second planting seed; my estimate, about 1 to 2 USD), or the cap on draws with
+   D29's channel (the next step by the plan's rule).
+3. Share the corrected page: the published artifact is visible to anyone with the link and still
+   has the old reason; `results/removal_calibration/report.html` has the new text.
 
 ## Blockers
 
@@ -39,4 +49,4 @@ Status: active
   pilot runs, 90 grid runs), `/smoke` (the smoke run, can go), `/batches` (batch summaries). Delete it (with
   Matteo's OK) when the project ends.
 
-*Last update: 2026-11-30.*
+*Last update: 2026-12-01.*

@@ -40,7 +40,7 @@ summary:focus-visible,.hit:focus-visible{outline:2px solid var(--red)}
 </style>
 <main>
 <header class="head">
-<p class="state">Mortality task, PhysioNet 2012 (Silva et al. 2012). 30 November 2026. Preview: proposed, not yet agreed by the group.</p>
+<p class="state">Mortality task, PhysioNet 2012 (Silva et al. 2012). 30 November 2026, corrected and extended on 1 December 2026. Preview: proposed, not yet agreed by the group.</p>
 <h1>The removal check misses the habit</h1>
 <p class="lede" id="lede"></p>
 </header>
@@ -73,13 +73,29 @@ summary:focus-visible,.hit:focus-visible{outline:2px solid var(--red)}
 <figcaption>Removal check result with its 95% interval, 10% of values removed. “Strong habit” is strength 2. The real models are the 24 November runs. The strong-habit rows lean right by 0.004 to 0.005, but every interval reaches zero and overlaps the real model’s. The habits themselves are worth 0.17 to 0.18, far to the right of this plot.</figcaption></figure>
 </div></section>
 
-<section><p class="tag">One reason</p><div class="body">
-<h2>The random arm removes busy-hour tests too</h2>
+<section><p class="tag">Why (corrected 1 Dec)</p><div class="body">
+<h2>Both arms remove the same number of each test</h2>
+<p>The check compares two arms that remove the same number of values of each variable. The planted habit is mostly how many draws a patient has. At strength 2, removing 10% of the values lowers the models’ predicted log-odds by 1.0 to 1.1 in both arms, against 0.0 to 0.1 with no planted habit. Subtracting one arm from the other leaves almost nothing.</p>
+<p>AUROC also ignores a change that hits every patient alike. Without any neural network, the number of draws per stay still predicts death at 0.79 after half of every patient’s draws are removed. Switching the habit off brings it to 0.57.</p>
+<h2 style="margin-top:28px">Part of it: the random arm removes busy-hour tests too</h2>
 <figure><div id="f3"></div>
-<figcaption>Share of the removed values that came from busy hours, mortality test set, 10% removed. The check compares the two arms, and they differ on less than a third of what they remove.</figcaption></figure>
+<figcaption>Share of the removed values that came from busy hours, mortality test set, 10% removed. They differ on less than a third of what they remove. An earlier version of this page gave this as the likely reason. The per-variable matching above is the likelier one; the two were not separated.</figcaption></figure>
 <h2 style="margin-top:28px">Both arms leave the habit in place</h2>
 <ul class="key"><li><i></i>Filled black: nothing removed</li><li><i class="r"></i>Red: habit switched off</li><li>Upper ring: busy-hour arm</li><li>Lower ring: random arm</li></ul><figure><div id="f4"></div>
-<figcaption>Test AUROC at strength 2, all inputs, mean of three seeds, 10% of values removed. Switching the habit off costs more than 0.2. Removal costs at most 0.01, the same for both arms. Other explanations were not tested.</figcaption></figure>
+<figcaption>Test AUROC at strength 2, all inputs, mean of three seeds, 10% of values removed. Switching the habit off costs more than 0.2. Removal costs at most 0.01, the same for both arms.</figcaption></figure>
+</div></section>
+
+<section><p class="tag">1 December</p><div class="body">
+<h2>A second readout, fixed in advance, did not work</h2>
+<p>Instead of AUROC we looked at how far the predicted risk moves. The rule was set before looking. The difference between the two arms did not separate the planted models from the control at strengths 1.25, 1.5 and 2 for any model, so this readout is not used.</p>
+<h2 style="margin-top:28px">Removal of one arm alone (exploratory)</h2>
+<p>The change of predicted log-odds when 10% of the values are removed at random, models with all inputs minus values-only models. It falls at every planted strength in all three models, also at strength 1.1. It was chosen after the rule above had failed, and it reacts to any planted habit that changes how many tests there are, so it counts as a lead, not a result.</p>
+<div class="wrap"><table><thead><tr><th scope="col">Model</th><th scope="col">1 (none)</th><th scope="col">1.1</th><th scope="col">1.25</th><th scope="col">1.5</th><th scope="col">2</th></tr></thead><tbody>
+<tr><td>GRU</td><td>−0.02</td><td>−0.20</td><td>−0.47</td><td>−0.78</td><td>−0.91</td></tr>
+<tr><td>GRU-D</td><td>−0.01</td><td>−0.17</td><td>−0.35</td><td>−0.53</td><td>−0.88</td></tr>
+<tr><td>ODE-RNN</td><td>+0.03</td><td>−0.02</td><td>−0.10</td><td>−0.57</td><td>−0.98</td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">The real GRU gives −0.04, close to strength 1 without a habit (−0.02) and far from 1.1 (−0.20). The real GRU-D and ODE-RNN runs were not available here.</p>
 </div></section>
 
 <section><p class="tag">A fair habit</p><div class="body">
@@ -105,7 +121,8 @@ summary:focus-visible,.hit:focus-visible{outline:2px solid var(--red)}
 <h2 style="margin-top:28px">Options for the group</h2>
 <ul class="plain">
 <li>Keep the null result in the report as “the check cannot decide”, and lead with thinning and the pattern-only intervention instead.</li>
-<li>Try a check that removes whole draws, or that compares busy hours with calm hours. The trained models are saved, so this needs no new training.</li>
+<li>Not pursued: whole draws (order is kept, see above), and busy against calm hours (calm hours hold only 29% of the non-routine tests that the 10% check removes).</li>
+<li>Next, if the group agrees: test the plain shift (below) with a rule fixed beforehand on new data, or limit every patient to the same number of draws and change only the mask and time gaps.</li>
 </ul>
 </div></section>
 
