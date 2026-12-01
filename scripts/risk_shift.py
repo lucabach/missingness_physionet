@@ -79,7 +79,7 @@ def mean_boot(x: np.ndarray, n_boot: int = N_BOOT, seed: int = 0) -> tuple[float
 
 
 def contrast_terms(all_runs: list[Path], val_runs: list[Path], suffix: str, p: float) -> dict:
-    """Per-patient terms (mean over seeds): `all` alone and `all` minus `values`; {} if missing."""
+    """Per-patient terms (mean over seeds): `all`, `values` and their difference; {} if missing."""
     out: dict[str, pd.DataFrame] = {}
     parts = []
     for a, v in zip(all_runs, val_runs, strict=True):
@@ -89,6 +89,7 @@ def contrast_terms(all_runs: list[Path], val_runs: list[Path], suffix: str, p: f
         parts.append((ta, tv))
     n = len(parts)
     out["all"] = sum(a for a, _ in parts) / n
+    out["values"] = sum(v for _, v in parts) / n
     out["all-values"] = sum(a - v for a, v in parts) / n
     return out
 
@@ -121,7 +122,7 @@ def collect(outputs: Path) -> pd.DataFrame:
         for (strength, removal, p), terms in ladder.items():
             base = ladder.get((1.0, removal, p))
             for readout, col in READOUTS:
-                for inputs in ("all", "all-values"):
+                for inputs in ("all", "values", "all-values"):
                     x = terms[inputs][col].to_numpy()
                     val, lo, hi = mean_boot(x)
                     row = {"model": model, "rule": rule, "strength": strength, "removal": removal}
