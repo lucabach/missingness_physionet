@@ -318,3 +318,50 @@ arm only (the plain shift) sees every planted strength, down to 1.1, but was cho
 By the rule the next step is the cap on draws with D29's channel version; the alternative is a
 fresh, pre-registered test of the plain shift. Neither is run yet. The script for the draw counts
 is `scripts/draw_counts.py`; the one-arm numbers are the `random_shift` rows of `shift.csv`.
+
+## 10. Test of the lead: the shift under random removal alone (2 Dec)
+
+*Rule fixed and committed on 2 Dec before any run of this section was started. Matteo asked for the
+test on 2 Dec. Proposed to the group; a preview until it has a D-number.*
+
+**What was seen already.** The lead (section 9, result) was picked after looking at the 90 planted
+runs, so those runs cannot confirm it. This section repeats it on runs nobody has seen.
+
+**New runs (72, Modal CPU).** GRU, GRU-D, ODE-RNN x `all`, `values` x training seeds 3, 4, 5 x
+{rule `busy_draws` at s = 1, 1.1, 1.25 with planting seed 10; real records without a planted rule}.
+Removal seed 1, rule-off seed 1. The run folders go to `/runs/confirm` in the volume
+`missingness-runs`, apart from all earlier runs.
+*Not new:* the patients. The test split is the same, so this tests the method, not the population.
+
+**Measure.** For a trained pair (`all`, `values`) of one seed,
+
+> T = mean over test patients of [logit(random removal) - logit(clean)]_all - [same]_values
+
+at p = 0.10 (p clipped to [1e-6, 1 - 1e-6]). T of a model is the mean over its three seeds, with the
+95% percentile interval of 1000 bootstrap draws over patients. "Clean" and "random" use the records
+the model was trained for (planted or real). Excess E(s) = T(s) - T(1), paired over patients.
+
+**Rule.**
+
+1. *Detected at s* (per model): the interval of E(s) lies below 0 **and** the three seeds separate
+   completely (the largest of the three T(s) is below the smallest of the three T(1)). The second
+   part is there because the interval knows nothing about training noise.
+2. *Control quiet* (per model): the interval of T(1) and all three seeds' T(1) lie within +-0.10.
+3. **Confirmed** if (1) holds at s = 1.25 and (2) holds, in all three models. Otherwise the lead is
+   dropped. s = 1.1 is reported per model and does not decide.
+4. *Real models, only if confirmed.* B = the largest absolute value among the interval bounds and the
+   three seeds of T(real). L(s) = the smallest absolute value among the interval bounds and the three
+   seeds of T(s). s* = the smallest s in {1.1, 1.25} that is detected, with every larger s detected,
+   and B < L(s). If s* exists: "the model responds less to losing 10% of its tests than a model with a
+   planted habit of strength s*, which is worth x AUROC" (x = M3 loss_off, all - values, these runs).
+   If not: no such sentence for that model.
+
+Reported, not decisive: p = 0.05 and 0.15, `all` and `values` apart, the absolute movement
+|logit(random) - logit(clean)|, the per-seed values.
+
+**What a pass would not show.** T is a change of predicted risk, not a loss of accuracy. It reacts
+to any habit in how often tests are done, not to busy hours only. It is a signed mean, so effects of
+opposite sign in different patients or variables cancel. The planted habit is a count of draws; a real
+habit of another kind can be missed. `values` for GRU-D is a plain GRU. Mortality only.
+
+**Estimate:** 72 runs at about 0.02 USD each, 1 to 2 USD, in `andreasback2390` (the volume is there).
