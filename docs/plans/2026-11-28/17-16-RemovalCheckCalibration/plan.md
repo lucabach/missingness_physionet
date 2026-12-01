@@ -269,3 +269,43 @@ setting for any model, although the habit is worth 0.17 to 0.18 AUROC at s = 2. 
 sentence) cannot be met with this check. Step 7 (cross-check) is not run. Proposed next, not
 decided: keep "the check cannot decide" in the report, and test on the saved checkpoints a check
 that removes whole draws or compares busy with calm hours, and D29's channel version.
+
+## 9. Risk shift: a second readout of the saved runs (1 Dec)
+
+*Fixed on 1 Dec, before any number of this section was computed. Agreed with Matteo, proposed to
+the group.*
+
+**Why AUROC sees nothing.** Switching the planted habit off costs 0.21 to 0.23 AUROC at s = 2,
+but removing 10% of the values from busy hours costs the `all` models at most 0.007, and the arms
+cannot differ by more. A count of draws per stay, without any model, tells died from survived at
+AUROC 0.794 on the planted test set. It stays 0.794 when 25% of each patient's draws are removed
+(0.791 at 50%, 0.782 at 75%, 0.728 at 90%) and drops only when the habit is switched off (0.567)
+or when draws are capped at 6 per patient (0.550). Removing the same share from everyone leaves
+the order of patients, and AUROC only looks at order. The planted habit is mostly a count, and M2
+keeps counts equal by design (section 6, limit 5). Not shown: that the networks use the draw
+count itself.
+
+**Readout.** Per patient and setting, the logit of the prediction after random removal minus the
+logit after state-dependent removal (p clipped to [1e-6, 1 - 1e-6]). Positive: removing busy-hour
+tests lowers the predicted risk more than removing the same tests at random. With
+(a, v) = (`all`, `values`) runs of the same seed:
+
+> R = mean over patients of [logit(random) - logit(state)]_all - [same]_values
+
+averaged over seeds 0 to 2, 95% percentile interval from 1000 bootstrap draws over patients.
+Secondary only (they can cancel or mix): the absolute version, |logit clean - logit state| minus
+|logit clean - logit random|, and `all` without the reference.
+
+**Excess.** R(s) - R(1) on the `busy_draws` runs, where s = 1 is the control that also deletes
+draws. **Detected** = the interval of the excess lies above 0. Primary setting: extras at 10%.
+The other five settings are reported. The x axis is the rule-off loss, as before; X is the
+smallest one from which every larger strength is detected.
+
+**Specificity (GRU, planted-HR runs, primary setting).** The excess R(s) - R(1) at s = 1.05, 1.1
+and 1.2 has an interval that includes 0.
+
+**Usable** if the excess is detected in all three models at s = 1.25, 1.5 and 2 (the habit is worth
+about 0.035 AUROC and more there) and the specificity holds. Otherwise the readout is not used, and
+the next step is a cap on draws with D29's channel version. Real models: R of the GRU mortality
+runs, reported but with no pass or fail. Changing M2 to this readout is a group decision, not part
+of this step.
