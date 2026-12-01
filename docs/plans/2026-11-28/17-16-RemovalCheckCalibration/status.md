@@ -36,8 +36,8 @@ Status: active
 2. Decide the next test: the plain shift with its own rule and fresh data (needs new real GRU-D and
    ODE-RNN runs and a second planting seed; my estimate, about 1 to 2 USD), or the cap on draws with
    D29's channel (the next step by the plan's rule).
-3. Share the corrected page: the published artifact is visible to anyone with the link and still
-   has the old reason; `results/removal_calibration/report.html` has the new text.
+3. Show the group the redrawn page (2 Dec, published to the same link with Matteo's OK; source:
+   `results/removal_calibration/report.html`).
 
 ## Blockers
 
@@ -49,4 +49,4 @@ Status: active
   pilot runs, 90 grid runs), `/smoke` (the smoke run, can go), `/batches` (batch summaries). Delete it (with
   Matteo's OK) when the project ends.
 
-*Last update: 2026-12-01.*
+*Last update: 2026-12-02.*

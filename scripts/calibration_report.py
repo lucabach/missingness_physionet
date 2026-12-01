@@ -34,8 +34,19 @@ def main() -> None:
     names["random_p0.1_seed0"] = "rand"
     arms = runs[runs["perturb"].isin(names)].groupby(["model", "perturb"])["value"].mean()
     table = arms.unstack().rename(columns=names).round(4)
+    shift = pd.read_csv(OUT / "shift.csv")
+    shift = shift[(shift["removal"] == "extras") & (shift["p"] == 0.1)]
+    shift = shift[shift["readout"].isin(["state_shift", "random_shift"])]
+    shift = shift[shift["inputs"].isin(["all", "values"]) & (shift["rule"] != "HR")]
+    shift = shift.assign(arm=shift["readout"].str.removesuffix("_shift"))
+    shift = shift.rename(columns={"strength": "s", "inputs": "i", "r_lo": "lo", "r_hi": "hi"})
+    shift = shift[["model", "rule", "s", "i", "arm", "r", "lo", "hi"]].round(4)
+    draws = pd.read_csv(OUT / "draw_counts.csv")[["condition", "auroc_of_draw_count"]]
+    draws.columns = ["c", "a"]
     data = {
         "cal": cal.to_dict("records"),
+        "shift": shift.to_dict("records"),
+        "draws": draws.to_dict("records"),
         "overlap": overlap.to_dict("records"),
         "trace": trace.to_dict("records"),
         "arms": table.to_dict("index"),
