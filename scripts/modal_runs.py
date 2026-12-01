@@ -5,6 +5,9 @@
     modal run --detach scripts/modal_runs.py::grid --strengths "1 1.25 1.5 2"   # step 4
     modal run --detach scripts/modal_runs.py::specificity  # step 2: removal on planted-HR runs
     modal run scripts/modal_runs.py::measures            # -> results/removal_calibration/
+    modal run scripts/modal_runs.py::confirm_smoke       # section 10: one 1-epoch run
+    modal run --detach scripts/modal_runs.py::confirm    # section 10: 72 new runs
+    modal run scripts/modal_runs.py::confirm_results     # -> results/removal_calibration/
     MODAL_PROFILE=<profile> modal run ...                # choose the workspace per command
 
 Plan, steps and costs: docs/plans/2026-11-28/17-16-RemovalCheckCalibration/. No GPU: the
@@ -32,6 +35,7 @@ REMOTE = "/repo"
 VOLUME_DIR = "/runs"
 OUT = f"{VOLUME_DIR}/outputs"
 SMOKE_OUT = f"{VOLUME_DIR}/smoke"  # kept apart, so the smoke run never enters a measure
+CONFIRM_OUT = f"{VOLUME_DIR}/confirm"  # section 10 (new seeds): kept apart from all earlier runs
 PILOT_STRENGTHS = (1.1, 1.25, 1.5, 2.0)
 HR_STRENGTHS = ("1", "1.05", "1.1", "1.2")  # E5 / D24 run names, q1 = 0.8
 
@@ -115,6 +119,40 @@ def evaluate_existing(name: str, commit: str) -> dict:
     return {"run": name}
 
 
+@app.function(**CPU_RUN, timeout=2 * 3600)
+def train_and_shift(model: str, overrides: list[str], commit: str, out_dir: str) -> dict:
+    """Section 10: train one run (skipped if done), random removal seed 1, rule off seed 1."""
+    import sys
+
+    from missingness.config import load_config
+    from missingness.train import run_name
+
+    experiment = f"configs/experiment/mortality_{model}.yaml"
+    cfg = load_config(f"{REMOTE}/{experiment}", overrides)
+    name, env = run_name(cfg), _env(out_dir, commit)
+    _run([sys.executable, "-m", "missingness.train", experiment, *overrides, "--skip-done"], env)
+    evaluate = [sys.executable, "-m", "missingness.evaluate", f"{out_dir}/{name}", "--seed", "1"]
+    _run([*evaluate, "--perturb", "random", "--p", "0.05", "0.1", "0.15"], env)
+    if cfg.get("planted"):
+        _run([*evaluate, "--perturb", "planted_off"], env)
+    volume.commit()
+    metrics = json.loads((Path(out_dir) / name / "metrics.json").read_text())
+    return {"run": name, "val_auroc": metrics["val_auroc"], "epochs": metrics["epochs"]}
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=4, memory=4096, timeout=3600)
+def confirm_table() -> dict[str, bytes]:
+    """Section 10: scripts/shift_confirm.py on the 72 runs."""
+    import sys
+    import tempfile
+
+    volume.reload()
+    tmp = Path(tempfile.mkdtemp())
+    script = [sys.executable, "scripts/shift_confirm.py"]
+    _run([*script, "--outputs", CONFIRM_OUT, "--out", str(tmp)], _env(CONFIRM_OUT, ""))
+    return {f.name: f.read_bytes() for f in tmp.iterdir()}
+
+
 @app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=8, memory=8192, timeout=3 * 3600)
 def collect_and_measure() -> dict[str, bytes]:
     """runs.csv and measures.csv of every run in the volume."""
@@ -134,7 +172,8 @@ def collect_and_measure() -> dict[str, bytes]:
 @app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=0.25, memory=512, timeout=4 * 3600)
 def batch(label: str, kind: str, jobs: list) -> list[dict]:
     """Run ``jobs`` in parallel containers and write a summary to /runs/batches/<label>.json."""
-    worker = train_and_evaluate if kind == "train" else evaluate_existing
+    workers = {"train": train_and_evaluate, "evaluate": evaluate_existing, "shift": train_and_shift}
+    worker = workers[kind]
     results = []
     for job, res in zip(jobs, worker.starmap(jobs, return_exceptions=True), strict=True):
         ok = isinstance(res, dict)
@@ -215,5 +254,38 @@ def measures(out: str = "results/removal_calibration"):
     folder = REPO / out
     folder.mkdir(parents=True, exist_ok=True)
     for name, data in collect_and_measure.remote().items():
+        (folder / name).write_bytes(data)
+        print(f"-> {folder / name}")
+
+
+@app.local_entrypoint()
+def confirm_smoke():
+    """Section 10 code path, one epoch, in the smoke folder."""
+    commit = _commit()
+    over = ["inputs=all", "seed=3", *_busy(1.25), "planted.seed=10"]
+    over += ["train.epochs=1", "eval.n_boot=50", "run_name=smoke_confirm_gru"]
+    _show(batch.remote("confirm_smoke", "shift", [("gru", over, commit, SMOKE_OUT)]))
+
+
+@app.local_entrypoint()
+def confirm():
+    """Section 10: 3 models x all/values x seeds 3-5 x {s = 1, 1.1, 1.25 (planted), real}."""
+    commit = _commit()
+    jobs = [
+        (model, [f"inputs={inputs}", f"seed={seed}", *planted], commit, CONFIRM_OUT)
+        for model in ("gru", "grud", "odernn")
+        for inputs in ("all", "values")
+        for planted in ([*_busy(1.0), "planted.seed=10"], [*_busy(1.1), "planted.seed=10"],
+                        [*_busy(1.25), "planted.seed=10"], [])
+        for seed in (3, 4, 5)
+    ]  # fmt: skip
+    print(f"{len(jobs)} runs")
+    _show(batch.remote("confirm", "shift", jobs))
+
+
+@app.local_entrypoint()
+def confirm_results(out: str = "results/removal_calibration"):
+    folder = REPO / out
+    for name, data in confirm_table.remote().items():
         (folder / name).write_bytes(data)
         print(f"-> {folder / name}")
