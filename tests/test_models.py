@@ -122,3 +122,18 @@ def test_pattern_drop_hides_the_pattern_of_the_named_variables_only(name):
 
     assert not changed(0)
     assert changed(1)
+
+
+def test_transformer_training_logits_match_truncated_prefix():
+    """Exercise causal attention in training mode too, including its backward pass."""
+    torch.manual_seed(3)
+    batch = _batch(make_synthetic(n_patients=4, n_vars=4, n_static=2, seed=5))
+    model = build_model(_cfg("transformer"), n_vars=4, n_static=2, inputs="all")
+    prefix = dict(batch)
+    for key in ("x", "m", "delta", "hours"):
+        prefix[key] = batch[key][:, :T_CUT]
+    logits = model(batch)
+    torch.testing.assert_close(logits[:, :T_CUT], model(prefix))
+    logits[batch["label_mask"]].sum().backward()
+    grad = model.encoder.layers[0].self_attn.in_proj_weight.grad
+    assert grad is not None and torch.isfinite(grad).all() and grad.abs().sum() > 0
