@@ -103,3 +103,35 @@ usual `missingness.experiment.predict` interface. Move the model to the predicti
 
 The first mortality sweep configuration (hidden size 64, batch size 64) took about 2 seconds
 per epoch for GRU-D and 2–3 seconds for ODE-RNN on the Week 3 laptop CPU, including validation.
+
+## Transformer extension
+
+The encoder uses one causal self-attention layer with four heads. At every hour it projects
+the shared input variant and adds a fixed sinusoidal encoding of the recorded ICU hour. All
+three variants can therefore use the ICU clock, including the hour of the first row. The
+`pattern` variant also sees the measurement mask and time gaps. The hourly sepsis task reads
+each logit and the mortality task reads the logit at the last real hour.
+
+The first configuration in the D20 grid used all inputs, seed 0, hidden size 64, learning
+rate 0.001 and zero weight decay. Each run selected its checkpoint on validation AUROC with
+patience 5. Both runs used code at `17141c0`.
+
+| Validation set | Best AUROC | Epochs trained |
+| --- | ---: | ---: |
+| Mortality, one prediction per stay | 0.8680 | 11 |
+| Sepsis, all eligible hospital 1 hours | 0.7365 | 12 |
+
+Reproduce these two runs from the repository root:
+
+```bash
+for task in mortality sepsis; do
+  python -m missingness.train "configs/experiment/${task}_transformer.yaml" \
+    eval.test=false "run_name=tune_${task}_transformer_all_h64_lr1.0e-3_wd0.0"
+done
+```
+
+Seven configurations per task remain before selection. The standard sweep resumes with
+`LOCAL=1 bash slurm/submit_tuning.sh <task> transformer`, skipping completed runs.
+After selection with `python scripts/pick_config.py <task> transformer --write`, run the
+three-seed comparison with `MODELS=transformer LOCAL=1 bash slurm/submit_ablations.sh <task>`.
+Sensitivity and cross-hospital transfer require the held-out evaluations.
