@@ -43,7 +43,13 @@ def main() -> None:
     shift = shift[["model", "rule", "s", "i", "arm", "r", "lo", "hi"]].round(4)
     draws = pd.read_csv(OUT / "draw_counts.csv")[["condition", "auroc_of_draw_count"]]
     draws.columns = ["c", "a"]
+    conf = pd.read_csv(OUT / "confirm.csv", dtype={"strength": str})
+    conf = conf[conf["p"] == 0.1].assign(strength=lambda d: d["strength"].str.removesuffix(".0"))
+    conf = conf[["model", "strength", "t", "lo", "hi", "seed3", "seed4", "seed5"]].round(4)
+    verdict = json.loads((OUT / "confirm_verdict.json").read_text())
     data = {
+        "confirm": conf.to_dict("records"),
+        "verdict": verdict,
         "cal": cal.to_dict("records"),
         "shift": shift.to_dict("records"),
         "draws": draws.to_dict("records"),
