@@ -38,8 +38,8 @@ Status: active
 1. Discuss the result with Luca (L3 owner) and the group: what the report says about M2.
 2. Group decision: does the one-arm shift replace M2 for RQ2 (D-number), and how is it worded (it is a
    risk change, not busy hours, not accuracy)? The shift is confirmed as a method only.
-3. Show the group the redrawn page (2 Dec, published to the same link with Matteo's OK; source:
-   `results/removal_calibration/report.html`).
+3. Show the group the page with the 72-run test (new page, private until Matteo shares it); links
+   in `docs/current/pages.md`.
 
 ## Blockers
 

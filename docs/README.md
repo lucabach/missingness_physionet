@@ -30,6 +30,7 @@ versions of it.)
 | Which runs exist, run counts, commands, compute | `current/experiments.md` |
 | Why something is done the way it is (D1, D2, ...) | `log/decisions.md` |
 | Who did what, on which branch | `log/work_ledger.md` (all branches: `bash scripts/ledger.sh`) |
+| Pages to look at or share (claude.ai links) | `current/pages.md` |
 
 ## Every file
 
@@ -43,6 +44,7 @@ versions of it.)
 | `current/work_plan.md` | owner and goal of each week | when an owner or a week's scope changes |
 | `current/experiments.md` | run matrix, run counts, commands, compute budget | when a run type is added or a timing is measured |
 | `current/cluster.md` | how to run on the ETH cluster | whoever first uses the cluster |
+| `current/pages.md` | published pages (claude.ai links), each with its source file in the repo | whoever publishes or replaces a page |
 | `log/decisions.md` | every choice that changes results, numbered D1, D2, ... (rows of one table; the newest at the bottom) | with the change; supersede an entry with a new one, never renumber |
 | `log/work_ledger.md` | one line per piece of work: who, branch, outcome | before every push (rules at its top) |
 | `log/ta_feedback.md` | what Sarah said, one section per meeting | after every meeting with Sarah |
