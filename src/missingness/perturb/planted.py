@@ -11,6 +11,11 @@ other vital signs but no HR gives the label away: the GRU reached AUROC 0.999 at
 patient, whatever the outcome. A model that learned the planted habit should lose accuracy
 when the rule is switched off; the ``values`` model should not.
 
+Whole draws: ``variable`` may also be a list (for example all laboratory variables). Then the
+unit is a draw, i.e. every listed variable observed at one hour, and a draw is kept or deleted
+as a whole. This plants a habit in how often blood is drawn, without the partial draws that
+deleting single tests leaves behind (removal-check calibration, 2 Dec 2026).
+
 Removal only, same patients (invariants 2 and 3).
 """
 
@@ -21,37 +26,52 @@ import numpy as np
 from missingness.data.records import PatientRecord
 
 
-def planted_index(planted: dict, variables: list[str]) -> int:
-    """Column of the planted variable; the config gives a name from data.variables or an index."""
+def planted_index(planted: dict, variables: list[str]) -> int | list[int]:
+    """Column(s) of the planted variable(s): a name or index from data.variables, or a list."""
     v = planted["variable"]
+    if isinstance(v, list):
+        return [x if isinstance(x, int) else variables.index(x) for x in v]
     return v if isinstance(v, int) else variables.index(v)
 
 
-def _keep(record: PatientRecord, d: int, prob: float, rng: np.random.Generator) -> PatientRecord:
+def _observed(values: np.ndarray, d: int | list[int]) -> np.ndarray:
+    """Hours at which the unit (one variable, or a draw of several) has an observation."""
+    cols = values[:, d] if isinstance(d, int) else values[:, list(d)]
+    return ~np.isnan(cols) if cols.ndim == 1 else (~np.isnan(cols)).any(axis=1)
+
+
+def _keep(
+    record: PatientRecord, d: int | list[int], prob: float, rng: np.random.Generator
+) -> PatientRecord:
     v = record.values.copy()
-    drop = ~np.isnan(v[:, d]) & (rng.random(len(v)) >= prob)
-    v[drop, d] = np.nan
+    drop = _observed(v, d) & (rng.random(len(v)) >= prob)
+    if isinstance(d, int):
+        v[drop, d] = np.nan
+    else:
+        v[np.ix_(drop, list(d))] = np.nan
     return record.with_values(v)
 
 
 def planted_removal(
-    records: list[PatientRecord], variable: int, q1: float, q0: float, seed: int = 0
+    records: list[PatientRecord], variable: int | list[int], q1: float, q0: float, seed: int = 0
 ) -> list[PatientRecord]:
-    """Keep observations of ``variable`` with prob q1 (outcome) or q0 (no outcome)."""
+    """Keep observations (or draws) of ``variable`` with prob q1 (outcome) or q0 (no outcome)."""
     assert 0 <= q0 <= 1 and 0 <= q1 <= 1
     rng = np.random.default_rng(seed)
     return [_keep(r, variable, q1 if r.stay_label else q0, rng) for r in records]
 
 
-def planted_keep_rate(records: list[PatientRecord], variable: int, q1: float, q0: float) -> float:
-    """Expected share of ``variable``'s observations the rule keeps on these records."""
-    n = np.array([(~np.isnan(r.values[:, variable])).sum() for r in records], dtype=float)
+def planted_keep_rate(
+    records: list[PatientRecord], variable: int | list[int], q1: float, q0: float
+) -> float:
+    """Expected share of ``variable``'s observations (or draws) the rule keeps on these records."""
+    n = np.array([_observed(r.values, variable).sum() for r in records], dtype=float)
     q = np.array([q1 if r.stay_label else q0 for r in records])
     return float((n * q).sum() / max(n.sum(), 1))
 
 
 def planted_off(
-    records: list[PatientRecord], variable: int, q1: float, q0: float, seed: int = 0
+    records: list[PatientRecord], variable: int | list[int], q1: float, q0: float, seed: int = 0
 ) -> list[PatientRecord]:
     """Rule off: the same overall deletion rate as the rule, for every patient alike."""
     rate = planted_keep_rate(records, variable, q1, q0)
