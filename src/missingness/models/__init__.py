@@ -12,11 +12,13 @@ from torch import nn
 from missingness.models.gru import GRUModel
 from missingness.models.grud import GRUD
 from missingness.models.odernn import ODERNN
+from missingness.models.transformer import CausalTransformer
 
 MODELS: dict[str, type[nn.Module]] = {
     "gru": GRUModel,
     "grud": GRUD,
     "odernn": ODERNN,
+    "transformer": CausalTransformer,
 }
 
 

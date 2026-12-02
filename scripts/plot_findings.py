@@ -22,7 +22,7 @@ import pandas as pd  # noqa: E402
 from missingness.paths import REPO_ROOT  # noqa: E402
 
 RESULTS = REPO_ROOT / "results"
-NAMES = {"gru": "GRU", "grud": "GRU-D", "odernn": "ODE-RNN"}
+NAMES = {"gru": "GRU", "grud": "GRU-D", "odernn": "ODE-RNN", "transformer": "Transformer"}
 
 # Colours: one per input variant, the same in every figure.
 SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"

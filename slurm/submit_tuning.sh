@@ -7,8 +7,8 @@
 #   INPUTS=values LOCAL=1 bash slurm/submit_tuning.sh mortality gru   # the plan's check (GRU)
 # Then: python scripts/pick_config.py <task> <model> --write, and commit the changed configs.
 set -euo pipefail
-task="${1:?usage: submit_tuning.sh sepsis|mortality gru|grud|odernn}"
-model="${2:?usage: submit_tuning.sh sepsis|mortality gru|grud|odernn}"
+task="${1:?usage: submit_tuning.sh sepsis|mortality gru|grud|odernn|transformer}"
+model="${2:?usage: submit_tuning.sh sepsis|mortality gru|grud|odernn|transformer}"
 inputs="${INPUTS:-all}"
 for hidden in 64 128; do
   for lr in 1.0e-3 3.0e-4; do  # YAML needs the ".0" to read a float
