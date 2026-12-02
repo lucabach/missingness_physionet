@@ -28,14 +28,16 @@ Status: active
   each variable and AUROC ignores a common shift; reason in the report corrected; `scripts/risk_shift.py`,
   `scripts/draw_counts.py` committed. Exploratory: the plain shift of one arm sees every planted
   strength, down to 1.1.
-- Cost: 0.43 USD (28 Nov) + 1.80 USD (30 Nov, Modal's report at 14:37, can lag).
+- 2 Dec (Matteo asked to test the lead): rule fixed first (`plan.md` section 10), then 72 new runs on
+  Modal, 0 errors (one container preempted and restarted). **Confirmed by the rule.** See
+  `results/removal_calibration/README.md`, 2 Dec section.
+- Cost: 1.23 USD (2 Dec, ledger row 12-1), 0.43 USD (28 Nov) + 1.80 USD (30 Nov, Modal's report at 14:37, can lag).
 
 ## Next
 
 1. Discuss the result with Luca (L3 owner) and the group: what the report says about M2.
-2. Decide the next test: the plain shift with its own rule and fresh data (needs new real GRU-D and
-   ODE-RNN runs and a second planting seed; my estimate, about 1 to 2 USD), or the cap on draws with
-   D29's channel (the next step by the plan's rule).
+2. Group decision: does the one-arm shift replace M2 for RQ2 (D-number), and how is it worded (it is a
+   risk change, not busy hours, not accuracy)? The shift is confirmed as a method only.
 3. Show the group the redrawn page (2 Dec, published to the same link with Matteo's OK; source:
    `results/removal_calibration/report.html`).
 

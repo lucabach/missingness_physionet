@@ -365,3 +365,9 @@ opposite sign in different patients or variables cancel. The planted habit is a 
 habit of another kind can be missed. `values` for GRU-D is a plain GRU. Mortality only.
 
 **Estimate:** 72 runs at about 0.02 USD each, 1 to 2 USD, in `andreasback2390` (the volume is there).
+
+**Result (2 Dec): confirmed by the rule.** Detected at s = 1.25 in all three models, controls within
++-0.10. At 1.1: GRU and GRU-D found, ODE-RNN missed. Real models react a little (same sign in every
+seed): GRU -0.060, GRU-D -0.069, ODE-RNN +0.034 log-odds, less than s* = 1.1 / 1.1 / 1.25, worth
+0.010 / 0.005 / 0.017 AUROC. Numbers: `results/removal_calibration/README.md`, 2 Dec section. Open for
+the group: whether this readout replaces M2 for RQ2 (needs a D-number).

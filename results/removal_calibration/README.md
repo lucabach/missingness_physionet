@@ -26,7 +26,7 @@ mean of 3 seeds, all − values:
   the main reason. See "Why the check cannot see it" below.
 - Limits: one habit, mortality only, one planting seed, one removal seed.
 
-Scripts: `scripts/modal_runs.py`, `planted_trace.py`, `calibration_table.py`, `calibration_report.py`, `risk_shift.py`, `draw_counts.py`.
+Scripts: `scripts/modal_runs.py`, `planted_trace.py`, `calibration_table.py`, `calibration_report.py`, `risk_shift.py`, `draw_counts.py`, `shift_confirm.py`.
 Cost 30 Nov: 1.80 USD by Modal's report at 14:37 (it can lag).
 
 
@@ -75,6 +75,44 @@ control (-0.024) and far from s = 1.1. It is not a test of busy hours only: the 
 move too (-0.029, -0.101, -0.261 at 1.05, 1.1, 1.2), and it is a change of risk, not of accuracy.
 It was chosen after seeing that R failed, so it needs its own rule and fresh data before it counts.
 GRU-D and ODE-RNN real runs are not on this machine.
+
+
+## 2 Dec: the one-arm shift, tested on new runs (72 runs, rule fixed first)
+
+Plan section 10, rule committed before any run (`17a5278`). Planted runs: planting seed 10, training
+seeds 3 to 5, removal seed 1, s = 1, 1.1, 1.25; real models: training seeds 3 to 5. Same test
+patients as before, so this tests the method, not a new population. 72 of 72 runs finished (one
+container was preempted and restarted). Cost 1.23 USD by Modal's report (can lag).
+
+**By the rule: confirmed.** The shift detects the habit at s = 1.25 in all three models, and the models
+without a habit stay within +-0.10. Files: `confirm.csv`, `confirm_off.csv`, `confirm_verdict.json`.
+
+T = change of predicted log-odds when 10% of values are removed at random, `all` - `values`, mean of
+three seeds, 95% patient interval:
+
+| | s = 1 (no habit) | 1.1 | 1.25 | real model | habit worth at 1.1 / 1.25 (rule-off loss) |
+| --- | --- | --- | --- | --- | --- |
+| GRU | -0.032 [-0.043, -0.022] | -0.235 [-0.248, -0.223] found | -0.463 [-0.480, -0.446] found | -0.060 [-0.070, -0.050] | 0.010 [0.004, 0.016] / 0.045 |
+| GRU-D | +0.021 [+0.008, +0.033] | -0.125 [-0.141, -0.111] found | -0.267 [-0.284, -0.251] found | -0.069 [-0.084, -0.056] | 0.005 [-0.001, 0.011] / 0.029 |
+| ODE-RNN | +0.007 [-0.002, +0.014] | +0.007 [-0.003, +0.016] missed | -0.104 [-0.117, -0.093] found | +0.034 [+0.027, +0.040] | 0.004 [0.001, 0.008] / 0.017 |
+
+Reading, in order of what it allows:
+
+- **Detection.** The shift finds planted habits that M2 (`state_vs_random`, 10%) could not: M2 missed
+  a habit worth 0.17 AUROC; the shift finds one worth 0.010 (GRU, s = 1.1), 0.005 (GRU-D, s = 1.1, its
+  interval includes 0) and 0.017 (ODE-RNN, s = 1.25). It misses the ODE-RNN at s = 1.1, although
+  that model did learn the habit (0.004 [0.001, 0.008]).
+- **The real models react, a little.** In every one of the three seeds of every model the real shift has
+  one sign: predicted odds fall by 6% (GRU) and 7% (GRU-D) and rise by 3.5% (ODE-RNN), relative to the
+  `values` model. It grows with the share removed (5, 10, 15%), so it is not noise.
+- **Bound (rule 4).** GRU: less than a habit of s = 1.1 (worth 0.010 [0.004, 0.016]). GRU-D: less than
+  s = 1.1 (worth 0.005 [-0.001, 0.011]). ODE-RNN: less than s = 1.25 (worth 0.017 [0.010, 0.025]).
+  These bounds are about the size of the whole real pattern gain (Delta-mask 0.009, 0.010, 0.005), so
+  they are not a small-effect claim.
+- **Not shown.** Not busy hours (the planted-HR runs move too), not a loss of accuracy, and a signed
+  mean can hide effects of opposite sign in different patients. `values` for GRU-D is a plain GRU.
+- Control: the shift at s = 1 is within +-0.10 in all models and seeds, but not exactly 0: the
+  interval excludes 0 for GRU (-0.03) and GRU-D (+0.02).
 
 # Earlier: specificity check and first pilot, 28 Nov 2026
 
