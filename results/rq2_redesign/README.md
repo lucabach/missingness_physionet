@@ -310,5 +310,49 @@ the habit is switched off at test time (same deletion rate for everyone).
 
 So for RQ2: report Δmask (both references) and thinning as the measures of sensitivity to
 measurement changes, report M2 as a check that cannot detect even a strong habit, and the lead
-only as a yes/no signal. Calibration is for GRU only; the lead's disagreement across
-architectures on real data is not yet calibrated.
+only as a yes/no signal.
+
+**Same plant for GRU-D and ODE-RNN** (120 runs, same file, column `model`). The picture is the
+same in all three architectures:
+
+| Model | truth ff all, s 1 → 2 | Δmask ff | Δmask add-back | M2 (both pairs) | lead ff | lead add-back |
+| --- | --- | --- | --- | --- | --- | --- |
+| GRU | 0.002 → 0.165 | 0.006 → 0.069 | 0.050 → 0.135 | ≈ 0 | −0.012 → 0.458 | 0.067 → 0.595 |
+| GRU-D | 0.002 → 0.165 | 0.010 → 0.067 | 0.049 → 0.134 | ≈ 0 | −0.008 → 0.403 | 0.012 → 0.591 |
+| ODE-RNN | −0.002 → 0.153 | 0.008 → 0.075 | 0.044 → 0.120 | ≈ 0 | −0.016 → 0.421 | 0.029 → 0.376 |
+
+The lead detects the habit in every architecture (from s = 1.25 for GRU and GRU-D, s = 1.5 for
+ODE-RNN) and is about 0 without it. So the small or negative leads on the real data (GRU-D
++0.045, ODE-RNN −0.061 in forward fill) are not a blind spot of one architecture; on this
+scale they mean no habit as strong as s = 1.25.
+
+## Thinning calibrated on a planted habit, sepsis (2 Dec)
+
+`planted_calibration_sepsis.csv`, `scripts/planted_calibration_sepsis.py` (bootstrap 300).
+The same whole-lab-draw plant on PhysioNet 2019 (Reyna et al. 2020): the 25 lab variables of
+one hour are kept with probability 0.8 for patients who develop sepsis and 0.8/s for the
+others, in both hospitals. GRU, 4 views, 3 seeds: 60 runs. Hospital 1 test set, thinned to
+hospital 2's rates (3 thinning seeds); truth = loss when the habit is switched off.
+
+All hours (pre-onset hours give the same pattern, about 15% smaller):
+
+| s | truth ff all | thinning loss ff all | values | M4 ff | M4 add-back | Δmask ff | channel pattern thinning ff |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | −0.003 | +0.010 | −0.004 | +0.014 | +0.018 | +0.035 | +0.018 |
+| 1.25 | +0.025 | +0.022 | −0.010 | +0.032 | +0.029 | +0.043 | +0.032 |
+| 1.5 | +0.070 | +0.036 | −0.004 | +0.040 | +0.043 | +0.055 | +0.048 |
+| 1.75 | +0.122 | +0.053 | −0.007 | +0.060 | +0.055 | +0.082 | +0.066 |
+| 2 | +0.154 | +0.056 | −0.002 | +0.057 | +0.069 | +0.091 | +0.066 |
+
+- **M4 thinning tracks the habit**, unlike M2: it rises by about 0.045 (ff) and 0.050 (add-back)
+  while the truth rises by 0.157, and all its intervals are above 0. It is a lower bound of
+  about a third of the truth and saturates a little at s = 2 in forward fill.
+- **The offset at s = 1** (M4 0.014–0.018, Δmask 0.035) is the real sepsis measurement pattern,
+  which is there without any plant. The real-data GRU M4 (0.015, `measures.csv`) sits at
+  exactly this level, so it reads as "the natural pattern", below a planted s = 1.25 habit.
+- **The values-only models lose nothing under thinning** (−0.010 to +0.012), so in this plant
+  the thinning loss of the `all` model is about the pattern, not lost values. On real data,
+  thinning also removes value information (TA rule); this plant only shows that M4 can see a
+  pattern habit when there is one.
+- **Channel pattern thinning** (thin only m and delta) gives about the same numbers as M4, a
+  second, model-only route to the same answer.

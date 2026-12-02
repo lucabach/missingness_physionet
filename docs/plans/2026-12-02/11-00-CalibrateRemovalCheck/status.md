@@ -9,7 +9,10 @@ Status: active
   reference leaks a draw-count habit (0.095 rule-off loss at s = 2).
   Results: results/rq2_redesign/README.md, planted_calibration.csv.
 
+- GRU-D and ODE-RNN plant (120 runs): same as GRU. Lead, Δmask track the habit, M2 ≈ 0.
+- Sepsis plant (GRU, 60 runs): M4 thinning tracks the habit (ff 0.014 -> 0.057, add-back
+  0.018 -> 0.069; truth -0.003 -> 0.154); values models lose nothing under thinning; real GRU
+  M4 0.015 equals the s = 1 level. Results: README, planted_calibration_sepsis.csv.
+
 ## Next
-- Optional: same plant for GRU-D and ODE-RNN (120 runs) to calibrate the lead across
-  architectures; sepsis plant to calibrate thinning (not defined for mortality).
 - Group: M2 reported as a check that cannot detect a planted habit.
