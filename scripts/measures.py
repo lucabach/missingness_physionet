@@ -15,13 +15,32 @@ Measures (AUROC differences; a positive value means what the name says):
   runs exist.
 - M2: (random − state) for all minus (random − state) for values, per removal fraction p: the
   extra loss under state-dependent removal that the pattern inputs add. With whole busy hours
-  (D27) the same measure is ``M2_state_vs_random_hours`` at p 0.2, 0.25, 0.3.
+  (D27) the same measure is ``M2_state_vs_random_hours`` at p 0.2-0.5
+  (0.35-0.5: above 30%, Sarah 26 Nov).
 - M3 gain: rule on at strength s minus rule on at strength 1, per input variant (E5).
 - M3 loss_off: rule on minus rule off at strength s, per input variant, and all minus values.
   Each design of the rule (column ``planted_q1``: 1.0 for D21, 0.8 for D24) is kept apart.
 - M4 thinning: (recorded − thinned) for all minus the same for values, hospital-1 test set.
 - M4 transfer: (hospital 1 − hospital 2) for all minus the same for values; the two test sets
   are independent samples, so their bootstrap draws are resampled separately.
+
+RQ2 redesign (D29, proposed). Runs trained on another view (``features: snapshot`` or
+``decoded``) are kept apart (column ``view``); for the snapshot view, M1 is the built-in check
+(all and values see the same common schedule, so it should be about 0). Across views:
+
+- M1_decoded_gap: pattern model on the true m and delta − pattern model on m and delta rebuilt
+  from forward-filled x (leak audit). Near 0 means a values-only model can read the pattern.
+- M1_bound_snapshot: forward-fill all − snapshot values, the upper end of the Δmask bound
+  (the lower end is M1 with forward fill).
+- M2_ref_snapshot, M4_thinning_ref_snapshot: M2 and M4 with the snapshot values model as the
+  reference instead of the forward-fill values model.
+- M2_channel_pattern / M2_channel_values: (random − state) for the forward-fill all model
+  when only its pattern inputs (or only its values) come from the removed data;
+  M4_thinning_channel_pattern / _values: recorded − thinned in the same way.
+- M1_addback: all model on snapshot values + the true hourly m and delta (view
+  ``snapshot-addback``) − snapshot values model. The values input is pattern-free in both, so
+  this is Δmask without the forward-fill leak. M2_addback, M4_thinning_addback: M2 and M4 for
+  this pair; view ``channel-addback``: the channel intervention on the add-back model.
 
 Only runs with the same seeds for all variants of a measure are combined. Rows of all
 prediction files of a measure must match (same patients, hours, labels); this is checked.
@@ -37,12 +56,14 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from missingness.data.views import view_name
 from missingness.eval import bootstrap_contrast, information_share
 from missingness.eval.metrics import METRICS
 from missingness.experiment import eval_subsets
 from missingness.paths import OUTPUT_DIR, REPO_ROOT
 from missingness.results import write_table
 
+HOURS_RATES = (0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5)  # whole busy hours (D27 and above 30%)
 TASK_OF = {"hourly": "sepsis", "stay": "mortality"}
 
 
@@ -63,6 +84,7 @@ def runs_index(outputs: Path, models: list[str] | None) -> pd.DataFrame:
                 "task": cfg["data"]["task"],
                 "model": cfg["model"]["name"],
                 "inputs": cfg["inputs"],
+                "view": view_name(cfg),
                 "seed": cfg["seed"],
                 "strength": round(pl["q1"] / pl["q0"], 3) if pl else None,
                 "q1": pl.get("q1"),
@@ -136,6 +158,91 @@ def m3_rows(paths: dict, key: dict, ts: str, task: str, add) -> None:
                 [1, -1, -1, 1], task)  # fmt: skip
 
 
+def m2_m4_rows(name: str, key: dict, a: list, v: list, test_sets: list, task: str, add) -> None:
+    """M2 (also with whole busy hours) and M4 thinning with run lists ``a`` (all) and ``v``
+    (reference)."""
+    rates = [("", "", p) for p in (0.05, 0.1, 0.15)] + [
+        ("_hours", "_hours", p) for p in HOURS_RATES
+    ]
+    for suffix, label, p in rates:
+        for ts in test_sets:
+            tags = [f"random{suffix}_p{p}_seed0", f"state{suffix}_p{p}_seed0"]
+            groups = [[load_pred(r, ts, t) for r in runs] for runs in (a, v) for t in tags]
+            if not any(f is None for grp in groups for f in grp):
+                add(f"M2_{name}{label}", key, f"p={p}", ts, groups, [1, -1, -1, 1], task)
+    if "test_hospital2" in test_sets:
+        thin = [f"thin_seed{t}" for t in (0, 1, 2)]
+        groups = []
+        for runs in (a, v):
+            groups += [
+                [load_pred(r, "test_hospital1") for r in runs for _ in thin],
+                [load_pred(r, "test_hospital1_thinned", t) for r in runs for t in thin],
+            ]
+        if not any(f is None for grp in groups for f in grp):
+            add(f"M4_thinning_{name}", key, "", "test_hospital1", groups, [1, -1, -1, 1], task)
+
+
+def paired_runs(g: pd.DataFrame, first: tuple, second: tuple) -> tuple[list, list]:
+    """Run folders of two (view, inputs) variants for the seeds both have."""
+    sel = [
+        g[(g["view"] == view) & (g["inputs"] == inp)].set_index("seed")["path"]
+        for view, inp in (first, second)
+    ]
+    seeds = sorted(set(sel[0].index) & set(sel[1].index))
+    return [sel[0][s] for s in seeds], [sel[1][s] for s in seeds]
+
+
+def cross_view_rows(plain: pd.DataFrame, add) -> None:
+    """Comparisons across views (D29): decoded pattern, snapshot bound and reference."""
+    for (data_tag, model, task), g in plain.groupby(["data_tag", "model", "task"]):
+        key = {"task": TASK_OF[task], "data_tag": data_tag, "model": model, "view": "cross"}
+        pairs = [("M1_decoded_gap", ("forward_fill", "pattern"), ("decoded", "pattern"), "")]
+        for snap in sorted(v for v in g["view"].unique() if v.startswith("snapshot")):
+            suffix = snap.removeprefix("snapshot")  # '' or '-<tag>' for a snapshot variant
+            pairs.append(("M1_bound_snapshot", ("forward_fill", "all"), (snap, "values"), suffix))
+        # Add-back: snapshot values + the true hourly pattern vs the pattern-free reference.
+        pairs.append(("M1_addback", ("snapshot-addback", "all"), ("snapshot", "values"), ""))
+        for name, first, second, suffix in pairs:
+            a, b = paired_runs(g, first, second)
+            if not a:
+                continue
+            test_sets = [f.stem for f in sorted((a[0] / "predictions").glob("*.parquet"))]
+            for ts in test_sets:
+                groups = [[load_pred(r, ts) for r in a], [load_pred(r, ts) for r in b]]
+                add(f"{name}{suffix}", key, "", ts, groups, [1, -1], task)
+            if name == "M1_bound_snapshot":
+                m2_m4_rows(f"ref_snapshot{suffix}", key, a, b, test_sets, task, add)
+            if name == "M1_addback":
+                m2_m4_rows("addback", key, a, b, test_sets, task, add)
+
+
+def channel_rows(plain: pd.DataFrame, add) -> None:
+    """Channel intervention (D29) on the forward-fill and add-back all runs."""
+    views = ["forward_fill", "snapshot-addback"]
+    sel = plain[plain["view"].isin(views) & (plain["inputs"] == "all")]
+    for (data_tag, model, task, view), g in sel.groupby(["data_tag", "model", "task", "view"]):
+        name = "channel" if view == "forward_fill" else "channel-addback"
+        key = {"task": TASK_OF[task], "data_tag": data_tag, "model": model, "view": name}
+        runs = list(g.sort_values("seed")["path"])
+        test_sets = [f.stem for f in sorted((runs[0] / "predictions").glob("*.parquet"))]
+        for ch in ("pattern", "values"):
+            for p in (0.05, 0.1, 0.15):
+                for ts in test_sets:
+                    tags = [f"random_p{p}_ch{ch}_seed0", f"state_p{p}_ch{ch}_seed0"]
+                    groups = [[load_pred(r, ts, t) for r in runs] for t in tags]
+                    if not any(f is None for grp in groups for f in grp):
+                        add(f"M2_channel_{ch}", key, f"p={p}", ts, groups, [1, -1], task)
+            if "test_hospital2" in test_sets:
+                thin = [f"thin_ch{ch}_seed{t}" for t in (0, 1, 2)]
+                groups = [
+                    [load_pred(r, "test_hospital1") for r in runs for _ in thin],
+                    [load_pred(r, "test_hospital1_thinned", t) for r in runs for t in thin],
+                ]
+                if not any(f is None for grp in groups for f in grp):
+                    add(f"M4_thinning_channel_{ch}", key, "", "test_hospital1", groups,
+                        [1, -1], task)  # fmt: skip
+
+
 def measure_rows(idx: pd.DataFrame, metrics: list[str], n_boot: int) -> list[dict]:
     rows = []
 
@@ -153,8 +260,8 @@ def measure_rows(idx: pd.DataFrame, metrics: list[str], n_boot: int) -> list[dic
             )
 
     plain = idx[idx["strength"].isna()]
-    for (data_tag, model, task), g in plain.groupby(["data_tag", "model", "task"]):
-        key = {"task": TASK_OF[task], "data_tag": data_tag, "model": model}
+    for (data_tag, model, task, view), g in plain.groupby(["data_tag", "model", "task", "view"]):
+        key = {"task": TASK_OF[task], "data_tag": data_tag, "model": model, "view": view}
         by = {inp: d.set_index("seed")["path"] for inp, d in g.groupby("inputs")}
         if not {"all", "values"} <= set(by):
             continue
@@ -163,7 +270,7 @@ def measure_rows(idx: pd.DataFrame, metrics: list[str], n_boot: int) -> list[dic
             continue
         a, v = [by["all"][s] for s in seeds], [by["values"][s] for s in seeds]
         test_sets = [f.stem for f in sorted((a[0] / "predictions").glob("*.parquet"))]
-        print(f"{data_tag} {model}: seeds {seeds}")
+        print(f"{data_tag} {model} {view}: seeds {seeds}")
 
         for ts in test_sets:  # M1
             ga, gv = [load_pred(r, ts) for r in a], [load_pred(r, ts) for r in v]
@@ -177,7 +284,7 @@ def measure_rows(idx: pd.DataFrame, metrics: list[str], n_boot: int) -> list[dic
             add("M1_delta_mask", key, "", ts, [ga, gv], [1, -1], task, extra)
 
         m2 = [("M2_state_vs_random", "", p) for p in (0.05, 0.1, 0.15)]
-        m2 += [("M2_state_vs_random_hours", "_hours", p) for p in (0.2, 0.25, 0.3)]
+        m2 += [("M2_state_vs_random_hours", "_hours", p) for p in HOURS_RATES]
         for name, suffix, p in m2:  # M2
             for ts in test_sets:
                 tags = [f"random{suffix}_p{p}_seed0", f"state{suffix}_p{p}_seed0"]
@@ -218,6 +325,9 @@ def measure_rows(idx: pd.DataFrame, metrics: list[str], n_boot: int) -> list[dic
                     | {"value": round(r1["value"] - r2["value"], 4)}
                     | {"lo": round(float(lo), 4), "hi": round(float(hi), 4)}
                 )
+
+    cross_view_rows(plain, add)
+    channel_rows(plain, add)
 
     planted = idx[idx["strength"].notna()]  # M3, one design (q1) at a time: D21 q1 = 1, D24 0.8
     for (data_tag, model, task, q1), g in planted.groupby(["data_tag", "model", "task", "q1"]):
