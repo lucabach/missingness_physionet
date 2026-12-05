@@ -179,3 +179,10 @@ with the checkpoints held fixed. Training-seed variation remains unmeasured.
 The LSTM had the highest mortality AUPRC of the six. The Transformer had the highest
 pre-onset sepsis AUROC and AUPRC. For both new models the paired 95% interval for the
 AUROC difference from the Transformer included zero on each task.
+
+## Transformer and TCN, full protocol (D31, proposed)
+
+The GRU's matrix for each of the two models: 16 tuning, 18 ablation, 24 planted-pattern and
+6 25-variable runs, 64 per model and 128 in total, plus the standard evaluation and D27.
+One command per phase: `bash slurm/run_extension.sh <transformer|tcn> <tune|pick|train|evaluate|measures>`.
+Plan, predictions and the gate after tuning: `docs/plans/2026-12-05/14-30-ExtensionModels/`.
