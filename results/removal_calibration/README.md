@@ -197,6 +197,52 @@ sees about half of the habit's worth at s = 2 and little below s = 1.5 (GRU-D an
 intervals include 0), the same as Luca found on his whole-draw plant. So Δmask is a lower bound that
 moves with a habit, and the channel risk readout (part A) is the more sensitive detector of a weak one.
 
+## 7 Dec: sepsis, the risk and the calibration under thinning (plan 2026-12-07, part D)
+
+Rules committed before any run (`bae825f`), applied by `scripts/sepsis_readout.py`. 36 runs on PhysioNet
+2019 (Reyna et al. 2020): GRU, GRU-D, ODE-RNN x {forward-fill `all`, `values`, snapshot `values`,
+add-back `all`} x seeds 0-2, trained on hospital 1, tested on hospitals 1 and 2. Hospital-1 test
+patients thinned to hospital-2 rates (D14), thinning seeds 0-2. Files: `sepsis_readout.csv`,
+`sepsis_calibration.csv`, `sepsis_verdict.json`. Change of predicted log-odds (per patient: mean
+over its hours), mean of 3 seeds, 95% patient interval, all hours (pre-onset hours: within 0.002):
+
+| | GRU | GRU-D | ODE-RNN |
+| --- | --- | --- | --- |
+| S_ff: thinning, `all` - `values` | -0.143 [-0.155, -0.131] (-13%) | -0.184 (-17%) | -0.292 (-25%) |
+| C_ff: only m and delta thinned | -0.175 [-0.187, -0.163] (-16%) | -0.206 (-19%) | -0.361 (-30%) |
+| V_ff: only the values thinned | +0.032 [+0.024, +0.040] (+3%) | +0.042 (+4%) | +0.067 (+7%) |
+| C_ab: add-back, only m and delta | -0.174 [-0.188, -0.160] (-16%) | -0.173 (-16%) | -0.410 (-34%) |
+| T_ab: add-back - snapshot `values` | -0.168 (-15%) | -0.167 (-15%) | -0.390 (-32%) |
+
+(%) = change of the predicted odds of sepsis. Every interval excludes 0.
+
+**By the rules: all three hold.**
+
+1. *Thinning moves the predicted risk through the pattern.* With only m and delta thinned, the odds
+   fall by 16-30% in every model; with only the values thinned they rise by 3-7%. So the fall is the
+   models reading "fewer tests" as "less sepsis", not lost information.
+2. *The same in the pattern-free view.* The add-back models, whose values carry no timing, fall by
+   16-34%.
+3. *Thinning costs calibration through the pattern.* K_thin (the extra change of mean predicted risk,
+   `all` - `values`) is -0.0021, -0.0029, -0.0042 (intervals about +-0.0003), i.e. 0.2-0.4 percentage
+   points against an observed rate of 1.45% of hours: the pattern models under-predict by an extra
+   15-29% of the base rate once the same patients are measured like at hospital 2. Brier barely moves
+   (0.0142 to 0.0142), because the shift is small next to the hour-to-hour noise; AUROC (M4, Luca)
+   moves 0.015-0.03.
+4. *Transfer (RQ3, exploratory, no verdict).* K_h2 (change of calibration from hospital 1 to 2,
+   `all` - `values`): GRU -0.031 [-0.034, -0.028], GRU-D -0.005, ODE-RNN -0.004. The GRU number comes
+   from the `values` GRU over-predicting at hospital 2 (CITL +0.038, Brier 0.028 against 0.010), not from
+   the `all` model. The add-back pairs give -0.003 for all three.
+
+**Reading.** For the same patients, measuring them at hospital 2's rates lowers the predicted sepsis
+risk of every pattern model by about a sixth to a third of the odds, and the drop comes through m and
+delta. Mortality under 10% random removal gave 3.5-7% (part A): thinning removes far more of the tests
+that hospital 1 does often (BaseExcess 45x, HCO3 42x), so the pattern changes much more. ODE-RNN
+reacts most here, while for mortality its risk rose slightly. No size bound yet (rule 5): a planted
+sepsis ruler would say how strong a habit this is. Caveats: the sepsis label is computed from labs,
+so measurement and label are linked; this is a change of risk and calibration, not of ranking;
+channel-arm caveat for forward fill as in part A.
+
 # Earlier: specificity check and first pilot, 28 Nov 2026
 
 > **Correction, 30 Nov.** The first version of this page said the GRU learns the planted habit

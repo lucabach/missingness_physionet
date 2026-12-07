@@ -1,4 +1,4 @@
-Status: active
+Status: done
 
 ## Done
 
@@ -24,12 +24,23 @@ Status: active
 - 7 Dec: part D rules committed (`bae825f`) before any run; code and tests (`9051081`); smoke test
   passed (`ap-QgBo6QfkLKbFkQMx7kA9Nq`); the 36 sepsis runs launched (folder `/runs/sepsis`).
 
-## Next
+- 7 Dec, **part D**: all 36 sepsis runs, 0 errors. Rules 1-3 hold: thinning to hospital-2 rates
+  lowers the predicted odds of sepsis by 13-25% (`all` - `values`); with only m and delta thinned
+  by 16-30% (add-back view 16-34%), with only the values thinned they rise 3-7%; the pattern models
+  under-predict by an extra 0.2-0.4 percentage points (15-29% of the 1.45% base rate). README, 7 Dec.
+- Modal: ledger row 12-3 closed, 3.91 USD by Modal's report (it can lag). The handoff is deleted
+  (all its steps done).
 
-1. Part D: when the 36 sepsis runs are done, follow [handoff.md](handoff.md).
+## Next (for the group, not part of this plan)
 
-## Blockers
+- Luca: read parts A-D; whether the channel risk readout and the calibration change go into RQ2
+  (D-number), and the L3 margin.
+- Open, would be a new plan: a planted sepsis ruler (part D rule 5); repeat Luca's 40-50% removal
+  draws at hospital 1; why ODE-RNN's risk rises in the mortality forward-fill view.
 
-- None. The group's view (Luca) before anything gets a D-number.
+## Left on Modal
+
+Volume `missingness-runs` (workspace `andreasback2390`): `/confirm` (72 + 72 runs), `/sepsis` (36),
+`/outputs`, `/smoke`, `/batches`. Delete with Matteo's OK when the project ends.
 
 *Last update: 2026-12-07.*
