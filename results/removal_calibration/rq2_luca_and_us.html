@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RQ2: what Luca did, what we did</title>
+<style>
+:root {
+  --bg: #ffffff; --ink: #000000; --muted: #666666; --line: #d6d6d6; --faint: #f1f1f1;
+  --red: #e30613; --red-soft: #fcd9dc;
+  --font: "Helvetica Neue", Helvetica, Arial, "Nimbus Sans", "Liberation Sans", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111111; --ink: #f4f4f4; --muted: #a0a0a0; --line: #3a3a3a;
+    --faint: #1d1d1d; --red: #ff3946; --red-soft: #4a1418;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111111; --ink: #f4f4f4; --muted: #a0a0a0; --line: #3a3a3a;
+  --faint: #1d1d1d; --red: #ff3946; --red-soft: #4a1418;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font);
+  font-size: 17px; line-height: 1.45; font-variant-numeric: tabular-nums;
+}
+a { color: inherit; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .wrap { padding: 0 32px; } }
+
+header.top { padding-top: 48px; padding-bottom: 40px; border-bottom: 2px solid var(--ink); position: relative; }
+header.top h1 {
+  font-size: clamp(40px, 8vw, 88px); line-height: 0.95; letter-spacing: -0.035em;
+  font-weight: 700; margin: 0 0 24px; max-width: 12ch;
+}
+header.top p { margin: 0 0 8px; max-width: 62ch; color: var(--muted); font-size: 19px; }
+header.top p strong { color: var(--ink); font-weight: 600; }
+#theme {
+  position: absolute; top: 16px; right: 0; font: inherit; font-size: 14px;
+  background: transparent; color: var(--ink); border: 1.5px solid var(--ink);
+  border-radius: 999px; padding: 6px 14px; min-height: 36px; cursor: pointer;
+}
+
+section.step {
+  display: grid; grid-template-columns: 1fr; gap: 16px 32px;
+  padding: 40px 0 48px; border-bottom: 1px solid var(--line);
+}
+@media (min-width: 900px) { section.step { grid-template-columns: 260px 1fr; } }
+.step-head .num { font-size: 64px; font-weight: 700; line-height: 1; color: var(--red); letter-spacing: -0.04em; }
+.step-head h2 { font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; margin: 12px 0 12px; font-weight: 700; }
+.step-head p { margin: 0; color: var(--muted); font-size: 15px; max-width: 34ch; }
+.step-body { min-width: 0; }
+.lede { font-size: 19px; max-width: 62ch; margin: 0 0 20px; }
+.note { font-size: 15px; color: var(--muted); max-width: 70ch; margin: 12px 0 0; }
+.note b { color: var(--ink); font-weight: 600; }
+h3 { font-size: 19px; margin: 32px 0 6px; letter-spacing: -0.01em; }
+h3:first-child { margin-top: 0; }
+.sub { font-size: 14px; color: var(--muted); margin: 0 0 12px; max-width: 70ch; }
+
+.scroller { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+.scroller > svg { min-width: 680px; }
+svg text { font-family: var(--font); fill: var(--ink); }
+.t-muted { fill: var(--muted); }
+.t-red { fill: var(--red); }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; align-items: center; }
+.seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px; flex-wrap: wrap; }
+.seg button {
+  font: inherit; font-size: 15px; border: 0; background: transparent; color: var(--ink);
+  padding: 8px 14px; min-height: 40px; border-radius: 999px; cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:hover:not([aria-pressed="true"]) { background: var(--faint); }
+button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+/* the record strip */
+table.strip { border-collapse: collapse; font-size: 15px; min-width: 560px; }
+table.strip th, table.strip td { text-align: center; padding: 8px 4px; min-width: 44px; border-bottom: 1px solid var(--line); }
+table.strip th.rowh { text-align: left; padding-right: 14px; min-width: 190px; font-weight: 400; color: var(--muted); position: sticky; left: 0; background: var(--bg); z-index: 1; }
+table.strip th.rowh b { color: var(--ink); font-weight: 600; }
+table.strip thead th { color: var(--muted); font-weight: 400; font-size: 13px; }
+td.one { font-weight: 700; }
+td.zero { color: var(--muted); opacity: .5; }
+td.carry { color: var(--muted); }
+#views .b2 { background: var(--faint); }
+#views tr.binrow th { font-size: 13px; color: var(--ink); font-weight: 600; text-align: left; padding-left: 6px; border-bottom: 0; border-left: 2px solid var(--ink); }
+#views tr.binrow th.rowh { border-left: 0; }
+#views th.bend { color: var(--ink); font-weight: 700; }
+td.late { box-shadow: inset 0 -3px 0 var(--red); color: var(--red); font-weight: 700; }
+td.back { box-shadow: inset 0 -3px 0 var(--muted); }
+.show-leak td.seen { box-shadow: inset 0 -3px 0 var(--red); color: var(--red); font-weight: 700; }
+.show-leak td.hid { box-shadow: inset 0 -3px 0 var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; color: var(--muted); margin-top: 12px; min-height: 22px; }
+.legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }
+.legend i.r { background: var(--red); } .legend i.g { background: var(--muted); }
+.legend i.dot { width: 11px; height: 11px; border-radius: 50%; }
+.legend i.ring { width: 11px; height: 11px; border-radius: 50%; border: 2px solid; }
+
+/* formula */
+.formula { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; font-size: clamp(24px, 4.4vw, 40px); font-weight: 700; letter-spacing: -0.02em; margin: 4px 0 8px; }
+.formula .op { color: var(--muted); font-weight: 400; }
+.formula .r { color: var(--red); }
+
+.cols { display: grid; gap: 24px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .cols.two { grid-template-columns: 1fr 1fr; } .cols.three { grid-template-columns: repeat(3, 1fr); } }
+.fact { border-top: 2px solid var(--ink); padding-top: 10px; }
+.fact h4 { font-size: 15px; margin: 0 0 4px; font-weight: 700; }
+.fact p { margin: 0; font-size: 15px; color: var(--muted); }
+.fact .n { font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); display: block; margin: 2px 0 4px; }
+.fact.red { border-top-color: var(--red); }
+.fact.red .n { color: var(--red); }
+
+/* who did what */
+.who { border-collapse: collapse; width: 100%; font-size: 15px; }
+.who th, .who td { text-align: left; vertical-align: top; padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); }
+.who thead th { font-size: 13px; color: var(--muted); font-weight: 400; border-bottom: 2px solid var(--ink); }
+.who td.what { font-weight: 600; width: 30%; }
+.who td.runs { color: var(--muted); white-space: nowrap; width: 72px; }
+.who td.res { color: var(--ink); }
+.who td .m { color: var(--muted); display: block; font-size: 14px; margin-top: 2px; }
+.owner { display: inline-block; font-size: 13px; padding: 1px 8px; border-radius: 999px; border: 1.5px solid var(--ink); margin-left: 6px; font-weight: 600; vertical-align: 1px; }
+.owner.us { border-color: var(--red); color: var(--red); }
+
+/* agree table */
+.agree { border-collapse: collapse; width: 100%; font-size: 15px; }
+.agree th, .agree td { text-align: left; vertical-align: top; padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); }
+.agree thead th { font-size: 13px; color: var(--muted); font-weight: 400; border-bottom: 2px solid var(--ink); }
+.agree td:first-child { font-weight: 600; width: 22%; }
+.verdict { font-weight: 700; white-space: nowrap; }
+.verdict.same { color: var(--ink); }
+.verdict.diff { color: var(--red); }
+
+/* combine */
+.stack { display: grid; gap: 0; }
+.tier { display: grid; grid-template-columns: 1fr; gap: 4px 24px; padding: 16px 0; border-top: 1px solid var(--line); }
+@media (min-width: 720px) { .tier { grid-template-columns: 180px 1fr; } }
+.tier:first-child { border-top: 2px solid var(--ink); }
+.tier .role { font-weight: 700; font-size: 15px; }
+.tier .role span { display: block; font-weight: 400; color: var(--muted); font-size: 14px; }
+.tier p { margin: 0; font-size: 16px; max-width: 64ch; }
+.tier p.m { color: var(--muted); font-size: 15px; margin-top: 4px; }
+.answer { font-size: clamp(20px, 2.6vw, 26px); line-height: 1.3; letter-spacing: -0.01em; max-width: 46ch; margin: 0 0 8px; border-left: 4px solid var(--red); padding-left: 16px; }
+details.how { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 12px; }
+details.how summary { cursor: pointer; font-weight: 700; font-size: 17px; padding: 8px 0; }
+details.how summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+ol.next { padding-left: 1.2em; margin: 8px 0 0; max-width: 70ch; }
+ol.next li { margin: 0 0 10px; }
+ol.next li .o { color: var(--muted); font-size: 14px; }
+
+dl.terms { display: grid; grid-template-columns: 1fr; gap: 2px 20px; margin: 0; font-size: 15px; }
+@media (min-width: 720px) { dl.terms { grid-template-columns: 170px 1fr; } }
+dl.terms dt { font-weight: 700; padding-top: 10px; }
+dl.terms dd { margin: 0; color: var(--muted); padding: 0 0 10px; border-bottom: 1px solid var(--line); }
+@media (min-width: 720px) { dl.terms dt { border-bottom: 1px solid var(--line); padding-bottom: 10px; } dl.terms dd { padding-top: 10px; } }
+
+@media (max-width: 719px) {
+  table.strip { min-width: 0; font-size: 14px; }
+  table.strip th.rowh { min-width: 0; width: 104px; padding-right: 6px; }
+  table.strip th, table.strip td { min-width: 28px; padding: 8px 1px; }
+  .who:not(.toy), .agree { min-width: 0 !important; }
+  .who:not(.toy) thead, .agree thead { display: none; }
+  .who:not(.toy) tr, .agree tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .who:not(.toy) td, .agree td { display: block; border: 0; padding: 2px 0; width: auto !important; }
+  .who td.runs::before { content: "Runs: "; }
+  .agree td[data-l]::before { content: attr(data-l) ": "; color: var(--muted); }
+}
+footer { padding: 32px 0 64px; font-size: 14px; color: var(--muted); }
+footer p { max-width: 80ch; margin: 0 0 8px; }
+code { font-size: 0.92em; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header class="top">
+  <button id="theme" aria-label="Switch light or dark theme">Dark</button>
+  <h1>RQ2: Luca's route and ours</h1>
+  <p><strong>RQ2:</strong> how does a model's performance change when only the way a patient is measured changes, and the patient stays the same?</p>
+  <p>Luca and we both worked on it between 28 Nov and 5 Dec, from two sides. This page shows what each of us actually ran, where we agree, and how the two fit into one answer.</p>
+</header>
+
+<!-- 1 -->
+<section class="step">
+  <div class="step-head">
+    <div class="num">1</div>
+    <h2>Values and pattern</h2>
+    <p>Every model gets two kinds of information from the same record. RQ2 is about the second.</p>
+  </div>
+  <div class="step-body">
+    <p class="lede">One lab test, eight hours. The model never sees the raw row: it sees three rows made from it.</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Highlight">
+        <button id="leakOff" aria-pressed="true">The inputs</button>
+        <button id="leakOn" aria-pressed="false">What x gives away</button>
+      </div>
+    </div>
+    <div class="scroller">
+      <table class="strip" id="strip">
+        <thead><tr><th class="rowh">Hour</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr></thead>
+        <tbody>
+          <tr><th class="rowh"><b>Measured</b> lactate</th><td>–</td><td>2.1</td><td>–</td><td>–</td><td>3.4</td><td>3.4</td><td>–</td><td>–</td></tr>
+          <tr><th class="rowh"><b>x</b> values, forward filled</th><td class="carry">–</td><td class="seen">2.1</td><td class="carry">2.1</td><td class="carry">2.1</td><td class="seen">3.4</td><td class="hid">3.4</td><td class="carry">3.4</td><td class="carry">3.4</td></tr>
+          <tr><th class="rowh"><b>m</b> mask: measured now?</th><td class="zero">0</td><td class="one">1</td><td class="zero">0</td><td class="zero">0</td><td class="one">1</td><td class="one">1</td><td class="zero">0</td><td class="zero">0</td></tr>
+          <tr><th class="rowh"><b>δ</b> hours since last</th><td>–</td><td>0</td><td>1</td><td>2</td><td>0</td><td>0</td><td>1</td><td>2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="legend" id="leakLegend" aria-live="polite"></div>
+    <div class="cols three" style="margin-top:24px">
+      <div class="fact"><h4>values model</h4><p>reads x only</p></div>
+      <div class="fact"><h4>pattern model</h4><p>reads m and δ only</p></div>
+      <div class="fact"><h4>all model</h4><p>reads x, m and δ</p></div>
+    </div>
+    <p class="note">The <b>pattern</b> (m and δ) says <i>whether and when</i> something was measured. Doctors test sicker patients more, so the pattern predicts outcome on its own. That is useful at home and risky elsewhere: another hospital tests on other habits.</p>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="step">
+  <div class="step-head">
+    <div class="num">2</div>
+    <h2>Δmask, in one subtraction</h2>
+    <p>How much the pattern adds on top of the values.</p>
+  </div>
+  <div class="step-body">
+    <div class="formula" aria-label="Delta mask equals AUROC of the all model minus AUROC of the values model">
+      <span class="r">Δmask</span><span class="op">=</span><span>AUROC(all)</span><span class="op">−</span><span>AUROC(values)</span>
+    </div>
+    <p class="sub">AUROC: the chance that a patient who died is ranked above one who survived. 0.5 is a coin, 1 is perfect. A gain of 0.01 is small but real.</p>
+    <div class="scroller"><svg id="dmaskBars" viewBox="0 0 760 150" role="img" aria-label="Mortality GRU: values 0.861, all 0.870, Delta mask 0.009"></svg></div>
+
+    <h3>But "without the pattern" can be built in two ways</h3>
+    <p class="sub">Same toy lactate as step 1, fed three ways. Switch between them and watch which rows change.</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="View of the record">
+        <button data-view="ff" aria-pressed="true">Forward fill</button>
+        <button data-view="snap" aria-pressed="false">Snapshot</button>
+        <button data-view="add" aria-pressed="false">Add-back</button>
+      </div>
+    </div>
+    <div class="scroller">
+      <table class="strip" id="views">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="legend" id="viewLegend"></div>
+    <div class="cols three" id="viewFacts" style="margin-top:20px" aria-live="polite"></div>
+
+    <h3>Two subtractions, two ends of a range</h3>
+    <div class="cols two" style="margin:8px 0 20px">
+      <div class="fact"><h4>Low end</h4><p>all model − values model, both <b>forward fill</b>. The values model already sees most tests through x, so the pattern seems to add little.</p></div>
+      <div class="fact red"><h4>High end</h4><p><b>add-back</b> all model − <b>snapshot</b> values model. Nothing leaks, but the pattern also stands in for the late values, so it seems to add a lot.</p></div>
+    </div>
+    <div class="scroller"><svg id="bracket" viewBox="0 0 760 220" role="img" aria-label="Delta mask range: mortality 0.009 to 0.043, sepsis hospital 1 0.035 to 0.074"></svg></div>
+    <p class="note">The real gain from the pattern lies somewhere in the pale band.</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="step">
+  <div class="step-head">
+    <div class="num">3</div>
+    <h2>Who ran what</h2>
+    <p>In practice, in the order it happened. Run counts are trained models.</p>
+  </div>
+  <div class="step-body">
+    <div class="scroller">
+    <table class="who" style="min-width:620px">
+      <thead><tr><th>What</th><th>Runs</th><th>What came out</th></tr></thead>
+      <tbody>
+        <tr><td class="what">Leak audit <span class="owner">Luca</span></td><td class="runs">–</td><td class="res">Rebuild m and δ from x alone: almost nothing is lost for mortality, part for sepsis.<span class="m">So the values model is not pattern-free. Reason for step 2.</span></td></tr>
+        <tr><td class="what">Snapshot view <span class="owner">Luca</span></td><td class="runs">72 + 54</td><td class="res">Everyone on the same coarse schedule: the pattern no longer helps (all − values ≈ 0), but AUROC drops 0.05–0.12.<span class="m">A clean check, too costly as a reference. Narrower bins (72 more runs) do not fix it.</span></td></tr>
+        <tr><td class="what">Add-back <span class="owner">Luca</span></td><td class="runs">18</td><td class="res">Snapshot values + true hourly pattern. Δmask 0.042 (mortality), 0.065–0.074 (sepsis, hospital 1).<span class="m">The high end of the range in step 2.</span></td></tr>
+        <tr><td class="what">Channel arms <span class="owner">Luca</span></td><td class="runs">0</td><td class="res">Thin only m and δ, keep the values clean: sepsis models lose 0.02–0.04. Thin only the values: about 0.<span class="m">The thinning loss comes through the pattern inputs, not through lost values. His main new result.</span></td></tr>
+        <tr><td class="what">Busy hours at 35–50% <span class="owner">Luca</span></td><td class="runs">0</td><td class="res">State-dependent vs random removal still ≈ 0, even with half the busy-hour tests gone.</td></tr>
+        <tr><td class="what">Model contrasts <span class="owner">Luca</span></td><td class="runs">0</td><td class="res">GRU, GRU-D, ODE-RNN do not differ beyond chance (a weak hint for GRU-D).</td></tr>
+        <tr><td class="what">Planted busy-draw habit <span class="owner us">us</span></td><td class="runs">90</td><td class="res">We made survivors lose more blood draws. Habit worth 0.17–0.18 AUROC; M2 says 0.004.<span class="m">M2 cannot see a habit even this strong.</span></td></tr>
+        <tr><td class="what">Why M2 is blind <span class="owner us">us</span></td><td class="runs">0</td><td class="res">Both arms remove the same number of each test, and the habit is mostly <i>how many</i> draws. Both arms cut predicted risk equally; the difference cancels.</td></tr>
+        <tr><td class="what">Risk readout <span class="owner us">us</span></td><td class="runs">72</td><td class="res">How far predicted risk moves under random removal, all − values. Rule fixed first, then new runs: sees habits worth 0.005–0.017 AUROC.<span class="m">Real models: below a habit of that size. Step 5.</span></td></tr>
+        <tr><td class="what">His own plant <span class="owner">Luca</span></td><td class="runs">180 + 60</td><td class="res">Whole lab draws, all three models, mortality and sepsis. M2 ≈ 0 again; Δmask and thinning grow with the habit.<span class="m">Confirms ours with a different plant. Step 4.</span></td></tr>
+        <tr><td class="what">Transformer and TCN plan <span class="owner">Luca</span></td><td class="runs">128 planned</td><td class="res">D31 (proposed): run two non-recurrent models through the whole protocol. Giulio runs them.<span class="m">Tests whether the weak sensitivity is about recurrent models or about the data.</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">Runs marked 0 reuse saved models: only the test data changes.</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="step">
+  <div class="step-head">
+    <div class="num">4</div>
+    <h2>Which measure sees a habit we planted?</h2>
+    <p>Luca's planted runs (PR #10): plant a testing habit of known strength, train, then check which measure moves with it.</p>
+  </div>
+  <div class="step-body">
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Which plant">
+        <button data-plant="mort" aria-pressed="true">Mortality plant</button>
+        <button data-plant="seps" aria-pressed="false">Sepsis plant</button>
+      </div>
+    </div>
+    <p class="sub" id="plantSub"></p>
+    <div class="scroller"><svg id="calib" viewBox="0 0 760 360" role="img" aria-label="Calibration chart"></svg></div>
+    <p class="note" id="plantNote"></p>
+    <p class="note"><b>The truth</b> is what the habit is worth: the AUROC lost when we switch it off at test time. Strength 1 means no habit; strength 2 means survivors lose a draw twice as often. GRU, three seeds. All lines are Luca's runs. Our own plant (busy-hour draws, three models) measured only M2, and it stayed at 0 too.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="step">
+  <div class="step-head">
+    <div class="num">5</div>
+    <h2>How big is the real models' habit?</h2>
+    <p>Smaller than the weakest habit we planted.</p>
+  </div>
+  <div class="step-body">
+    <p class="lede"><b>Delete 10% of a patient's tests at random. A model with even the weakest habit we planted lowers the predicted odds of death by 10–21%. The real models move them by 3.5–7%: less than that.</b></p>
+    <div class="legend" style="margin:0 0 8px"><span><i class="ring" style="border-color:var(--muted)"></i>trained without a habit</span><span><i class="dot" style="background:var(--muted)"></i>trained with the weakest planted habit</span><span><i class="dot" style="background:var(--red)"></i>real model</span></div>
+    <div class="scroller"><svg id="risk" viewBox="0 0 760 250" role="img" aria-label="Change in predicted odds of death: real models next to no habit and the weakest planted habit"></svg></div>
+    <p class="note">So whatever habit the real models learned is smaller than a planted one worth 0.005–0.017 AUROC (what that model loses when its habit is switched off). ODE-RNN even moves the other way; we don't know why yet. <b>Limits:</b> a change of risk, not of accuracy; mortality only.</p>
+
+    <h3>What "−6%" means, on one patient</h3>
+    <div class="scroller">
+    <table class="who toy" style="min-width:480px">
+      <thead><tr><th>Model</th><th>Risk before</th><th>After deleting 10% of tests</th><th>Odds of death</th></tr></thead>
+      <tbody>
+        <tr><td class="what">values model</td><td>20.0%</td><td>19.7%</td><td>−2%</td></tr>
+        <tr><td class="what">all model</td><td>20.0%</td><td>18.8%</td><td>−8%</td></tr>
+        <tr><td class="what" style="color:var(--red)">all − values</td><td></td><td></td><td style="color:var(--red);font-weight:700">−6%</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">Losing information moves any model a little (the values model, −2%). The rest, −6%, is the all model reading "fewer tests" as "healthier": about 1 percentage point of risk here. The chart shows this averaged over all test patients and three seeds.</p>
+
+    <details class="how">
+      <summary>How we found this measure</summary>
+      <ol class="next">
+        <li><b>M2 missed our planted habit,</b> worth 0.17 AUROC.</li>
+        <li><b>The planted models cut their odds to about a third whenever tests were deleted,</b> in the busy-hour and the random arm alike. M2 subtracts the arms, so it cancelled.</li>
+        <li><b>So the fall itself is the signal:</b> random removal only, minus the values model.</li>
+        <li><b>Found after looking,</b> so we fixed a pass rule first and tested it on 72 new runs. It passed.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="step">
+  <div class="step-head">
+    <div class="num">6</div>
+    <h2>Where we agree</h2>
+    <p>Two independent routes, mostly the same answer.</p>
+  </div>
+  <div class="step-body">
+    <div class="scroller">
+    <table class="agree" style="min-width:620px">
+      <thead><tr><th>Question</th><th>Luca</th><th>Us</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>Can M2 see a habit?</td><td data-l="Luca">No, at any strength, all three models</td><td data-l="Us">No, even at 0.17 AUROC</td><td class="verdict same">Same</td></tr>
+        <tr><td>Do the real models react to removal through the pattern?</td><td data-l="Luca">Thinning: yes, ≈ 0.02–0.03, through m and δ</td><td data-l="Us">Risk: yes, weakly (3.5–7% of the odds)</td><td class="verdict same">Same direction</td></tr>
+        <tr><td>Does the risk readout work?</td><td data-l="Luca">Yes or no only: it saturates from strength 1.5</td><td data-l="Us">Gives a size: tested at 1.1 and 1.25, below where it saturates</td><td class="verdict same">Compatible</td></tr>
+        <tr><td>Real GRU-D and ODE-RNN</td><td data-l="Luca">GRU-D risk falls, ODE-RNN rises</td><td data-l="Us">GRU-D falls, ODE-RNN rises</td><td class="verdict same">Same</td></tr>
+        <tr><td>Real GRU</td><td data-l="Luca">No shift, against the snapshot reference</td><td data-l="Us">Falls 6%, against the values model</td><td class="verdict diff">Differs</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">The one difference is the reference model. The values model sees part of the pattern, and the snapshot model loses values, so they react differently to removal. Running our readout on his add-back predictions would settle it.</p>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="step">
+  <div class="step-head">
+    <div class="num">7</div>
+    <h2>One answer to RQ2</h2>
+    <p>How the two pieces of work fit together. A proposal for the group, not agreed yet.</p>
+  </div>
+  <div class="step-body">
+    <p class="answer">When only the measurement changes, on the same patients, models with pattern inputs lose about 0.02–0.03 AUROC more than models without, and the loss runs through the pattern inputs. All three models behave alike. Their learned habit is weak: smaller than one worth 0.01–0.02 AUROC.</p>
+    <div class="stack" style="margin-top:28px">
+      <div class="tier"><div class="role">Main measure<span>Luca</span></div><div><p>Thinning to hospital 2's rates, with the channel arms: pattern only vs values only.</p><p class="m">Calibrated on his sepsis plant: it sees about a third of a habit's true size, so it is a lower bound.</p></div></div>
+      <div class="tier"><div class="role">Size of the pattern<span>Luca</span></div><div><p>Δmask as a range: forward fill (low) to add-back (high).</p></div></div>
+      <div class="tier"><div class="role">Size of the habit<span>us</span></div><div><p>The risk readout, with planted habits as the ruler.</p><p class="m">Next: run it on Luca's add-back and channel predictions, where no value is lost.</p></div></div>
+      <div class="tier"><div class="role">M2<span>both</span></div><div><p>Reported as a check that cannot detect a planted habit, with both calibrations as evidence. Not as "the models are not sensitive".</p></div></div>
+    </div>
+
+    <h3>Open before it counts</h3>
+    <ol class="next">
+      <li>Group OK on D29 (pattern-free reference) and a D-number for M2's new role and the risk readout. <span class="o">Luca + us</span></li>
+      <li>L3 margin: how small is "no effect"? Our bounds land at 0.005–0.017. <span class="o">Luca</span></li>
+      <li>Risk readout on add-back and channel predictions; a sepsis version. <span class="o">us</span></li>
+      <li>Merge <code>matteo/removal-calibration</code> into main (now pushed). <span class="o">us</span></li>
+      <li>Transformer and TCN through the protocol (D31). <span class="o">Giulio</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- terms -->
+<section class="step">
+  <div class="step-head">
+    <div class="num">?</div>
+    <h2>Words on this page</h2>
+  </div>
+  <div class="step-body">
+    <dl class="terms">
+      <dt>Forward fill</dt><dd>Carry the last measured value until the next one.</dd>
+      <dt>Thinning</dt><dd>Delete tests from hospital-1 patients until each variable is measured as often as at hospital 2. Same patients.</dd>
+      <dt>M2</dt><dd>Extra loss when tests are removed in busy hours compared with the same number removed at random, all model minus values model.</dd>
+      <dt>M4</dt><dd>Extra loss of the all model over the values model under thinning.</dd>
+      <dt>Snapshot</dt><dd>Only the last value of each fixed bin, shown at the bin end, the same hours for every patient (real bins: 4 h vitals, 24 h labs). Its mask is the same for everyone.</dd>
+      <dt>Add-back</dt><dd>Snapshot values plus the true hourly mask and gaps.</dd>
+      <dt>Channel arm</dt><dd>Perturb only m and δ (or only x) and feed the rest unchanged.</dd>
+      <dt>Planted habit</dt><dd>We delete tests on purpose, more for one group of patients, in training and test data, so we know the truth.</dd>
+      <dt>Strength s</dt><dd>How much more often survivors lose a test. 1 = no habit.</dd>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  <p>Sources (team repo): <code>results/rq2_redesign/README.md</code> on main (Luca, PR #10); <code>results/removal_calibration/README.md</code> on <code>matteo/removal-calibration</code> (us); D31 plan on <code>claude/project-thread-as2so1</code>. Numbers are means of three seeds; intervals are in those files.</p>
+  <p>Matteo, 7 Dec 2026. A summary for the group, not a decision: nothing here has a D-number yet.</p>
+</footer>
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+/* 1: leak toggle */
+const strip = document.getElementById("strip");
+const leakLegend = document.getElementById("leakLegend");
+function setLeak(on) {
+  strip.classList.toggle("show-leak", on);
+  document.getElementById("leakOn").setAttribute("aria-pressed", on);
+  document.getElementById("leakOff").setAttribute("aria-pressed", !on);
+  leakLegend.innerHTML = on
+    ? '<span><i class="r"></i>x jumps: a test happened here, visible without m</span><span><i class="g"></i>same value again: this test is hidden in x</span>'
+    : '<span>x carries the last value forward. m and δ only say when.</span>';
+}
+document.getElementById("leakOn").onclick = () => setLeak(true);
+document.getElementById("leakOff").onclick = () => setLeak(false);
+setLeak(false);
+
+/* 2: three views of the same record */
+const VIEWS = {
+  ff: {
+    x:  ["–", "2.1", "2.1", "2.1", "3.4", "3.4", "3.4", "3.4"],
+    m:  [0, 1, 0, 0, 1, 1, 0, 0],
+    d:  ["–", 0, 1, 2, 0, 0, 1, 2],
+    late: [], sched: [],
+    facts: [["Values", "on time: 3.4 is in x from hour 4"], ["Pattern", "in m and δ, and partly in x: a jump means a test"], ["Used as", "the normal models (low end of Δmask)"]],
+  },
+  snap: {
+    x:  ["–", "–", "–", "2.1", "2.1", "2.1", "2.1", "3.4"],
+    m:  [0, 0, 0, 1, 0, 0, 0, 1],
+    d:  ["–", "–", "–", 0, 1, 2, 3, 0],
+    late: [7], sched: [3, 7],
+    facts: [["Values", "late: 3.4 appears at hour 7, not 4 (a lab can be up to 23 h late)"], ["Pattern", "none: every patient gets m = 1 at hours 3 and 7"], ["Used as", "the pattern-free values model"]],
+  },
+  add: {
+    x:  ["–", "–", "–", "2.1", "2.1", "2.1", "2.1", "3.4"],
+    m:  [0, 1, 0, 0, 1, 1, 0, 0],
+    d:  ["–", 0, 1, 2, 0, 0, 1, 2],
+    late: [7], sched: [3, 7], back: true,
+    facts: [["Values", "late, as in the snapshot"], ["Pattern", "the true hourly m and δ: at hour 4 the model knows a test happened, but not its value"], ["Used as", "the all model of the high end of Δmask"]],
+  },
+};
+let view = "ff";
+function drawViews() {
+  const V = VIEWS[view], tb = document.querySelector("#views tbody");
+  const raw = ["–", "2.1", "–", "–", "3.4", "3.4", "–", "–"];
+  const cell = (v, i, row) => {
+    let c = "";
+    if (row === "x") c = V.late.includes(i) ? ' class="late"' : (v === "–" ? "" : (V.sched.includes(i) || view === "ff" ? "" : ' class="carry"'));
+    if (row === "m") c = v ? (V.back ? ' class="one back"' : ' class="one"') : ' class="zero"';
+    if (row === "d" && V.back) c = ' class="back"';
+    if (view !== "ff" && i > 3) c = c ? c.replace('class="', 'class="b2 ') : ' class="b2"';
+    return `<td${c}>${v}</td>`;
+  };
+  const binned = view !== "ff";
+  const hours = [0, 1, 2, 3, 4, 5, 6, 7].map(h => `<th class="${binned && h > 3 ? "b2" : ""}${binned && (h === 3 || h === 7) ? " bend" : ""}">${h}</th>`).join("");
+  document.querySelector("#views thead").innerHTML =
+    (binned
+      ? `<tr class="binrow"><th class="rowh"></th><th colspan="4">bin 1: shown at hour 3</th><th colspan="4" class="b2">bin 2: shown at hour 7</th></tr>`
+      : `<tr class="binrow"><th class="rowh"></th><th colspan="8">no bins: every value enters the hour it is measured</th></tr>`) +
+    `<tr><th class="rowh">Hour</th>${hours}</tr>`;
+  tb.innerHTML =
+    `<tr><th class="rowh"><b>Measured</b> lactate</th>${raw.map((v, i) => `<td${view !== "ff" && i > 3 ? ' class="b2"' : ""}>${v}</td>`).join("")}</tr>` +
+    `<tr><th class="rowh"><b>x</b> values</th>${V.x.map((v, i) => cell(v, i, "x")).join("")}</tr>` +
+    `<tr><th class="rowh"><b>m</b> mask</th>${V.m.map((v, i) => cell(v, i, "m")).join("")}</tr>` +
+    `<tr><th class="rowh"><b>δ</b> hours since last</th>${V.d.map((v, i) => cell(v, i, "d")).join("")}</tr>`;
+  document.getElementById("viewLegend").innerHTML =
+    view === "ff" ? "<span>x carries each value forward from the hour it is measured.</span>"
+    : view === "snap" ? '<span>Toy bins of 4 h (real: 4 h vitals, 24 h labs).</span><span><i class="r"></i>value arrives late</span><span>m and δ: the fixed schedule, identical for every patient</span>'
+    : '<span><i class="r"></i>value arrives late</span><span><i class="g"></i>true hourly pattern, added back</span>';
+  document.getElementById("viewFacts").innerHTML = V.facts.map(([h, p]) => `<div class="fact"><h4>${h}</h4><p>${p}</p></div>`).join("");
+}
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
+  view = b.dataset.view;
+  document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  drawViews();
+});
+
+/* 2a: bars */
+function drawBars() {
+  const s = document.getElementById("dmaskBars"); s.innerHTML = "";
+  const x0 = 170, x1 = 740, lo = 0.80, hi = 0.90;
+  const X = v => x0 + (v - lo) / (hi - lo) * (x1 - x0);
+  [0.80, 0.85, 0.90].forEach(t => {
+    s.append(el("line", { x1: X(t), x2: X(t), y1: 10, y2: 112, stroke: css("--line") }));
+    s.append(el("text", { x: X(t), y: 132, "text-anchor": "middle", "font-size": 13, class: "t-muted" }, t.toFixed(2)));
+  });
+  const rows = [["values model", 0.861, 30], ["all model", 0.870, 82]];
+  rows.forEach(([lab, v, y]) => {
+    s.append(el("text", { x: 0, y: y + 5, "font-size": 15 }, lab));
+    s.append(el("rect", { x: x0, y: y - 12, width: X(v) - x0, height: 24, fill: css("--ink") }));
+    s.append(el("text", { x: X(v) + 8, y: y + 5, "font-size": 15, "font-weight": 700 }, v.toFixed(3)));
+  });
+  s.append(el("rect", { x: X(0.861), y: 70, width: X(0.870) - X(0.861), height: 24, fill: css("--red") }));
+  s.append(el("text", { x: X(0.8655), y: 62, "text-anchor": "middle", "font-size": 14, "font-weight": 700, class: "t-red" }, "Δmask 0.009"));
+  s.append(el("text", { x: 0, y: 148, "font-size": 13, class: "t-muted" }, "Mortality, GRU, test AUROC. Axis starts at 0.80."));
+}
+
+/* 2b: bracket */
+function drawBracket() {
+  const s = document.getElementById("bracket"); s.innerHTML = "";
+  const x0 = 170, x1 = 720, hi = 0.08;
+  const X = v => x0 + v / hi * (x1 - x0);
+  [0, 0.02, 0.04, 0.06, 0.08].forEach(t => {
+    s.append(el("line", { x1: X(t), x2: X(t), y1: 20, y2: 170, stroke: css("--line") }));
+    s.append(el("text", { x: X(t), y: 190, "text-anchor": "middle", "font-size": 13, class: "t-muted" }, t.toFixed(2)));
+  });
+  s.append(el("text", { x: X(0.04), y: 212, "text-anchor": "middle", "font-size": 13, class: "t-muted" }, "Δmask, AUROC gained from the pattern"));
+  const rows = [
+    ["mortality", 0.005, 0.010, 0.042, 0.043, 60],
+    ["sepsis, hospital 1", 0.035, 0.048, 0.065, 0.074, 130],
+  ];
+  rows.forEach(([lab, l0, l1, h0, h1, y]) => {
+    s.append(el("text", { x: 0, y: y + 5, "font-size": 15, "font-weight": 600 }, lab));
+    s.append(el("rect", { x: X(l1), y: y - 3, width: X(h0) - X(l1), height: 6, fill: css("--red-soft") }));
+    s.append(el("rect", { x: X(l0), y: y - 12, width: Math.max(4, X(l1) - X(l0)), height: 24, fill: css("--ink") }));
+    s.append(el("rect", { x: X(h0), y: y - 12, width: Math.max(4, X(h1) - X(h0)), height: 24, fill: css("--red") }));
+    s.append(el("text", { x: X(l0), y: y + 30, "font-size": 13, class: "t-muted" }, "forward fill " + l0.toFixed(3) + "–" + l1.toFixed(3)));
+    s.append(el("text", { x: X(h1), y: y - 20, "text-anchor": "end", "font-size": 13, class: "t-red" }, "add-back " + h0.toFixed(3) + "–" + h1.toFixed(3)));
+  });
+}
+
+/* 4: calibration */
+const S = [1, 1.25, 1.5, 1.75, 2];
+const PLANTS = {
+  mort: {
+    sub: "PhysioNet 2012 mortality. Whole lab draws deleted more often for survivors.",
+    lo: -0.01, hi: 0.18,
+    series: [
+      { lab: "truth: habit's worth", v: [0.002, 0.029, 0.074, 0.127, 0.165], c: "--ink", w: 3.5 },
+      { lab: "Δmask add-back", v: [0.050, 0.069, 0.099, 0.123, 0.135], c: "--ink", w: 2, dash: "6 5" },
+      { lab: "Δmask forward fill", v: [0.006, 0.018, 0.041, 0.060, 0.069], c: "--muted", w: 2 },
+      { lab: "M2", v: [-0.001, 0.003, -0.002, 0.002, 0.001], c: "--red", w: 3.5 },
+    ],
+    note: "<b>M2 stays flat at 0</b> while the habit grows to 0.165. Both Δmask versions climb with it, below the truth (lower bounds).",
+  },
+  seps: {
+    sub: "PhysioNet 2019 sepsis, hospital 1, thinned to hospital 2's rates. Same kind of plant.",
+    lo: -0.01, hi: 0.18,
+    series: [
+      { lab: "truth: habit's worth", v: [-0.003, 0.025, 0.070, 0.122, 0.154], c: "--ink", w: 3.5 },
+      { lab: "M4 thinning, add-back", v: [0.018, 0.029, 0.043, 0.055, 0.069], c: "--ink", w: 2, dash: "6 5" },
+      { lab: "M4 thinning, forward fill", v: [0.014, 0.032, 0.040, 0.060, 0.057], c: "--muted", w: 2 },
+      { lab: "values model under thinning", v: [-0.004, -0.010, -0.004, -0.007, -0.002], c: "--red", w: 3.5 },
+    ],
+    note: "<b>Thinning tracks the habit</b> and sees about a third of it. The values model loses nothing, so the loss is about the pattern. The real GRU's M4 (0.015) sits at the strength-1 level: the ordinary pattern, no strong habit.",
+  },
+};
+let plant = "mort";
+function drawCalib() {
+  const P = PLANTS[plant], s = document.getElementById("calib"); s.innerHTML = "";
+  document.getElementById("plantSub").textContent = P.sub;
+  document.getElementById("plantNote").innerHTML = P.note;
+  const x0 = 60, x1 = 490, y0 = 310, y1 = 20;
+  const X = v => x0 + (v - 1) / 1 * (x1 - x0);
+  const Y = v => y0 - (v - P.lo) / (P.hi - P.lo) * (y0 - y1);
+  [0, 0.05, 0.10, 0.15].forEach(t => {
+    s.append(el("line", { x1: x0, x2: x1, y1: Y(t), y2: Y(t), stroke: t === 0 ? css("--muted") : css("--line") }));
+    s.append(el("text", { x: x0 - 8, y: Y(t) + 4, "text-anchor": "end", "font-size": 13, class: "t-muted" }, t.toFixed(2)));
+  });
+  S.forEach(v => s.append(el("text", { x: X(v), y: y0 + 22, "text-anchor": "middle", "font-size": 13, class: "t-muted" }, v)));
+  s.append(el("text", { x: (x0 + x1) / 2, y: y0 + 44, "text-anchor": "middle", "font-size": 13, class: "t-muted" }, "strength of the planted habit (1 = none)"));
+  s.append(el("text", { x: x0 - 52, y: 12, "font-size": 13, class: "t-muted" }, "AUROC"));
+  const ends = [];
+  P.series.forEach(se => {
+    const d = se.v.map((v, i) => (i ? "L" : "M") + X(S[i]) + " " + Y(v)).join(" ");
+    const p = el("path", { d, fill: "none", stroke: css(se.c), "stroke-width": se.w, "stroke-linejoin": "round" });
+    if (se.dash) p.setAttribute("stroke-dasharray", se.dash);
+    s.append(p);
+    se.v.forEach((v, i) => s.append(el("circle", { cx: X(S[i]), cy: Y(v), r: se.w > 3 ? 4 : 3, fill: css(se.c) })));
+    ends.push({ y: Y(se.v[4]), se });
+  });
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 18) ends[i].y = ends[i - 1].y + 18;
+  ends.forEach(({ y, se }) => {
+    s.append(el("text", { x: x1 + 14, y: y + 5, "font-size": 14, "font-weight": se.w > 3 ? 700 : 400, fill: css(se.c) }, se.lab + "  " + se.v[4].toFixed(3)));
+  });
+}
+document.querySelectorAll("[data-plant]").forEach(b => b.onclick = () => {
+  plant = b.dataset.plant;
+  document.querySelectorAll("[data-plant]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  drawCalib();
+});
+
+/* 5: risk readout */
+const RISK = [ // % change of the odds of death: no habit, weakest planted habit (and its worth), real
+  ["GRU", -3, -21, "0.010", -6],
+  ["GRU-D", 2, -12, "0.005", -7],
+  ["ODE-RNN", 1, -10, "0.017", 3.5],
+];
+function drawRisk() {
+  const s = document.getElementById("risk"); s.innerHTML = "";
+  const x0 = 110, x1 = 740, lo = -25, hi = 10;
+  const X = v => x0 + (v - lo) / (hi - lo) * (x1 - x0);
+  [-20, -10, 0, 10].forEach(t => {
+    s.append(el("line", { x1: X(t), x2: X(t), y1: 10, y2: 200, stroke: t === 0 ? css("--muted") : css("--line") }));
+    s.append(el("text", { x: X(t), y: 220, "text-anchor": "middle", "font-size": 13, class: "t-muted" }, (t > 0 ? "+" : t < 0 ? "−" : "") + Math.abs(t) + "%"));
+  });
+  s.append(el("text", { x: x0, y: 244, "font-size": 13, class: "t-muted" }, "change in predicted odds of death when 10% of tests are deleted (all − values)"));
+  const fmt = v => (v > 0 ? "+" : v < 0 ? "−" : "") + (Number.isInteger(v) ? Math.abs(v) : Math.abs(v).toFixed(1)) + "%";
+  RISK.forEach(([lab, none, weak, worth, real], i) => {
+    const y = 45 + i * 62;
+    s.append(el("text", { x: 0, y: y + 5, "font-size": 15, "font-weight": 600 }, lab));
+    s.append(el("line", { x1: X(weak), x2: X(Math.max(none, real)), y1: y, y2: y, stroke: css("--line"), "stroke-width": 2 }));
+    s.append(el("circle", { cx: X(weak), cy: y, r: 6, fill: css("--muted") }));
+    s.append(el("text", { x: X(weak), y: y - 12, "text-anchor": "middle", "font-size": 12, class: "t-muted" }, fmt(weak)));
+    s.append(el("text", { x: X(weak), y: y + 22, "text-anchor": "middle", "font-size": 12, class: "t-muted" }, "worth " + worth + " AUROC"));
+    s.append(el("circle", { cx: X(none), cy: y, r: 6, fill: css("--bg"), stroke: css("--muted"), "stroke-width": 2 }));
+    s.append(el("circle", { cx: X(real), cy: y, r: 7, fill: css("--red") }));
+    const up = real < none;   // keep the two labels apart
+    s.append(el("text", { x: X(none), y: y - 12, "text-anchor": up ? "start" : "end", dx: up ? -4 : 4, "font-size": 12, class: "t-muted" }, fmt(none)));
+    s.append(el("text", { x: X(real), y: y - 12, "text-anchor": up ? "end" : "start", dx: up ? 4 : -4, "font-size": 13, "font-weight": 700, class: "t-red" }, fmt(real)));
+  });
+}
+
+function drawAll() { drawViews(); drawBars(); drawBracket(); drawCalib(); drawRisk(); }
+
+/* theme */
+const themeBtn = document.getElementById("theme");
+function isDark() { const a = document.documentElement.dataset.theme; return a ? a === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
+function syncTheme() { themeBtn.textContent = isDark() ? "Light" : "Dark"; }
+try { const saved = localStorage.getItem("theme"); if (saved) document.documentElement.dataset.theme = saved; } catch (e) {}
+themeBtn.onclick = () => { const next = isDark() ? "light" : "dark"; document.documentElement.dataset.theme = next; try { localStorage.setItem("theme", next); } catch (e) {} syncTheme(); drawAll(); };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { syncTheme(); drawAll(); });
+syncTheme(); drawAll();
+/* on a phone, start the risk chart where the real models sit (near 0) */
+const rs = document.getElementById("risk").parentElement; rs.scrollLeft = rs.scrollWidth;
+</script>
+</body>
+</html>
