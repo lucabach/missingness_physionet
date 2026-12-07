@@ -190,6 +190,13 @@ configs/{data,model,experiment}/   all hyperparameters live here
 - **Weekly relay.** One owner per week; on Sunday the owner writes
   `docs/log/handoff_week_NN.md` from `docs/reference/handoff_template.md`. Read the latest
   handoff before starting work.
+- **Published pages (claude.ai artifacts) always have a local, up-to-date copy.** A page is only
+  a copy of a file in this repo (e.g. `results/<topic>/report.html`), never the only place a
+  result lives. Write or change the file first, publish from it, and commit the file in the same
+  commit as its row in `docs/current/pages.md` (link, what it shows, source file, who, when).
+  When a page is republished, the file in the repo is updated to the same content; a page
+  changed only online is a bug. The findings a page shows also go in the topic's `README.md`
+  in plain text, so they can be read without the page.
 - **Notebooks** are for exploration; move reusable code into `src/missingness/`. Outputs are
   stripped by the pre-commit hook. Name them `NN_initials_topic.ipynb`.
 - Style: ruff (line length 100), type hints on public functions, short docstrings that say
