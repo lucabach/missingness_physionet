@@ -323,8 +323,9 @@ code { font-size: 0.92em; }
   </div>
   <div class="step-body">
     <p class="lede"><b>Delete 10% of a patient's tests at random. A model with even the weakest habit we planted lowers the predicted odds of death by 10–21%. The real models move them by 3.5–7%: less than that.</b></p>
-    <div class="legend" style="margin:0 0 8px"><span><i class="ring" style="border-color:var(--muted)"></i>trained without a habit</span><span><i class="dot" style="background:var(--muted)"></i>trained with the weakest planted habit</span><span><i class="dot" style="background:var(--red)"></i>real model</span></div>
+    <div class="legend" style="margin:0 0 8px"><span><i class="ring" style="border-color:var(--muted)"></i>control: the same draws deleted for every patient (strength 1)</span><span><i class="dot" style="background:var(--muted)"></i>trained with the weakest planted habit</span><span><i class="dot" style="background:var(--red)"></i>real model</span></div>
     <div class="scroller"><svg id="risk" viewBox="0 0 760 250" role="img" aria-label="Change in predicted odds of death: real models next to no habit and the weakest planted habit"></svg></div>
+    <p class="note">The control is not the real model: 20% of its busy-hour draws were deleted for <i>every</i> patient, so its data has fewer draws but no planted difference. It anchors the ruler; the planted models are compared with it, the real model with the planted ones.</p>
     <p class="note">So whatever habit the real models learned is smaller than a planted one worth 0.005–0.017 AUROC (what that model loses when its habit is switched off). ODE-RNN even moves the other way; we don't know why yet. <b>Limits:</b> a change of risk, not of accuracy; mortality only.</p>
 
     <h3>What "−6%" means, on one patient</h3>
