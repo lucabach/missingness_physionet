@@ -13,6 +13,9 @@
     modal run --detach scripts/modal_runs.py::channel_ff # part A: channel arm, forward-fill `all`
     modal run --detach scripts/modal_runs.py::hours_high # part B: whole busy hours 35-50%
     modal run scripts/modal_runs.py::readout_results     # part A -> results/removal_calibration/
+    modal run scripts/modal_runs.py::sepsis_smoke        # part D: one 1-epoch sepsis run
+    modal run --detach scripts/modal_runs.py::sepsis     # part D: 36 sepsis runs, thinning
+    modal run scripts/modal_runs.py::sepsis_results      # part D -> results/removal_calibration/
     MODAL_PROFILE=<profile> modal run ...                # choose the workspace per command
 
 Plan, steps and costs: docs/plans/2026-11-28/17-16-RemovalCheckCalibration/. No GPU: the
@@ -41,6 +44,7 @@ VOLUME_DIR = "/runs"
 OUT = f"{VOLUME_DIR}/outputs"
 SMOKE_OUT = f"{VOLUME_DIR}/smoke"  # kept apart, so the smoke run never enters a measure
 CONFIRM_OUT = f"{VOLUME_DIR}/confirm"  # section 10 (new seeds): kept apart from all earlier runs
+SEPSIS_OUT = f"{VOLUME_DIR}/sepsis"  # plan 2026-12-07, part D
 PILOT_STRENGTHS = (1.1, 1.25, 1.5, 2.0)
 HR_STRENGTHS = ("1", "1.05", "1.1", "1.2")  # E5 / D24 run names, q1 = 0.8
 GRID_STRENGTHS = ("1", "1.25", "1.5", "2")  # section 8 grid, busy_draws
@@ -85,6 +89,10 @@ image = (
     .add_local_dir(
         REPO / "data" / "processed" / "physionet2012",
         f"{REMOTE}/data/processed/physionet2012",
+    )
+    .add_local_dir(  # 17 MB, part D of plan 2026-12-07
+        REPO / "data" / "processed" / "physionet2019",
+        f"{REMOTE}/data/processed/physionet2019",
     )
 )
 CPU_RUN = {"image": image, "volumes": {VOLUME_DIR: volume}, "cpu": 4, "memory": 4096}
@@ -135,8 +143,9 @@ def evaluate_existing(name: str, commit: str) -> dict:
 
 
 def _with_widths(experiment: str, overrides: list[str]) -> list[str]:
-    """Snapshot runs get the fixed widths (SNAP_KEEP, 0 = hidden) for every variable."""
-    if "features=snapshot" not in overrides:
+    """Mortality snapshot runs get the fixed widths (SNAP_KEEP, 0 = hidden) for every variable;
+    sepsis runs (no plant) keep the coverage rule."""
+    if "features=snapshot" not in overrides or "mortality_" not in experiment:
         return overrides
     from missingness.config import load_config
 
@@ -170,6 +179,41 @@ def train_and_shift(
     volume.commit()
     metrics = json.loads((Path(out_dir) / name / "metrics.json").read_text())
     return {"run": name, "val_auroc": metrics["val_auroc"], "epochs": metrics["epochs"]}
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=4, memory=8192, timeout=5 * 3600)
+def train_sepsis(model: str, overrides: list[str], commit: str, out_dir: str, arms: list) -> dict:
+    """Part D: train one sepsis run on hospital 1 (skipped if done), thinning seeds 0-2, and the
+    channel ``arms`` ('pattern', 'values') of the thinning."""
+    import sys
+
+    from missingness.config import load_config
+    from missingness.train import run_name
+
+    experiment = f"configs/experiment/sepsis_{model}.yaml"
+    name, env = run_name(load_config(f"{REMOTE}/{experiment}", overrides)), _env(out_dir, commit)
+    _run([sys.executable, "-m", "missingness.train", experiment, *overrides, "--skip-done"], env)
+    evaluate = [sys.executable, "-m", "missingness.evaluate", f"{out_dir}/{name}"]
+    thin = ["--perturb", "thin", "--seed", "0", "1", "2"]
+    _run([*evaluate, *thin], env)
+    for arm in arms:
+        _run([*evaluate, *thin, "--channel", arm], env)
+    volume.commit()
+    metrics = json.loads((Path(out_dir) / name / "metrics.json").read_text())
+    return {"run": name, "val_auroc": metrics["val_auroc"], "epochs": metrics["epochs"]}
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=4, memory=8192, timeout=3600)
+def sepsis_table() -> dict[str, bytes]:
+    """Part D: scripts/sepsis_readout.py on the runs in /runs/sepsis."""
+    import sys
+    import tempfile
+
+    volume.reload()
+    tmp = Path(tempfile.mkdtemp())
+    script = [sys.executable, "scripts/sepsis_readout.py"]
+    _run([*script, "--outputs", SEPSIS_OUT, "--out", str(tmp)], _env(SEPSIS_OUT, ""))
+    return {f.name: f.read_bytes() for f in tmp.iterdir()}
 
 
 @app.function(**CPU_RUN, timeout=2 * 3600)
@@ -226,7 +270,7 @@ def collect_and_measure() -> dict[str, bytes]:
     return {f.name: f.read_bytes() for f in tmp.iterdir()}
 
 
-@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=0.25, memory=512, timeout=4 * 3600)
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=0.25, memory=512, timeout=6 * 3600)
 def batch(label: str, kind: str, jobs: list) -> list[dict]:
     """Run ``jobs`` in parallel containers and write a summary to /runs/batches/<label>.json."""
     workers = {
@@ -234,6 +278,7 @@ def batch(label: str, kind: str, jobs: list) -> list[dict]:
         "evaluate": evaluate_existing,
         "shift": train_and_shift,
         "more": evaluate_more,
+        "sepsis": train_sepsis,
     }
     worker = workers[kind]
     results = []
@@ -415,5 +460,44 @@ def hours_high():
 def readout_results(out: str = "results/removal_calibration"):
     folder = REPO / out
     for name, data in readout_table.remote().items():
+        (folder / name).write_bytes(data)
+        print(f"-> {folder / name}")
+
+
+SEPSIS_VARIANTS = {  # variant -> (inputs, view overrides, channel arms of the thinning)
+    "ff_all": ("all", [], ["pattern", "values"]),
+    "ff_values": ("values", [], []),
+    "snap_values": ("values", VIEWS["snapshot"], []),
+    "addback_all": ("all", VIEWS["addback"], ["pattern"]),
+}
+
+
+@app.local_entrypoint()
+def sepsis_smoke():
+    """Part D code path: one 1-epoch add-back GRU sepsis run with the pattern arm, smoke folder."""
+    over = ["inputs=all", "seed=0", *VIEWS["addback"], "train.epochs=1", "eval.n_boot=50"]
+    over += ["run_name=smoke_sepsis_gru"]
+    job = ("gru", over, _commit(), SMOKE_OUT, ["pattern"])
+    _show(batch.remote("sepsis_smoke", "sepsis", [job]))
+
+
+@app.local_entrypoint()
+def sepsis():
+    """Part D: 3 models x 4 variants x seeds 0-2, trained on hospital 1."""
+    commit = _commit()
+    jobs = [
+        (model, [f"inputs={inputs}", f"seed={seed}", *view], commit, SEPSIS_OUT, arms)
+        for model in ("gru", "grud", "odernn")
+        for inputs, view, arms in SEPSIS_VARIANTS.values()
+        for seed in (0, 1, 2)
+    ]
+    print(f"{len(jobs)} runs")
+    _show(batch.remote("sepsis", "sepsis", jobs))
+
+
+@app.local_entrypoint()
+def sepsis_results(out: str = "results/removal_calibration"):
+    folder = REPO / out
+    for name, data in sepsis_table.remote().items():
         (folder / name).write_bytes(data)
         print(f"-> {folder / name}")
