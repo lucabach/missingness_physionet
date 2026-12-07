@@ -76,13 +76,53 @@ M1 = AUROC(`all`) − AUROC(`values`) on the planted test set, per strength, the
 **Rule:** it *tracks* if the means rise with s (1 < 1.25 < 1.5 < 2) in all three models and the
 interval at s = 2 lies above the point value at s = 1.
 
-## Part D, next, not run before A–C are read
+## Part D: sepsis, the risk and the calibration under thinning (rules fixed 7 Dec, before any run)
 
-Sepsis: thinning to hospital-2 rates is the main RQ2 measure. Its risk version and the models'
-calibration (calibration-in-the-large and Brier at hospital 1, thinned hospital 1 and hospital 2)
-would show what AUROC cannot: a shift that hits every patient alike. 36 runs (3 models ×
-forward-fill `all`/`values`, snapshot `values`, add-back `all` × 3 seeds), with Luca's sepsis plant as
-a ruler later. Also open (Luca's list): repeat the 40–50% removal draws at hospital 1.
+*Matteo asked for it on 7 Dec after reading part A.* Thinning hospital-1 test patients to hospital-2
+rates is the main RQ2 measure (same patients, only the measurement changes). AUROC (M4) cannot see a
+shift that hits every patient alike; the predicted risk and the calibration can.
+
+**Runs (36, PhysioNet 2019, Reyna et al. 2020).** GRU, GRU-D, ODE-RNN × {forward-fill `all`,
+forward-fill `values`, snapshot `values`, add-back `all`} × seeds 0, 1, 2, tuned configs, trained on
+hospital 1 (D11), tested on hospitals 1 and 2. Snapshot widths from the coverage rule on the
+training data (no plant here). Folder `/runs/sepsis`. Evaluations: thinning seeds 0–2 (D14) for every
+run; for forward-fill `all` also the channel arms (pattern only, values only), for add-back `all` the
+pattern arm, seeds 0–2.
+
+**Readouts, hospital-1 test patients, all hours** (pre-onset hours reported). Per patient: the mean
+over its hours of logit(thinned) − logit(clean), averaged over the three thinning seeds; then the mean
+over patients and the three training seeds; 95% interval from 1000 patient draws.
+
+- S_ff = Δ(forward-fill `all`) − Δ(forward-fill `values`)
+- C_ff = Δ(forward-fill `all`, pattern arm); V_ff = Δ(forward-fill `all`, values arm)
+- C_ab = Δ(add-back `all`, pattern arm)
+- T_ab = Δ(add-back `all`) − Δ(snapshot `values`)
+
+**Calibration** (all hours; pre-onset reported): calibration-in-the-large CITL = mean predicted risk −
+observed rate, and the Brier score, for each run on hospital 1, thinned hospital 1 and hospital 2.
+K_thin = [CITL(thinned) − CITL(clean)] of forward-fill `all` minus the same of forward-fill `values`
+(paired over hospital-1 patients). K_h2 = [CITL(hospital 2) − CITL(hospital 1)], `all` minus `values`
+(the two hospitals bootstrapped independently, D23). The same pairs for add-back `all` − snapshot
+`values` are reported.
+
+**Rules.**
+
+1. *Thinning moves the predicted risk through the pattern* if, in all three models, the interval of
+   C_ff excludes 0 with the same sign in every model, and |C_ff| ≥ 2 |V_ff| (point values).
+2. *The same in the pattern-free view* if C_ab's interval excludes 0 with that sign in all three models.
+3. *Thinning costs calibration through the pattern* if K_thin's interval excludes 0 with the same sign
+   in all three models.
+4. K_h2 (transfer, RQ3) is exploratory: reported with its interval, no verdict.
+5. No size bound: there is no planted sepsis ruler yet. If rule 1 or 3 holds, a ruler (planted
+   sepsis runs) is the next step.
+
+**What it would not show.** The sepsis label is computed from labs (SOFA), so measurement and label
+are linked by construction; mortality stays the cleaner contrast. A change of risk or calibration,
+not of ranking. Channel-arm caveat as in part A for forward fill.
+
+## Also open
+
+Repeat Luca's 40–50% removal draws at hospital 1 (his hint at 50%); a sepsis ruler (rule 5).
 
 ## Cost and where things live
 
@@ -90,4 +130,6 @@ Modal, workspace `andreasback2390` (24.7 USD left on 7 Dec), app `missingness-ca
 `missingness-runs` (`/runs/confirm` for A, `/runs/outputs` for B and C). The 72 runs of section 10 cost
 1.23 USD; estimate for A–C together: 3 to 3.5 USD. Smoke test first (one 1-epoch add-back run with
 the channel arm). Commands: `scripts/modal_runs.py` entrypoints `readout_smoke`, `readout`,
-`channel_ff`, `hours_high`, `measures`, `readout_results`. Analysis: `scripts/readout_confirm.py`.
+`channel_ff`, `hours_high`, `measures`, `readout_results`, and for part D `sepsis_smoke`, `sepsis`,
+`sepsis_results`. Analysis: `scripts/readout_confirm.py`, `scripts/planted_checks.py`,
+`scripts/sepsis_readout.py`. Part D estimate: 3 to 5 USD (sepsis runs are larger; CPU, 8 GiB).
