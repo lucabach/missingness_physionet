@@ -38,6 +38,6 @@ For an agent with no memory of the session that started this. Read `plan.md` (pa
 - zsh does not split `for n in $list`; use `bash -c`.
 - Our readouts are logit(perturbed) − logit(clean) (negative = risk falls); Luca's lead L has the
   opposite sign.
-- The public page (https://claude.ai/artifact/7y3omz2HMjbUSyw41xV5a7): republish with
+- The public page (<https://claude.ai/artifact/7y3omz2HMjbUSyw41xV5a7>): republish with
   `shared_live: "public"` and `artifact_title`, from `results/removal_calibration/rq2_luca_and_us.html`,
   keeping `dataset_Probe/docs/notes/10_rq2_luca_and_us.html` identical.
