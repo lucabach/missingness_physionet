@@ -361,11 +361,14 @@ def measure_rows(idx: pd.DataFrame, metrics: list[str], n_boot: int) -> list[dic
         test_sets = [f.stem for f in sorted(first.glob("*.parquet"))]
         for ts in test_sets:
             m3_rows(paths, key, ts, task, add)
-        for s in sorted({k[1] for k in paths}):  # M2 per strength (L3 calibration)
+        for s in sorted({k[1] for k in paths}):  # M1 and M2 per strength (L3 calibration)
             a_runs, v_runs = paths.get(("all", s), {}), paths.get(("values", s), {})
             seeds = sorted(set(a_runs) & set(v_runs))
             if seeds:
                 a, v = [a_runs[i] for i in seeds], [v_runs[i] for i in seeds]
+                for ts in test_sets:  # Δmask on the planted test set
+                    ga, gv = [load_pred(r, ts) for r in a], [load_pred(r, ts) for r in v]
+                    add("M1_delta_mask", key, f"s={s}", ts, [ga, gv], [1, -1], task)
                 m2_rows(a, v, key, f"s={s} ", test_sets, task, add)
     return rows
 

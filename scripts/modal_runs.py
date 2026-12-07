@@ -8,6 +8,11 @@
     modal run scripts/modal_runs.py::confirm_smoke       # section 10: one 1-epoch run
     modal run --detach scripts/modal_runs.py::confirm    # section 10: 72 new runs
     modal run scripts/modal_runs.py::confirm_results     # -> results/removal_calibration/
+    modal run scripts/modal_runs.py::readout_smoke       # plan 2026-12-07: one 1-epoch add-back run
+    modal run --detach scripts/modal_runs.py::readout    # part A: 72 snapshot / add-back runs
+    modal run --detach scripts/modal_runs.py::channel_ff # part A: channel arm, forward-fill `all`
+    modal run --detach scripts/modal_runs.py::hours_high # part B: whole busy hours 35-50%
+    modal run scripts/modal_runs.py::readout_results     # part A -> results/removal_calibration/
     MODAL_PROFILE=<profile> modal run ...                # choose the workspace per command
 
 Plan, steps and costs: docs/plans/2026-11-28/17-16-RemovalCheckCalibration/. No GPU: the
@@ -38,6 +43,16 @@ SMOKE_OUT = f"{VOLUME_DIR}/smoke"  # kept apart, so the smoke run never enters a
 CONFIRM_OUT = f"{VOLUME_DIR}/confirm"  # section 10 (new seeds): kept apart from all earlier runs
 PILOT_STRENGTHS = (1.1, 1.25, 1.5, 2.0)
 HR_STRENGTHS = ("1", "1.05", "1.1", "1.2")  # E5 / D24 run names, q1 = 0.8
+GRID_STRENGTHS = ("1", "1.25", "1.5", "2")  # section 8 grid, busy_draws
+# Snapshot widths of the real mortality training data (resolve_snapshot, min_coverage 0.95),
+# fixed so that every planted strength sees the same view (plan 2026-12-07, part A).
+SNAP_KEEP = {"HR": 4, "BUN": 24, "Creatinine": 24, "HCO3": 24, "HCT": 24, "Na": 24,
+             "Platelets": 24, "WBC": 24}  # fmt: skip
+VIEWS = {
+    "snapshot": ["features=snapshot"],
+    "addback": ["features=snapshot", "data.snapshot.pattern=hourly", "data.snapshot.tag=addback"],
+}
+CHANNEL_ARM = ["--perturb", "random", "--p", "0.1", "--seed", "1", "--channel", "pattern"]
 
 app = modal.App("missingness-calibration")
 volume = modal.Volume.from_name("missingness-runs", create_if_missing=True)
@@ -119,15 +134,30 @@ def evaluate_existing(name: str, commit: str) -> dict:
     return {"run": name}
 
 
+def _with_widths(experiment: str, overrides: list[str]) -> list[str]:
+    """Snapshot runs get the fixed widths (SNAP_KEEP, 0 = hidden) for every variable."""
+    if "features=snapshot" not in overrides:
+        return overrides
+    from missingness.config import load_config
+
+    names = load_config(experiment, overrides)["data"]["variables"]
+    widths = ", ".join(f"{v}: {SNAP_KEEP.get(v, 0)}" for v in names)
+    return [*overrides, f"data.snapshot.widths={{{widths}}}"]
+
+
 @app.function(**CPU_RUN, timeout=2 * 3600)
-def train_and_shift(model: str, overrides: list[str], commit: str, out_dir: str) -> dict:
-    """Section 10: train one run (skipped if done), random removal seed 1, rule off seed 1."""
+def train_and_shift(
+    model: str, overrides: list[str], commit: str, out_dir: str, channel: bool = False
+) -> dict:
+    """Section 10: train one run (skipped if done), random removal seed 1, rule off seed 1.
+    ``channel``: also the channel arm (m and delta only) at p = 0.10 (plan 2026-12-07)."""
     import sys
 
     from missingness.config import load_config
     from missingness.train import run_name
 
     experiment = f"configs/experiment/mortality_{model}.yaml"
+    overrides = _with_widths(f"{REMOTE}/{experiment}", overrides)
     cfg = load_config(f"{REMOTE}/{experiment}", overrides)
     name, env = run_name(cfg), _env(out_dir, commit)
     _run([sys.executable, "-m", "missingness.train", experiment, *overrides, "--skip-done"], env)
@@ -135,9 +165,36 @@ def train_and_shift(model: str, overrides: list[str], commit: str, out_dir: str)
     _run([*evaluate, "--perturb", "random", "--p", "0.05", "0.1", "0.15"], env)
     if cfg.get("planted"):
         _run([*evaluate, "--perturb", "planted_off"], env)
+    if channel:
+        _run([sys.executable, "-m", "missingness.evaluate", f"{out_dir}/{name}", *CHANNEL_ARM], env)
     volume.commit()
     metrics = json.loads((Path(out_dir) / name / "metrics.json").read_text())
     return {"run": name, "val_auroc": metrics["val_auroc"], "epochs": metrics["epochs"]}
+
+
+@app.function(**CPU_RUN, timeout=2 * 3600)
+def evaluate_more(name: str, args: list[str], commit: str, out_dir: str) -> dict:
+    """One more evaluation (``missingness.evaluate`` arguments) of a run already in the volume."""
+    import sys
+
+    volume.reload()
+    _run([sys.executable, "-m", "missingness.evaluate", f"{out_dir}/{name}", *args],
+         _env(out_dir, commit))  # fmt: skip
+    volume.commit()
+    return {"run": name}
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=4, memory=4096, timeout=3600)
+def readout_table() -> dict[str, bytes]:
+    """Plan 2026-12-07, part A: scripts/readout_confirm.py on the runs in /runs/confirm."""
+    import sys
+    import tempfile
+
+    volume.reload()
+    tmp = Path(tempfile.mkdtemp())
+    script = [sys.executable, "scripts/readout_confirm.py"]
+    _run([*script, "--outputs", CONFIRM_OUT, "--out", str(tmp)], _env(CONFIRM_OUT, ""))
+    return {f.name: f.read_bytes() for f in tmp.iterdir()}
 
 
 @app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=4, memory=4096, timeout=3600)
@@ -172,7 +229,12 @@ def collect_and_measure() -> dict[str, bytes]:
 @app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=0.25, memory=512, timeout=4 * 3600)
 def batch(label: str, kind: str, jobs: list) -> list[dict]:
     """Run ``jobs`` in parallel containers and write a summary to /runs/batches/<label>.json."""
-    workers = {"train": train_and_evaluate, "evaluate": evaluate_existing, "shift": train_and_shift}
+    workers = {
+        "train": train_and_evaluate,
+        "evaluate": evaluate_existing,
+        "shift": train_and_shift,
+        "more": evaluate_more,
+    }
     worker = workers[kind]
     results = []
     for job, res in zip(jobs, worker.starmap(jobs, return_exceptions=True), strict=True):
@@ -287,5 +349,71 @@ def confirm():
 def confirm_results(out: str = "results/removal_calibration"):
     folder = REPO / out
     for name, data in confirm_table.remote().items():
+        (folder / name).write_bytes(data)
+        print(f"-> {folder / name}")
+
+
+def _cond(strength: float | None) -> list[str]:
+    return [] if strength is None else [*_busy(strength), "planted.seed=10"]
+
+
+@app.local_entrypoint()
+def readout_smoke():
+    """Plan 2026-12-07: one 1-epoch add-back GRU run with the channel arm, in the smoke folder."""
+    over = ["inputs=all", "seed=3", *VIEWS["addback"], *_cond(1.25)]
+    over += ["train.epochs=1", "eval.n_boot=50", "run_name=smoke_readout_gru"]
+    _show(batch.remote("readout_smoke", "shift", [("gru", over, _commit(), SMOKE_OUT, True)]))
+
+
+@app.local_entrypoint()
+def readout():
+    """Part A: 3 models x {snapshot values, add-back all} x seeds 3-5 x {s = 1, 1.1, 1.25, real}."""
+    commit = _commit()
+    jobs = [
+        (model, [f"inputs={inputs}", f"seed={seed}", *VIEWS[view], *_cond(s)], commit,
+         CONFIRM_OUT, view == "addback")
+        for model in ("gru", "grud", "odernn")
+        for inputs, view in (("values", "snapshot"), ("all", "addback"))
+        for s in (1.0, 1.1, 1.25, None)
+        for seed in (3, 4, 5)
+    ]  # fmt: skip
+    print(f"{len(jobs)} runs")
+    _show(batch.remote("readout", "shift", jobs))
+
+
+@app.local_entrypoint()
+def channel_ff():
+    """Part A: the channel arm on the 36 forward-fill `all` runs of section 10 (no training)."""
+    commit = _commit()
+    names = [
+        f"physionet2012_{model}_all{'' if s is None else f'_plantedBusyDraws-q0.8-s{s:.3g}'}"
+        f"_seed{seed}"
+        for model in ("gru", "grud", "odernn")
+        for s in (1.0, 1.1, 1.25, None)
+        for seed in (3, 4, 5)
+    ]
+    jobs = [(n, CHANNEL_ARM, commit, CONFIRM_OUT) for n in names]
+    _show(batch.remote("channel_ff", "more", jobs))
+
+
+@app.local_entrypoint()
+def hours_high():
+    """Part B: whole busy hours, state vs random, p 0.35-0.50, on the 72 grid runs."""
+    commit = _commit()
+    args = ["--perturb", "random_hours", "state_hours", "--p", "0.35", "0.4", "0.45", "0.5"]
+    names = [
+        f"physionet2012_{model}_{inputs}_plantedBusyDraws-q0.8-s{s}_seed{seed}"
+        for model in ("gru", "grud", "odernn")
+        for inputs in ("all", "values")
+        for s in GRID_STRENGTHS
+        for seed in (0, 1, 2)
+    ]
+    _show(batch.remote("hours_high", "more", [(n, args, commit, OUT) for n in names]))
+
+
+@app.local_entrypoint()
+def readout_results(out: str = "results/removal_calibration"):
+    folder = REPO / out
+    for name, data in readout_table.remote().items():
         (folder / name).write_bytes(data)
         print(f"-> {folder / name}")

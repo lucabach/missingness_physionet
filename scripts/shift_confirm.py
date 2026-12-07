@@ -35,14 +35,20 @@ P, REMOVAL_SEED = 0.1, 1  # primary removal share, removal and rule-off seed
 QUIET = 0.10
 
 
-def run_dir(outputs: Path, model: str, inputs: str, strength: float | None, seed: int) -> Path:
+def run_dir(
+    outputs: Path, model: str, inputs: str, strength: float | None, seed: int, view: str = ""
+) -> Path:
+    """Run folder; ``view`` is '' (forward fill), '_snapshot' or '_snapshot-addback' (D29)."""
     planted = "" if strength is None else f"_plantedBusyDraws-q0.8-s{strength:.3g}"
-    return outputs / f"physionet2012_{model}_{inputs}{planted}_seed{seed}"
+    return outputs / f"physionet2012_{model}_{inputs}{view}{planted}_seed{seed}"
 
 
-def moves(run: Path, p: float) -> pd.Series:
-    """logit(random removal) - logit(clean), per test patient."""
-    clean, rand = load_pred(run, "test"), load_pred(run, "test", f"random_p{p}_seed{REMOVAL_SEED}")
+def moves(run: Path, p: float, channel: str | None = None) -> pd.Series:
+    """logit(random removal) - logit(clean), per test patient; ``channel`` 'pattern' = only m
+    and delta saw the removal (D29 channel arm)."""
+    ch = f"_ch{channel}" if channel else ""
+    clean = load_pred(run, "test")
+    rand = load_pred(run, "test", f"random_p{p}{ch}_seed{REMOVAL_SEED}")
     assert clean["patient_id"].is_unique and clean["patient_id"].equals(rand["patient_id"])
     return pd.Series(
         logit(rand["score"].to_numpy()) - logit(clean["score"].to_numpy()),
@@ -91,14 +97,17 @@ def smallest(s: dict) -> float:
     return min(abs(q) for q in v) if max(v) < 0 or min(v) > 0 else 0.0
 
 
-def verdict(t: dict, worth: dict) -> dict:
-    """Rules 1 to 4. ``t[model][condition]`` = shifts(); conditions are the strengths and 'real'."""
+def verdict(t: dict, worth: dict, need_quiet: bool = True) -> dict:
+    """Rules 1 to 4. ``t[model][condition]`` = shifts(); conditions are the strengths and 'real'.
+    ``need_quiet`` False drops rule 2 (a readout without a reference, e.g. the channel arm)."""
     out: dict = {"models": {}}
     for m, c in t.items():
         det = {s: detected(c[s], c[1.0]) for s in STRENGTHS[1:]}
         out["models"][m] = {"detected": {str(s): d for s, d in det.items()}, "quiet": quiet(c[1.0])}
     ok = out["models"].values()
-    out["confirmed"] = all(v["detected"]["1.25"]["detected"] and v["quiet"] for v in ok)
+    out["confirmed"] = all(
+        v["detected"]["1.25"]["detected"] and (v["quiet"] or not need_quiet) for v in ok
+    )
     for m, c in t.items():
         v = out["models"][m]
         v["B"], v["L"] = largest(c["real"]), {str(s): smallest(c[s]) for s in STRENGTHS[1:]}
@@ -115,12 +124,16 @@ def verdict(t: dict, worth: dict) -> dict:
     return out
 
 
-def rule_off(outputs: Path, model: str, strength: float) -> dict:
-    """M3 loss_off, all - values: the AUROC the habit is worth, mean over the seeds."""
+FF_PAIR = (("all", ""), ("values", ""))
+
+
+def rule_off(outputs: Path, model: str, strength: float, pair: tuple = FF_PAIR) -> dict:
+    """M3 loss_off, model - reference (``pair`` of (inputs, view)): the AUROC the habit is worth,
+    mean over the seeds."""
     frames, weights = [], []
-    for inputs, sign in (("all", 1), ("values", -1)):
+    for (inputs, view), sign in zip(pair, (1, -1), strict=True):
         for k in SEEDS:
-            run = run_dir(outputs, model, inputs, strength, k)
+            run = run_dir(outputs, model, inputs, strength, k, view)
             off = load_pred(run, "test_rule_off", f"planted_off_seed{REMOVAL_SEED}")
             frames += [load_pred(run, "test"), off]
             weights += [sign / len(SEEDS), -sign / len(SEEDS)]
