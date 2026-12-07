@@ -569,9 +569,9 @@ const PLANTS = {
       { lab: "truth: habit's worth", v: [0.002, 0.029, 0.074, 0.127, 0.165], c: "--ink", w: 3.5 },
       { lab: "Δmask add-back", v: [0.050, 0.069, 0.099, 0.123, 0.135], c: "--ink", w: 2, dash: "6 5" },
       { lab: "Δmask forward fill", v: [0.006, 0.018, 0.041, 0.060, 0.069], c: "--muted", w: 2 },
-      { lab: "M2", v: [-0.001, 0.003, -0.002, 0.002, 0.001], c: "--red", w: 3.5 },
+      { lab: "M2, 10% removed", v: [-0.001, 0.003, -0.002, 0.002, 0.001], c: "--red", w: 3.5 },
     ],
-    note: "<b>M2 stays flat at 0</b> while the habit grows to 0.165. Both Δmask versions climb with it, below the truth (lower bounds).",
+    note: "<b>M2 stays flat at 0</b> while the habit grows to 0.165. Every M2 point is a model trained with that habit, tested twice with 10% of its test values deleted: once the busy-hour extras, once the same number of each test at random. Both Δmask versions climb with it, below the truth (lower bounds).",
   },
   seps: {
     sub: "PhysioNet 2019 sepsis, hospital 1, thinned to hospital 2's rates. Same kind of plant.",
