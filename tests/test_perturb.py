@@ -75,6 +75,24 @@ def test_planted_rule_only_removes_and_links_mask_to_outcome(records):
         np.testing.assert_array_equal(np.isnan(r.values[:, 1:]), np.isnan(r0.values[:, 1:]))
 
 
+def test_planted_whole_draws_remove_every_listed_variable_of_an_hour_together(records):
+    from missingness.perturb import planted_keep_rate, planted_off, planted_removal
+
+    draw = [0, 1]
+    on = planted_removal(records, variable=draw, q1=1.0, q0=0.3, seed=0)
+    off = planted_off(records, variable=draw, q1=1.0, q0=0.3, seed=0)
+    check_only_removed(records, on)
+    check_only_removed(records, off)
+    for r, r0 in zip(on, records, strict=True):
+        gone = ~np.isnan(r0.values[:, draw]).all(axis=1) & np.isnan(r.values[:, draw]).all(axis=1)
+        changed = (np.isnan(r.values[:, draw]) != np.isnan(r0.values[:, draw])).any(axis=1)
+        np.testing.assert_array_equal(changed, gone)  # a draw goes whole or not at all
+        np.testing.assert_array_equal(np.isnan(r.values[:, 2:]), np.isnan(r0.values[:, 2:]))
+        if r0.stay_label == 1:
+            np.testing.assert_array_equal(np.isnan(r.values), np.isnan(r0.values))
+    assert 0.3 < planted_keep_rate(records, draw, 1.0, 0.3) < 1.0
+
+
 def test_whole_busy_hours_empty_busy_hours_and_reach_more(records):
     from missingness.perturb.removal import busy_hour_candidates
 
