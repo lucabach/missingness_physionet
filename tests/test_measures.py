@@ -47,6 +47,9 @@ def test_standard_evaluation_and_measures(tmp_path, monkeypatch):
         "M3_loss_off",
     }
     m1 = [r for r in table if r["measure"] == "M1_delta_mask" and r["subset"] == "all"]
+    planted_m1 = [r for r in m1 if r["setting"]]  # Δmask per strength of the planted runs
+    assert {r["setting"] for r in planted_m1} == {"s=1.0", "s=2.0"}
+    m1 = [r for r in m1 if not r["setting"]]
     assert all(r["n_seeds"] == 2 and r["lo"] <= r["value"] <= r["hi"] for r in m1)
     assert all("S_all_rows" in r for r in m1)
     m3 = [r for r in table if r["measure"] == "M3_gain" and r["subset"] == "all"]
@@ -72,6 +75,7 @@ def test_calibration_measures_on_busy_hour_runs(tmp_path, monkeypatch):
     table = measures.measure_rows(measures.runs_index(tmp_path, None), ["auroc"], n_boot=20)
     found = {r["measure"] for r in table}
     assert found == {
+        "M1_delta_mask",
         "M3_gain",
         "M3_loss_off",
         "M3_timing_off",
