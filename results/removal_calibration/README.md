@@ -164,6 +164,39 @@ Worth = rule-off loss of the model minus its reference in the same view.
 Cost: ledger row 12-3 (Modal's report). Limits as in section 10: risk, not accuracy; any test, not
 busy hours only; mortality only; GRU-D's snapshot `values` is a plain GRU.
 
+## 7 Dec: M2 at 35-50% and Δmask on the busy-hour plant (plan 2026-12-07, parts B and C)
+
+Rules committed before the runs; applied by `scripts/planted_checks.py` -> `planted_checks.json`. The
+72 grid runs of section 8 (`busy_draws`, s = 1, 1.25, 1.5, 2, seeds 0-2), evaluation only.
+
+**B. M2 stays blind up to 50% removal.** Whole busy hours, state-dependent vs random, at s = 2 (a habit
+worth 0.17-0.18 AUROC), all - values:
+
+| p | GRU | GRU-D | ODE-RNN |
+| --- | --- | --- | --- |
+| 0.35 | +0.008 [-0.001, +0.019] | +0.009 [-0.003, +0.022] | +0.001 [-0.011, +0.013] |
+| 0.40 | -0.003 [-0.016, +0.010] | -0.013 [-0.027, +0.003] | -0.016 [-0.029, -0.003] |
+| 0.45 | -0.002 [-0.014, +0.013] | -0.016 [-0.031, +0.000] | -0.006 [-0.022, +0.011] |
+| 0.50 | -0.001 [-0.015, +0.013] | -0.004 [-0.020, +0.010] | -0.007 [-0.025, +0.009] |
+
+By the rule (interval above 0 in all three models at s = 2) M2 sees the habit at no rate. So Luca's
+M2 ≈ 0 at 35-50% on the real models (README of `results/rq2_redesign/`) cannot be read as "no
+sensitivity" either: removing more does not make the check able to see a habit.
+
+**C. Δmask tracks the busy-hour habit.** M1 = AUROC(`all`) - AUROC(`values`) on the planted test set:
+
+| s | GRU | GRU-D | ODE-RNN | habit worth (rule-off loss, all - values) |
+| --- | --- | --- | --- | --- |
+| 1 | +0.007 | +0.005 | +0.007 | -0.001 / -0.004 / -0.000 |
+| 1.25 | +0.025 [+0.011, +0.038] | +0.010 | +0.008 | 0.035 / 0.022 / 0.014 |
+| 1.5 | +0.057 | +0.046 | +0.029 | 0.107 / 0.084 / 0.074 |
+| 2 | +0.085 [+0.067, +0.102] | +0.077 [+0.059, +0.096] | +0.091 [+0.071, +0.111] | 0.178 / 0.170 / 0.180 |
+
+By the rule it tracks (means rise with s in every model, the s = 2 interval lies above s = 1). It
+sees about half of the habit's worth at s = 2 and little below s = 1.5 (GRU-D and ODE-RNN at 1.25:
+intervals include 0), the same as Luca found on his whole-draw plant. So Δmask is a lower bound that
+moves with a habit, and the channel risk readout (part A) is the more sensitive detector of a weak one.
+
 # Earlier: specificity check and first pilot, 28 Nov 2026
 
 > **Correction, 30 Nov.** The first version of this page said the GRU learns the planted habit
