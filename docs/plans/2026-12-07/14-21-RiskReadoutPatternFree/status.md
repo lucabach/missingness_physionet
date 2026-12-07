@@ -21,8 +21,8 @@ Status: active
 
 ## Next
 
-1. `modal run scripts/modal_runs.py::measures` (running), then `python scripts/planted_checks.py`
-   for parts B and C, results into the README.
+1. Parts B and C: follow [handoff.md](handoff.md) (measures on Modal, then
+   `scripts/planted_checks.py`, results into the README, close ledger row 12-3).
 
 ## Blockers
 
