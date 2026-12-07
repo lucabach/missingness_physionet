@@ -19,10 +19,14 @@ Status: active
   +-0.10). Real models react less than a planted habit of s = 1.1 (ODE-RNN in forward fill 1.25),
   worth 0.005-0.026 AUROC. Most of the risk shift comes through m and delta. README, 7 Dec section.
 
+- 7 Dec, **parts B and C**: M2 sees the habit at no rate up to 50% (blind); Δmask tracks the
+  busy-hour habit (about half its worth at s = 2). README, 7 Dec section; `planted_checks.json`.
+- 7 Dec: part D rules committed (`bae825f`) before any run; code and tests (`9051081`); smoke test
+  passed (`ap-QgBo6QfkLKbFkQMx7kA9Nq`); the 36 sepsis runs launched (folder `/runs/sepsis`).
+
 ## Next
 
-1. Parts B and C: follow [handoff.md](handoff.md) (measures on Modal, then
-   `scripts/planted_checks.py`, results into the README, close ledger row 12-3).
+1. Part D: when the 36 sepsis runs are done, follow [handoff.md](handoff.md).
 
 ## Blockers
 
