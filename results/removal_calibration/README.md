@@ -114,6 +114,56 @@ Reading, in order of what it allows:
 - Control: the shift at s = 1 is within +-0.10 in all models and seeds, but not exactly 0: the
   interval excludes 0 for GRU (-0.03) and GRU-D (+0.02).
 
+## 7 Dec: the readout against a pattern-free reference and in the channel arm (plan 2026-12-07, part A)
+
+Plan `docs/plans/2026-12-07/14-21-RiskReadoutPatternFree/`, rules committed before any run. 72 new
+runs (snapshot `values`, add-back `all`; 3 models x seeds 3-5 x {s = 1, 1.1, 1.25, real}), plus the
+channel arm on the 36 forward-fill `all` runs of section 10. Snapshot widths fixed to the real data
+(8 variables). Removal seed 1, p = 0.10. Files: `readout_confirm.csv`, `readout_off.csv`,
+`readout_verdict.json`. Change of predicted log-odds, mean of 3 seeds, 95% patient interval:
+
+| | s = 1 | 1.1 | 1.25 | real | verdict |
+| --- | --- | --- | --- | --- | --- |
+| **C_ff** GRU | -0.030 | -0.244 | -0.498 | -0.064 [-0.072, -0.057] | passes; real < s 1.1 (worth 0.010) |
+| C_ff GRU-D | +0.029 | -0.129 | -0.293 | -0.053 [-0.066, -0.042] | real < s 1.1 (worth 0.005) |
+| C_ff ODE-RNN | +0.019 | -0.014 | -0.100 | +0.028 [+0.024, +0.032] | real < s 1.25 (worth 0.017) |
+| **C_ab** GRU | -0.137 | -0.380 | -0.589 | -0.152 [-0.165, -0.140] | passes; real < s 1.1 (worth 0.026) |
+| C_ab GRU-D | -0.043 | -0.263 | -0.440 | -0.085 [-0.102, -0.070] | real < s 1.1 (worth 0.016) |
+| C_ab ODE-RNN | -0.033 | -0.074 | -0.281 | -0.011 [-0.020, -0.004] | real < s 1.1 (worth 0.017) |
+| **T_ab** GRU | -0.135 | -0.361 | -0.534 | -0.142 [-0.160, -0.123] | **dropped**: GRU control not quiet |
+| T_ab GRU-D | -0.041 | -0.237 | -0.371 | -0.060 [-0.080, -0.038] | (seeds -0.17 to -0.09 at s = 1) |
+| T_ab ODE-RNN | -0.016 | -0.087 | -0.239 | +0.000 [-0.014, +0.014] | |
+
+C_ff: forward-fill `all`, only m and delta see the removal. C_ab: add-back `all`, the same (snapshot x
+untouched, so no value is lost). T_ab: add-back `all` minus snapshot `values`, full random removal.
+Worth = rule-off loss of the model minus its reference in the same view.
+
+- **Both channel readouts pass.** Every model detects the habit at s = 1.1 and 1.25 (excess interval
+  below 0, seeds separate), also the ODE-RNN at 1.1, which the forward-fill readout T of section 10
+  missed.
+- **The real models' risk shift comes through the pattern inputs.** C_ff on the real models (-0.064,
+  -0.053, +0.028) is about the same as T with full removal (-0.060, -0.069, +0.034, section 10). In
+  the channel arm no value is lost, so this part of the shift is not information loss (Sarah's
+  objection). Caveat for C_ff: x still changes at a removed hour while m says "not measured"; C_ab
+  has no such mismatch and points the same way for GRU and GRU-D.
+- **The bound holds against the pattern-free view.** In every model and both channel readouts the
+  real model reacts less than one with a planted habit of s = 1.1 (ODE-RNN in forward fill: 1.25),
+  worth 0.005-0.026 AUROC.
+- **T_ab is dropped by the rule.** The add-back GRU already moves -0.135 at s = 1 (one seed -0.17),
+  outside +-0.10. The add-back view makes the model lean on the pattern (it stands in for the coarse
+  values), so it reacts to the natural pattern even without a plant. Luca's lead +0.098 for the GRU
+  add-back model (PR #10) is this same reaction: real and control are equal here (-0.142 vs -0.135).
+- **ODE-RNN's rise is a forward-fill effect.** Its risk rises in C_ff (+0.028) but not in C_ab
+  (-0.011). Why is open.
+- **The GRU disagreement** (reported, no rule). Luca's pair, forward-fill `all` minus snapshot `values`,
+  on our seeds 3-5: GRU -0.037 [-0.057, -0.018], GRU-D -0.035, ODE-RNN +0.054. Against the forward-fill
+  `values` model: -0.060, -0.069, +0.034. Luca's seeds 0-2: -0.007 (n.s.), -0.045, +0.061. So the
+  reference moves the GRU by about 0.02 and the training seeds by about 0.03: the GRU's shift is small
+  and its size is not robust, its direction (risk falls) holds in 3 of 4 estimates.
+
+Cost: ledger row 12-3 (Modal's report). Limits as in section 10: risk, not accuracy; any test, not
+busy hours only; mortality only; GRU-D's snapshot `values` is a plain GRU.
+
 # Earlier: specificity check and first pilot, 28 Nov 2026
 
 > **Correction, 30 Nov.** The first version of this page said the GRU learns the planted habit

@@ -12,11 +12,17 @@ Status: active
   `ap-GL6bqQL0y2XUvCIrlfstxw`), `hours_high` (72 evaluations, `ap-fvz6Shw1SZDq6lHU5DiBrR`).
   Ledger row 12-3.
 
+- 7 Dec: all 72 part-A runs and 108 evaluations finished with every file (checked one by one:
+  the `readout` orchestrator died with "Event loop is closed" after its local client was killed,
+  so `/runs/batches/readout.json` is missing; the workers had finished).
+- 7 Dec, **part A result**: C_ff and C_ab pass, T_ab is dropped (GRU control -0.135, outside
+  +-0.10). Real models react less than a planted habit of s = 1.1 (ODE-RNN in forward fill 1.25),
+  worth 0.005-0.026 AUROC. Most of the risk shift comes through m and delta. README, 7 Dec section.
+
 ## Next
 
-1. When the batch summaries are in `/runs/batches`: `modal run scripts/modal_runs.py::measures`,
-   `::readout_results`, then `python scripts/planted_checks.py`.
-2. Apply the rules, write the results into `results/removal_calibration/README.md`.
+1. `modal run scripts/modal_runs.py::measures` (running), then `python scripts/planted_checks.py`
+   for parts B and C, results into the README.
 
 ## Blockers
 
