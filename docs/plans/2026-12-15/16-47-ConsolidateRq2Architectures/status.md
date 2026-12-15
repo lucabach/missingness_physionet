@@ -28,10 +28,17 @@ Status: active
   `ruler` (72 runs, andreasback2390, ledger 12-8) and `ext_tune` (32 runs, blackdollar23,
   ledger 12-9), both detached under a watchdog.
 
+- 16 Dec: the first ruler batch was stopped by a false watchdog alarm (one lost worker);
+  relaunched, finished runs are skipped. Tuning done: both models pass the PR #12 gate
+  (validation AUROC Transformer 0.878 mortality / 0.749 sepsis, TCN 0.873 / 0.737); tuned
+  configs committed (`31159f7`). Launched `ext_train` (96 runs) and `ext_readout` (120 runs) on
+  blackdollar23.
+
 ## Next
 
-- When `ext_tune` ends: `MODAL_PROFILE=blackdollar23 modal run scripts/modal_runs.py::ext_pick`,
-  check the gate, commit the tuned configs, launch `ext_train` and `ext_readout`.
+- When `ext_train` and `ext_readout` end: `MODAL_PROFILE=blackdollar23 modal run
+  scripts/modal_runs.py::ext_results` (-> `results/extension_models/`), apply the rules, answer
+  H1-H4, write up.
 - When `ruler` ends: `::ruler_results`, apply R5.1 and R5.2, write up.
 - Ask Giulio about taking over D31 (step 4); tell Luca and Parthiv.
 - Step 1: draft the RQ2 answer.
@@ -40,4 +47,4 @@ Status: active
 
 - None. Giulio should still be told that we run D31 (step 4).
 
-Last update: 16 Dec 2026, 00:00.
+Last update: 16 Dec 2026.
