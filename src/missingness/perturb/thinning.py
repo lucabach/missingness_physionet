@@ -22,6 +22,41 @@ def measurement_rates(records: list[PatientRecord]) -> np.ndarray:
     return obs.mean(axis=0)
 
 
+# Variable groups for the group thinning (plan 2026-12-15, step 2). Each group comes with its
+# complement, so the two halves of a partition add up to the full thinning.
+RATEDIFF = ("EtCO2", "BaseExcess", "HCO3", "FiO2", "pH", "PaCO2", "Chloride", "TroponinI", "PTT")
+VITALS = ("HR", "O2Sat", "Temp", "SBP", "MAP", "DBP", "Resp", "EtCO2")
+THIN_GROUPS = {  # perturbation name -> (group, complement?)
+    "thin_ratediff": (RATEDIFF, False),  # rate ratio between the hospitals beyond 3 (D22)
+    "thin_comparable": (RATEDIFF, True),  # the other 25
+    "thin_vitals": (VITALS, False),
+    "thin_labs": (VITALS, True),
+}
+
+
+def group_columns(perturb: str, variables: list[str]) -> np.ndarray:
+    """Column indices a group thinning touches, from the data config's variable names."""
+    group, complement = THIN_GROUPS[perturb]
+    unknown = [v for v in group if v not in variables]
+    if unknown:
+        raise KeyError(f"{perturb}: variables not in the data: {unknown}")
+    inside = np.isin(np.asarray(variables), group)
+    return np.flatnonzero(~inside if complement else inside)
+
+
+def restrict_to(
+    original: list[PatientRecord], perturbed: list[PatientRecord], columns: np.ndarray
+) -> list[PatientRecord]:
+    """Keep the perturbation only in ``columns``: every other column gets its recorded values
+    back. Applied to one full thinning, the two groups of a partition use the same draws."""
+    out = []
+    for o, p in zip(original, perturbed, strict=True):
+        v = o.values.copy()
+        v[:, columns] = p.values[:, columns]
+        out.append(o.with_values(v))
+    return out
+
+
 def thin_to_rates(
     records: list[PatientRecord], target_rates: np.ndarray, seed: int = 0
 ) -> list[PatientRecord]:

@@ -36,6 +36,19 @@ def random_removal(record: PatientRecord, n_remove: int, rng: np.random.Generato
     return record.with_values(_remove(record.values, idx))
 
 
+def augment_removal(
+    records: list[PatientRecord], p_max: float, seed: int | list[int]
+) -> list[PatientRecord]:
+    """Training-time augmentation (plan 2026-12-15, E2): each patient draws p ~ U(0, p_max) and
+    loses each recorded value with probability p (a binomial count, removed at random)."""
+    rng = np.random.default_rng(seed)
+    out = []
+    for r in records:
+        n_obs = int((~np.isnan(r.values)).sum())
+        out.append(random_removal(r, int(rng.binomial(n_obs, rng.uniform(0.0, p_max))), rng))
+    return out
+
+
 def matched_random_removal(
     record: PatientRecord, per_variable: np.ndarray, rng: np.random.Generator
 ) -> PatientRecord:

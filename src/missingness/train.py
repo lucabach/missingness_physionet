@@ -33,6 +33,7 @@ from missingness.experiment import (
 )
 from missingness.models import build_model
 from missingness.paths import OUTPUT_DIR
+from missingness.perturb import augment_removal, check_only_removed
 from missingness.utils import get_device, git_commit, set_seed
 
 # planted.rule -> run name
@@ -63,13 +64,20 @@ def pattern_drop_tag(cfg: dict) -> str:
     return f"_nopattern-{cfg.get('pattern_drop_tag') or '-'.join(cfg['pattern_drop'])}"
 
 
+def augment_tag(cfg: dict) -> str:
+    """'' for a normal run; '_aug-r<p_max>' when training records lose a random share each epoch
+    (``train.augment``, plan 2026-12-15, E2)."""
+    aug = cfg["train"].get("augment")
+    return f"_aug-r{aug['p_max']:g}" if aug else ""
+
+
 def run_name(cfg: dict) -> str:
     """outputs/<run_name>: data tag, model, inputs, view (D29), planted rule (E5), hidden
     pattern, seed."""
     return cfg.get("run_name") or (
         f"{cfg['data'].get('tag', cfg['data']['name'])}_{cfg['model']['name']}"
         f"_{cfg['inputs']}{feature_tag(cfg)}{planted_tag(cfg)}{pattern_drop_tag(cfg)}"
-        f"_seed{cfg['seed']}"
+        f"{augment_tag(cfg)}_seed{cfg['seed']}"
     )
 
 
@@ -100,7 +108,14 @@ def train(cfg: dict) -> dict:
     )
 
     best, patience = -1.0, 0
+    augment = tcfg.get("augment")
     for epoch in range(tcfg["epochs"]):
+        if augment:  # E2: a fresh random share of each training patient's values is removed
+            records = augment_removal(sets["train"], augment["p_max"], [cfg["seed"], epoch])
+            check_only_removed(sets["train"], records)
+            train_loader = make_loader(
+                records, norm, task, tcfg["batch_size"], shuffle=True, features=features
+            )
         model.train()
         t0, total = time.time(), 0.0
         for batch in train_loader:

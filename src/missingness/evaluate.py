@@ -13,7 +13,10 @@
 candidates (D27); random removal is again matched per variable.
 Random removal takes the same count per variable as state-dependent removal (D16).
 On a planted run, removal is applied to the test sets as trained (rule on).
-``thin`` thins test_hospital1 to the measurement rates of test_hospital2.
+``thin`` thins test_hospital1 to the measurement rates of test_hospital2. ``thin_ratediff``,
+``thin_comparable``, ``thin_vitals`` and ``thin_labs`` keep that thinning (same seed, same
+draws) for one group of variables only (plan 2026-12-15, step 2; groups in
+``perturb.thinning.THIN_GROUPS``).
 ``planted_off`` (runs trained with a ``planted`` rule, E5): the rule switched off, i.e. the
 same share of the planted variable (or of the busy-hour units) deleted for every patient.
 ``planted_timing_off`` (busy-hour rules, L3): per patient, as many values of each variable as
@@ -53,17 +56,21 @@ from missingness.experiment import (
 )
 from missingness.models import build_model
 from missingness.perturb import (
+    THIN_GROUPS,
     apply_rule_off,
     check_only_removed,
+    group_columns,
     measurement_rates,
     paired_removal,
     planted_timing_off,
+    restrict_to,
     thin_to_rates,
 )
 from missingness.utils import get_device
 
 PLANTED_PERTURBS = ("planted_off", "planted_timing_off")
-PERTURBS = ("random", "state", "random_hours", "state_hours", "thin", *PLANTED_PERTURBS)
+THIN_PERTURBS = ("thin", *THIN_GROUPS)
+PERTURBS = ("random", "state", "random_hours", "state_hours", *THIN_PERTURBS, *PLANTED_PERTURBS)
 REMOVAL_PERTURBS = ("random", "state", "random_hours", "state_hours")
 PLANTED_SUFFIX = {"planted_off": "_rule_off", "planted_timing_off": "_timing_off"}
 CHANNELS = ("pattern", "values")
@@ -72,7 +79,7 @@ CHANNELS = ("pattern", "values")
 def result_tag(perturb: str, p: float | None, seed: int, channel: str | None = None) -> str:
     """File stem of one evaluation, e.g. ``state_p0.1_seed0``, ``thin_seed2`` or
     ``state_p0.1_chpattern_seed0`` (channel intervention)."""
-    base = perturb if perturb in ("thin", *PLANTED_PERTURBS) else f"{perturb}_p{p}"
+    base = perturb if perturb in (*THIN_PERTURBS, *PLANTED_PERTURBS) else f"{perturb}_p{p}"
     ch = f"_ch{channel}" if channel else ""
     return f"{base}{ch}_seed{seed}"
 
@@ -112,9 +119,11 @@ def perturb_sets(
             check_only_removed(recs, off)
             out[f"{name}{PLANTED_SUFFIX[perturb]}"] = off
         return out, extra
-    if perturb == "thin":
+    if perturb in THIN_PERTURBS:
         src, tgt = tests["test_hospital1"], tests["test_hospital2"]
         thinned = thin_to_rates(src, measurement_rates(tgt), seed=seed)
+        if perturb != "thin":  # group thinning: the same draws, one group of variables only
+            thinned = restrict_to(src, thinned, group_columns(perturb, cfg["data"]["variables"]))
         check_only_removed(src, thinned)
         return {"test_hospital1_thinned": thinned}, extra
     out = {}

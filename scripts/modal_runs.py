@@ -16,6 +16,11 @@
     modal run scripts/modal_runs.py::sepsis_smoke        # part D: one 1-epoch sepsis run
     modal run --detach scripts/modal_runs.py::sepsis     # part D: 36 sepsis runs, thinning
     modal run scripts/modal_runs.py::sepsis_results      # part D -> results/removal_calibration/
+    modal run --detach scripts/modal_runs.py::groups     # plan 2026-12-15 step 2: group thinning
+    modal run scripts/modal_runs.py::groups_results      # step 2 -> results/removal_calibration/
+    modal run scripts/modal_runs.py::aug_smoke           # step 3 (E2): one 1-epoch augmented run
+    modal run --detach scripts/modal_runs.py::aug        # step 3 (E2): 18 augmented sepsis runs
+    modal run scripts/modal_runs.py::aug_results         # step 3 -> results/removal_calibration/
     MODAL_PROFILE=<profile> modal run ...                # choose the workspace per command
 
 Plan, steps and costs: docs/plans/2026-11-28/17-16-RemovalCheckCalibration/. No GPU: the
@@ -214,6 +219,30 @@ def sepsis_table() -> dict[str, bytes]:
     script = [sys.executable, "scripts/sepsis_readout.py"]
     _run([*script, "--outputs", SEPSIS_OUT, "--out", str(tmp)], _env(SEPSIS_OUT, ""))
     return {f.name: f.read_bytes() for f in tmp.iterdir()}
+
+
+def _table(script: str) -> dict[str, bytes]:
+    """Run one analysis script on the runs in /runs/sepsis; return the files it wrote."""
+    import sys
+    import tempfile
+
+    volume.reload()
+    tmp = Path(tempfile.mkdtemp())
+    _run([sys.executable, script, "--outputs", SEPSIS_OUT, "--out", str(tmp)],
+         _env(SEPSIS_OUT, ""))  # fmt: skip
+    return {f.name: f.read_bytes() for f in tmp.iterdir()}
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=4, memory=8192, timeout=3600)
+def groups_table() -> dict[str, bytes]:
+    """Plan 2026-12-15, step 2: scripts/sepsis_groups.py."""
+    return _table("scripts/sepsis_groups.py")
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=4, memory=8192, timeout=3600)
+def aug_table() -> dict[str, bytes]:
+    """Plan 2026-12-15, step 3: scripts/sepsis_augment.py."""
+    return _table("scripts/sepsis_augment.py")
 
 
 @app.function(**CPU_RUN, timeout=2 * 3600)
@@ -493,6 +522,62 @@ def sepsis():
     ]
     print(f"{len(jobs)} runs")
     _show(batch.remote("sepsis", "sepsis", jobs))
+
+
+GROUP_THIN = ["--perturb", "thin_ratediff", "thin_comparable", "thin_vitals", "thin_labs",
+              "--seed", "0", "1", "2", "--channel", "pattern"]  # fmt: skip
+AUG_OVER = ["train.augment.p_max=0.3"]
+
+
+@app.local_entrypoint()
+def groups():
+    """Plan 2026-12-15, step 2: group thinning (pattern channel) on part D's 9 forward-fill
+    `all` runs."""
+    commit = _commit()
+    jobs = [(f"physionet2019_{model}_all_seed{seed}", GROUP_THIN, commit, SEPSIS_OUT)
+            for model in ("gru", "grud", "odernn") for seed in (0, 1, 2)]  # fmt: skip
+    print(f"{len(jobs)} evaluations")
+    _show(batch.remote("groups", "more", jobs))
+
+
+@app.local_entrypoint()
+def groups_results(out: str = "results/removal_calibration"):
+    folder = REPO / out
+    for name, data in groups_table.remote().items():
+        (folder / name).write_bytes(data)
+        print(f"-> {folder / name}")
+
+
+@app.local_entrypoint()
+def aug_smoke():
+    """E2 code path: one 1-epoch augmented GRU sepsis run with both channel arms, smoke folder."""
+    over = ["inputs=all", "seed=0", *AUG_OVER, "train.epochs=1", "eval.n_boot=50",
+            "run_name=smoke_sepsis_gru_aug"]  # fmt: skip
+    job = ("gru", over, _commit(), SMOKE_OUT, ["pattern", "values"])
+    _show(batch.remote("aug_smoke", "sepsis", [job]))
+
+
+@app.local_entrypoint()
+def aug():
+    """Plan 2026-12-15, step 3 (E2): 3 models x forward fill `all`/`values` x seeds 0-2,
+    trained with random removal, next to part D's runs."""
+    commit = _commit()
+    jobs = [
+        (model, [f"inputs={inputs}", f"seed={seed}", *AUG_OVER], commit, SEPSIS_OUT, arms)
+        for model in ("gru", "grud", "odernn")
+        for inputs, _, arms in (SEPSIS_VARIANTS["ff_all"], SEPSIS_VARIANTS["ff_values"])
+        for seed in (0, 1, 2)
+    ]
+    print(f"{len(jobs)} runs")
+    _show(batch.remote("aug", "sepsis", jobs))
+
+
+@app.local_entrypoint()
+def aug_results(out: str = "results/removal_calibration"):
+    folder = REPO / out
+    for name, data in aug_table.remote().items():
+        (folder / name).write_bytes(data)
+        print(f"-> {folder / name}")
 
 
 @app.local_entrypoint()
