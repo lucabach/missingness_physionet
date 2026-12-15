@@ -10,15 +10,21 @@ variable is measured carries information (sicker patients are tested more). We m
 (1) how much predictive information the measurement pattern carries, (2) how sensitive
 trained GRU, GRU-D and ODE-RNN models are to changes in it, and (3) whether that sensitivity
 goes with larger losses at another hospital. Full proposal summary: `docs/reference/project_overview.md`.
+The research questions in force, and the proposed rewording (D32): `docs/current/research_questions.md`.
 Why two tasks and how to read the results: `docs/reference/study_design.md`.
 
 - **Tasks:** causal hourly sepsis prediction (PhysioNet 2019, two hospital systems) and
   in-hospital mortality from the first 48 h (PhysioNet 2012).
-- **Core models:** GRU (forward-filled inputs), GRU-D, ODE-RNN. **Extensions only:** Neural
-  CDE, Transformer, eICU. Do not grow the core scope without a decision in `docs/log/decisions.md`.
+- **Core models:** GRU (forward-filled inputs), GRU-D, ODE-RNN. **Extensions:** Transformer,
+  TCN and LSTM are implemented and piloted (D30, PR #11); Transformer and TCN through the full
+  protocol is proposed (D31, PR #12). Neural CDE: extension, not started (D1). eICU and MIMIC
+  need credentialed access, so they fail Sarah's rule that the data be public (26 Nov). Do not
+  grow the core scope without a decision in `docs/log/decisions.md`.
 - **Experiments:** information ablation (values / pattern / all inputs), test-time removal
   (random vs state-dependent), rate-matched thinning of the same patients, cross-hospital
-  transfer. Matrix: `docs/current/experiments.md`.
+  transfer, a planted measurement habit (E5), and pattern-free views with the channel arm
+  (D29). **How every run is done: `docs/current/protocol.md`.** Run counts and commands:
+  `docs/current/experiments.md`.
 
 ## The documents (read at the start of every session)
 
@@ -28,15 +34,17 @@ All documents are in `docs/`, in three folders with one rule each (full map, fil
 | Folder | Kind | Rule |
 | --- | --- | --- |
 | `docs/reference/` | static | proposal, study design, handoff template, bibliography. Do not rewrite; add a dated note if something is wrong |
-| `docs/current/` | living | `conclusions.md`, `work_plan.md`, `experiments.md`, `cluster.md`: always the current state; rewrite in place |
+| `docs/current/` | living | `protocol.md`, `research_questions.md`, `conclusions.md`, `work_plan.md`, `experiments.md`, `cluster.md`, `pages.md`: always the current state; rewrite in place |
 | `docs/log/` | log | `decisions.md`, `work_ledger.md`, `ta_feedback.md`, `handoff_week_NN.md`: append only, never edit an old entry |
 | `docs/plans/` | plans | one folder per plan, layout below |
 
 | You want to know | Read |
 | --- | --- |
-| Where things stand: results, what looks off, the questions for Sarah | `docs/current/conclusions.md` |
-| What the next person does | the newest `docs/log/handoff_week_NN.md` |
-| What to do next, in which order, and the protocol every run follows | the active plans: `docs/plans/ledger.md` → their `plan.md` and `status.md` |
+| **How every run is done** (data, models, tuning, the 64 runs per model, evaluation, measures) | `docs/current/protocol.md` |
+| The research questions, and the proposed rewording | `docs/current/research_questions.md` |
+| Where things stand: results, what looks off, the questions for Sarah | `docs/current/conclusions.md`. **Stale:** it is from 19 Nov and covers mostly the GRU. Until it is rewritten, newer results are in `docs/log/handoff_week_03.md` (GRU-D, ODE-RNN), `results/rq2_redesign/README.md`, `results/sofa_check_neural/README.md` and, on branch `matteo/removal-calibration`, `results/removal_calibration/README.md` |
+| What the next person does | the newest `docs/log/handoff_week_NN.md` (the weekly relay stopped after week 3); then the active plans |
+| What to do next, in which order | the active plans: `docs/plans/ledger.md` → their `plan.md` and `status.md` |
 | Why we run sepsis **and** mortality, what each result may be taken to mean | `docs/reference/study_design.md` |
 | Which runs exist, run counts, commands | `docs/current/experiments.md` |
 | Choices that change results (D1, D2, ...; newest at the bottom of the table) | `docs/log/decisions.md` |
@@ -45,7 +53,7 @@ All documents are in `docs/`, in three folders with one rule each (full map, fil
 
 Start of a session, in this order: `bash scripts/ledger.sh`; `docs/plans/ledger.md` and the
 `status.md` (and `handoff.md`) of each active plan; the newest `docs/log/handoff_week_NN.md`;
-`docs/current/conclusions.md`.
+`docs/current/conclusions.md` (stale, see above); before any run, `docs/current/protocol.md`.
 
 Do not confuse `docs/plans/ledger.md` (the **index of plans**: what we intend to do) with
 `docs/log/work_ledger.md` (the **work ledger**: what was done, by whom, one line per piece of
@@ -65,13 +73,12 @@ docs/plans/
 Keep `status.md` current as the work moves. A new plan gets a line under Active in
 `docs/plans/ledger.md`; a finished one leaves Active.
 
-**The method for all runs** is in the active study plan
-(`docs/plans/2026-11-13/17-03-StudyPlanTwoTasks/plan.md`): problems and their fixes (section
-2), one protocol for both tasks (section 4), the four primary measures M1–M4 (section 4), the
-order of work with gates (section 5), the shift experiments (section 6) and the rules for runs
-(section 7). Where that plan and `docs/current/experiments.md` or `docs/current/work_plan.md` disagree, the
-plan is the newer proposal; items it marks as "proposed" are not decisions until they have a
-D-number, so ask a human before acting on them.
+**The protocol for all runs** is `docs/current/protocol.md`: data, models and input variants,
+tuning, the run matrix per model, the standard evaluation, the measures M1–M4, the additions
+since `protocol-v1` and the rules for runs. It collects sections 4–7 of the study plan
+(`docs/plans/2026-11-13/17-03-StudyPlanTwoTasks/plan.md`, frozen as `protocol-v1`) and every
+later decision. A change to it needs a D-number and is made in the same commit. Items marked
+"proposed" are not decisions until the group confirms them, so ask a human before acting on them.
 
 ## Commands
 
@@ -101,6 +108,7 @@ src/missingness/
   data/records.py     PatientRecord (the one data format) + processed parquet I/O
   data/physionet2019.py, physionet2012.py   raw-file parsers
   data/preprocessing.py   x (forward fill), m (mask), delta (time gap), Normalizer
+  data/views.py       which view a run sees (D29): forward fill, snapshot, add-back, decoded
   data/splits.py      patient-level stratified splits (committed in splits/)
   data/dataset.py     TimeSeriesDataset + collate -> padded batch dict
   data/synthetic.py   fake data for tests only
@@ -109,7 +117,7 @@ src/missingness/
   models/             build_model registry; inputs.py defines the input variants
   baselines/          causal hand-made features for the classical baselines
   eval/               metrics (AUROC, AUPRC, patient bootstrap, paired bootstrap_diff /
-                      bootstrap_contrast, pre_onset_mask), scores (S, Δmask)
+                      bootstrap_contrast, pre_onset_mask), scores (S, Δmask), leak (leak audit, D29)
   experiment.py       load_data / predict / score_predictions shared by train and evaluate
   train.py, evaluate.py   CLI entry points
   results.py          writes results/*.csv; --models updates one model's rows only
@@ -190,6 +198,13 @@ configs/{data,model,experiment}/   all hyperparameters live here
 - **Weekly relay.** One owner per week; on Sunday the owner writes
   `docs/log/handoff_week_NN.md` from `docs/reference/handoff_template.md`. Read the latest
   handoff before starting work.
+- **Published pages (claude.ai artifacts) always have a local, up-to-date copy.** A page is only
+  a copy of a file in this repo (e.g. `results/<topic>/report.html`), never the only place a
+  result lives. Write or change the file first, publish from it, and commit the file in the same
+  commit as its row in `docs/current/pages.md` (link, what it shows, source file, who, when).
+  When a page is republished, the file in the repo is updated to the same content; a page
+  changed only online is a bug. The findings a page shows also go in the topic's `README.md`
+  in plain text, so they can be read without the page.
 - **Notebooks** are for exploration; move reusable code into `src/missingness/`. Outputs are
   stripped by the pre-commit hook. Name them `NN_initials_topic.ipynb`.
 - Style: ruff (line length 100), type hints on public functions, short docstrings that say

@@ -52,6 +52,10 @@ week 2 (plan `docs/plans/2026-11-18/23-11-Week2GruRunsAndHandoff/`).
 
 ## 4. One protocol for both tasks
 
+> **15 Dec 2026:** the protocol in force, with every later decision (D24–D29 and the
+> extensions), is `docs/current/protocol.md`. Sections 4–7 here are the version frozen as
+> `protocol-v1` on 18 Nov.
+
 | | Rule |
 | --- | --- |
 | Code | One training script and one evaluation script for both tasks. No task-specific branches except the label format. |

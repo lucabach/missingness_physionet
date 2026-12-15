@@ -21,11 +21,13 @@ versions of it.)
 
 | You want | Read |
 | --- | --- |
-| **Where things stand: results, surprises, questions for Sarah** | `current/conclusions.md` |
+| **Where things stand: results, surprises, questions for Sarah** | `current/conclusions.md` (stale since 19 Nov; where the newer results are: `CLAUDE.md`, table "You want to know") |
 | **What the next person does** | the newest `log/handoff_week_NN.md` |
 | What the project is, in plain language | `reference/project_overview.md` |
 | Why two tasks, and text for the report | `reference/study_design.md` |
-| How the runs are done: method, protocol, measures M1–M4, phases | the study plan, `plans/2026-11-13/17-03-StudyPlanTwoTasks/plan.md` |
+| **How the runs are done: data, models, tuning, the 64 runs per model, evaluation, measures M1–M4** | `current/protocol.md` |
+| The research questions in force and the proposed rewording | `current/research_questions.md` |
+| How the protocol came about: problems found in the data checks, phases with gates | the study plan, `plans/2026-11-13/17-03-StudyPlanTwoTasks/plan.md` |
 | Who does what in which week | `current/work_plan.md` |
 | Which runs exist, run counts, commands, compute | `current/experiments.md` |
 | Why something is done the way it is (D1, D2, ...) | `log/decisions.md` |
@@ -39,7 +41,10 @@ versions of it.)
 | `reference/study_design.md` | why two tasks, the caveats, a draft paragraph for the report | dated notes only; its section 8 has the numbers from before the cut |
 | `reference/handoff_template.md` | the skeleton of a weekly handoff | – |
 | `reference/references.bib` | BibTeX keys for the report | add an entry when a new source is cited |
-| `current/conclusions.md` | results so far, what differs from what we expected, questions for Sarah | whoever adds results (week 4: all three models) |
+| `current/protocol.md` | how every run is done: sections 4–7 of the study plan (`protocol-v1`) plus every later decision, the run matrix per model and which models have done it | in the same commit as the decision that changes it |
+| `current/research_questions.md` | RQ1–RQ3 in force, a proposed rewording side by side, which measures answer which question | when the group or Sarah changes the wording |
+| `current/pages.md` | published claude.ai pages: link, source file, who, who can open it | in the same commit as the page's source file |
+| `current/conclusions.md` | results so far, what differs from what we expected, questions for Sarah (state of 19 Nov, mostly GRU: to be rewritten) | whoever adds results (week 4: all three models) |
 | `current/work_plan.md` | owner and goal of each week | when an owner or a week's scope changes |
 | `current/experiments.md` | run matrix, run counts, commands, compute budget | when a run type is added or a timing is measured |
 | `current/cluster.md` | how to run on the ETH cluster | whoever first uses the cluster |
@@ -63,9 +68,9 @@ plans/
 There are three planning documents and each has one job:
 
 - `current/work_plan.md` says **who and when**: one owner per week.
-- The **study plan** (`plans/2026-11-13/17-03-StudyPlanTwoTasks/`) says **how**: the fixes after
-  the data checks, one protocol for both tasks, the measures M1–M4, the phases with their
-  gates. It stays active until every phase is done.
+- The **study plan** (`plans/2026-11-13/17-03-StudyPlanTwoTasks/`) says **how** it started: the
+  fixes after the data checks, the phases with their gates. Its protocol (sections 4–7) now
+  lives, kept up to date, in `current/protocol.md`.
 - A **plan for one stretch of work** (for example `plans/2026-11-18/23-11-Week2GruRunsAndHandoff/`)
   lists the steps of that stretch and is closed when they are done.
 
