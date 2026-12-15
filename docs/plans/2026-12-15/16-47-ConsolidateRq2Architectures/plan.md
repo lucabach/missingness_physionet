@@ -112,31 +112,63 @@ thinned data") is the deterministic version.
 thinning and transfer (AUROC), calibration-in-the-large at hospital 2, and the `values` models'
 own change. If the augmented models stop early much sooner or later than part D's, say so.
 
-## Step 4: D31 and E1 together (student cluster, free; Modal fallback about 8-11 USD)
+## Step 4: D31 and E1 together (Modal, workspace blackdollar23; Matteo's go: 16 Dec)
 
-Giulio has probably not run D31. Running it ourselves gives the report a five-model table for
-every measure, and E1 reuses its models instead of training its own.
+Giulio has probably not run D31; Matteo decided on 16 Dec to run everything, on Modal (the cluster
+is not set up). Running D31 gives the report a five-model table for every measure.
 
-- **D31 as written** (`docs/current/protocol.md`, section 4): Transformer and TCN, 64 runs each:
-  tuning (16, with the gate of PR #12: mortality ≥ 0.865, sepsis ≥ 0.726), the ablation (18),
-  25 variables (6), planted HR (24), standard evaluation.
-- **E1 on top**, using the tuned configs: sepsis add-back `all` and snapshot `values` (12 per
-  model, seeds 0-2) for C_ab and T_ab; mortality planted busy-draw ruler s = 1, 1.1, 1.25 x
-  {`all`, `values`} x seeds 0-2 (18 per model); the real models come from D31's ablation. Then
-  part A and part D readouts per model, with their rules unchanged.
-- **E1 exploratory figure (RQ3)**: Δmask (sepsis, hospital 1) against C_ff under thinning, five
-  architectures, Spearman correlation, no verdict.
+**D31 as written** (`docs/current/protocol.md`, section 4; Luca's plan in PR #12): Transformer and
+TCN (Giulio's models, PR #11), 64 runs each.
+
+1. Tuning: the D20 grid, 8 configurations x 2 tasks, seed 0, `all`, `eval.test=false`.
+2. `scripts/pick_config.py --write` for both tasks; the tuned blocks are committed before step 3.
+   Gate of PR #12 (validation AUROC at least 0.865 mortality, 0.726 sepsis): a model below it is
+   **reported with this caveat, not dropped** (Matteo: run everything).
+3. Training with the tuned configs: {`values`, `pattern`, `all`} x {mortality, sepsis} x seeds
+   0-2; sepsis on the 25 comparable variables, {`values`, `all`} x seeds 0-2; planted HR (D24),
+   {`all`, `values`} x strength {1, 1.05, 1.1, 1.2} x seeds 0-2.
+4. Standard evaluation (`scripts/evaluate_runs.py`, and `--hours` for D27), then
+   `collect_results.py` and `measures.py`. Luca's predictions H1-H4 (PR #12) are answered with
+   them, positive or negative.
+
+**E1, our readouts on the same two models** (tuned configs, after step 2):
+
+- Mortality, as section 10 and part A: {forward-fill `all`, forward-fill `values`, snapshot
+  `values`, add-back `all`} x {`busy_draws` s = 1, 1.1, 1.25 (planting seed 10); real} x seeds
+  3-5 = 48 runs per model; random removal p 0.05-0.15 and rule off (seed 1); channel arm on the
+  `all` runs. Readouts T (section 10), C_ff, C_ab, T_ab (part A) with their rules unchanged,
+  per model (the "confirmed" verdict is computed over the two new models).
+- Sepsis, as part D: {forward-fill `all`, forward-fill `values`, snapshot `values`, add-back
+  `all`} x seeds 0-2 = 12 runs per model; thinning seeds 0-2 and channel arms. Part D's rules 1-3
+  unchanged, over the two new models.
+- Exploratory figure (RQ3, no verdict): Δmask (sepsis, hospital 1, pre-onset, M1) against C_ff
+  under thinning, five architectures, with the Spearman correlation.
 - Predictions, before the runs: the Transformer's sepsis C_ff is at least as negative as the
-  GRU's; the TCN's lies between GRU and ODE-RNN. Luca's H1-H4 (PR #12) stand.
-- **Cluster:** one running GPU job and two queued per user, so all runs of a phase go inside one
-  job, one after the other (`run_extension.sh` without `CLUSTER=1`, inside one `sbatch`), not one
-  job each. Four team members could each run one job in parallel. Setup goes into
-  `docs/current/cluster.md`. Needs: Matteo's login and the cluster's "Running Jobs" page.
-- Ask Giulio before starting (it is his D31), and tell Luca.
+  GRU's; the TCN's lies between GRU and ODE-RNN.
 
-## Step 5 (optional): sepsis planted ruler
+Runs: 32 tuning + 96 D31 + 120 E1 = 248, about 10-14 USD.
 
-About 72 runs: sizes the sepsis habit as the mortality ruler does. Only if time and money are left.
+## Step 5: sepsis planted ruler (Modal, workspace andreasback2390, next to part D's runs)
+
+Sizes the sepsis risk shift as the mortality ruler does for mortality.
+
+- Plant: whole lab draws, as Luca's sepsis plant (PR #10): at every hour, the 26 labs of
+  `configs/data/physionet2019.yaml` are kept or deleted together, with probability q1 = 0.8 for
+  patients who develop sepsis and 0.8/s for the others; s in {1, 1.1, 1.25, 1.5}; all splits,
+  both hospitals (Luca used 25 labs and s in 1-2).
+- Runs: {GRU, GRU-D, ODE-RNN} x forward fill {`all`, `values`} x 4 strengths x seeds 0-2 = 72,
+  tuned configs. Evaluation: thinning of the planted hospital-1 test set to the planted
+  hospital 2's rates (seeds 0-2), the pattern channel for `all`, rule off (seed 0).
+- Readout: C_ff under thinning, as part D. Worth of the habit: rule-off AUROC loss on hospital 1,
+  `all` - `values`, all hours. Real models: part D's runs (same configs and seeds).
+
+| Rule | Holds if |
+| --- | --- |
+| R5.1 the ruler works | in every model, C_ff(s) - C_ff(1) has its interval below 0 at s = 1.25 and 1.5, and the means fall with s |
+| R5.2 placement (only if R5.1) | per model: the smallest s whose C_ff interval lies entirely at or below the real model's C_ff point; "the real model's shift is at most that of a planted habit of strength s, worth W"; if none, "beyond s = 1.5" |
+
+Caveat written now: the s = 1 control loses 20% of lab draws for every patient, so its natural
+pattern is weaker than the real records'; the comparison is between readouts, as in part A.
 
 ## What each step adds to the answers
 
