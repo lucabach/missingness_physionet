@@ -13,10 +13,18 @@ Status: active
 - 15 Dec: plan revised: D31 folded in (Giulio has probably not run it), student cluster for the
   long runs.
 
+- 15 Dec: rules for steps 2 and 3 committed (`634ae09`) before any run. Code: group thinning
+  (`--perturb thin_ratediff|thin_comparable|thin_vitals|thin_labs`), `train.augment.p_max`,
+  `scripts/sepsis_groups.py`, `scripts/sepsis_augment.py`, Modal entrypoints; 123 tests pass.
+  E2 smoke on Modal passed (one 1-epoch GRU run with both channel arms).
+- 15 Dec, 23:18: launched on Modal (andreasback2390, ledger row 12-7, estimate 2 USD):
+  `aug` (18 runs) and `groups` (9 evaluations), both detached under a watchdog.
+
 ## Next
 
-- Matteo: merge PR #13; go for step 3 (E2, Modal) and step 2; cluster login and the "Running Jobs"
-  page for step 4.
+- When the batches end: `modal run scripts/modal_runs.py::groups_results` and `::aug_results`,
+  apply the rules, write the results into `results/removal_calibration/README.md`.
+- Matteo: PR #13 (review or merge); cluster login and the "Running Jobs" page for step 4.
 - Ask Giulio about taking over D31 (step 4); tell Luca and Parthiv.
 - Step 1: draft the RQ2 answer.
 
@@ -24,4 +32,4 @@ Status: active
 
 - Step 4 waits for cluster access (or a go for Modal) and Giulio's OK.
 
-Last update: 15 Dec 2026.
+Last update: 15 Dec 2026, 23:20.
