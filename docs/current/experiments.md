@@ -5,8 +5,9 @@
 All runs: same preprocessing, splits (`splits/*_seed0.json`), tuning budget and evaluation.
 Seeds 0, 1, 2. Run names: `<dataset>_<model>_<inputs>_seed<k>` (set by `train.py`; the
 25-variable runs use the data `tag` instead of the dataset name). Sepsis records are cut at
-ICU hour 59 (D15). The order of the runs and the protocol are in the study plan
-(`docs/plans/2026-11-13/17-03-StudyPlanTwoTasks/plan.md`, sections 4 and 5): mortality first.
+ICU hour 59 (D15). The protocol every run follows is `docs/current/protocol.md`; the order of
+the first runs is in the study plan (`docs/plans/2026-11-13/17-03-StudyPlanTwoTasks/plan.md`,
+section 5): mortality first.
 No run counts as a result before the tag `protocol-v1`. Collect results with
 `python scripts/collect_results.py` → `results/runs.csv`.
 
