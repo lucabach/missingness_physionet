@@ -1,0 +1,4 @@
+name: tcn
+hidden_size: 64
+num_layers: 5
+kernel_size: 3
