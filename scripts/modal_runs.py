@@ -779,10 +779,17 @@ RULER_STRENGTHS = (1.0, 1.1, 1.25, 1.5)
 
 
 def _labs() -> list[str]:
-    import yaml
-
-    names = yaml.safe_load((REPO / "configs" / "data" / "physionet2019.yaml").read_text())
-    labs = names["variables"][8:]  # the 8 vital signs come first
+    """The 26 labs of the sepsis data config (plain text parse: the local modal client may lack
+    PyYAML)."""
+    names, inside = [], False
+    for line in (REPO / "configs" / "data" / "physionet2019.yaml").read_text().splitlines():
+        if line.startswith("variables:"):
+            inside = True
+        elif inside and line.strip().startswith("- "):
+            names.append(line.strip()[2:].split("#")[0].strip())
+        elif inside and line.strip() and not line.strip().startswith("#"):
+            break
+    labs = names[8:]  # the 8 vital signs come first
     assert len(labs) == 26 and "HR" not in labs
     return labs
 
