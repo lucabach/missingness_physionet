@@ -10,6 +10,7 @@ variable is measured carries information (sicker patients are tested more). We m
 (1) how much predictive information the measurement pattern carries, (2) how sensitive
 trained GRU, GRU-D and ODE-RNN models are to changes in it, and (3) whether that sensitivity
 goes with larger losses at another hospital. Full proposal summary: `docs/reference/project_overview.md`.
+The research questions in force, and the proposed rewording (D32): `docs/current/research_questions.md`.
 Why two tasks and how to read the results: `docs/reference/study_design.md`.
 
 - **Tasks:** causal hourly sepsis prediction (PhysioNet 2019, two hospital systems) and
@@ -28,12 +29,13 @@ All documents are in `docs/`, in three folders with one rule each (full map, fil
 | Folder | Kind | Rule |
 | --- | --- | --- |
 | `docs/reference/` | static | proposal, study design, handoff template, bibliography. Do not rewrite; add a dated note if something is wrong |
-| `docs/current/` | living | `conclusions.md`, `work_plan.md`, `experiments.md`, `cluster.md`: always the current state; rewrite in place |
+| `docs/current/` | living | `research_questions.md`, `conclusions.md`, `work_plan.md`, `experiments.md`, `cluster.md`: always the current state; rewrite in place |
 | `docs/log/` | log | `decisions.md`, `work_ledger.md`, `ta_feedback.md`, `handoff_week_NN.md`: append only, never edit an old entry |
 | `docs/plans/` | plans | one folder per plan, layout below |
 
 | You want to know | Read |
 | --- | --- |
+| The research questions, and the proposed rewording | `docs/current/research_questions.md` |
 | Where things stand: results, what looks off, the questions for Sarah | `docs/current/conclusions.md` |
 | What the next person does | the newest `docs/log/handoff_week_NN.md` |
 | What to do next, in which order, and the protocol every run follows | the active plans: `docs/plans/ledger.md` → their `plan.md` and `status.md` |
