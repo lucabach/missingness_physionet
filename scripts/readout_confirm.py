@@ -72,7 +72,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--outputs", type=Path, default=OUTPUT_DIR / "confirm")
     ap.add_argument("--out", type=Path, default=REPO_ROOT / "results" / "removal_calibration")
+    ap.add_argument("--models", nargs="+", default=list(sc.MODELS), help="models to read")
+    ap.add_argument("--suffix", default="", help="added to every output file name")
     args = ap.parse_args()
+    sc.MODELS = tuple(args.models)
     rows, off_rows, verdicts = [], [], {}
     for name, spec in READOUTS.items():
         shares, need_quiet, pair = spec[3], spec[4], spec[5]
@@ -93,9 +96,11 @@ def main() -> None:
     for m in sc.MODELS:
         rows.append(row("ff_all-snap_values", m, None, sc.P, luca_pair(args.outputs, m)))
     args.out.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).round(5).to_csv(args.out / "readout_confirm.csv", index=False)
-    pd.DataFrame(off_rows).round(5).to_csv(args.out / "readout_off.csv", index=False)
-    (args.out / "readout_verdict.json").write_text(json.dumps(verdicts, indent=2) + "\n")
+    pd.DataFrame(rows).round(5).to_csv(args.out / f"readout_confirm{args.suffix}.csv", index=False)
+    pd.DataFrame(off_rows).round(5).to_csv(args.out / f"readout_off{args.suffix}.csv", index=False)
+    (args.out / f"readout_verdict{args.suffix}.json").write_text(
+        json.dumps(verdicts, indent=2) + "\n"
+    )
     print(json.dumps(verdicts, indent=2))
 
 

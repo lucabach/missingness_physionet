@@ -199,7 +199,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--outputs", type=Path, default=OUTPUT_DIR / "sepsis")
     ap.add_argument("--out", type=Path, default=REPO_ROOT / "results" / "removal_calibration")
+    ap.add_argument("--models", nargs="+", default=list(MODELS), help="models to read")
+    ap.add_argument("--suffix", default="", help="added to every output file name")
     args = ap.parse_args()
+    globals()["MODELS"] = tuple(args.models)
     rows, cal_rows, primary, kprim = [], [], {}, {}
     for subset in ("all", "pre_onset"):
         for name, spec in READOUTS.items():
@@ -225,10 +228,12 @@ def main() -> None:
                     if subset == "all":
                         kprim.setdefault(name, {})[m] = res
     args.out.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).round(5).to_csv(args.out / "sepsis_readout.csv", index=False)
-    pd.DataFrame(cal_rows).round(5).to_csv(args.out / "sepsis_calibration.csv", index=False)
+    pd.DataFrame(rows).round(5).to_csv(args.out / f"sepsis_readout{args.suffix}.csv", index=False)
+    pd.DataFrame(cal_rows).round(5).to_csv(
+        args.out / f"sepsis_calibration{args.suffix}.csv", index=False
+    )
     v = verdict(primary, kprim)
-    (args.out / "sepsis_verdict.json").write_text(json.dumps(v, indent=2) + "\n")
+    (args.out / f"sepsis_verdict{args.suffix}.json").write_text(json.dumps(v, indent=2) + "\n")
     print(json.dumps(v, indent=2))
 
 

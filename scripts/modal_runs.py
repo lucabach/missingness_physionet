@@ -187,9 +187,12 @@ def train_and_shift(
 
 
 @app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=4, memory=8192, timeout=5 * 3600)
-def train_sepsis(model: str, overrides: list[str], commit: str, out_dir: str, arms: list) -> dict:
+def train_sepsis(
+    model: str, overrides: list[str], commit: str, out_dir: str, arms: list, extra: tuple = ()
+) -> dict:
     """Part D: train one sepsis run on hospital 1 (skipped if done), thinning seeds 0-2, and the
-    channel ``arms`` ('pattern', 'values') of the thinning."""
+    channel ``arms`` ('pattern', 'values') of the thinning. ``extra``: more ``evaluate``
+    argument lists (e.g. rule off for the planted ruler, plan 2026-12-15 step 5)."""
     import sys
 
     from missingness.config import load_config
@@ -203,9 +206,88 @@ def train_sepsis(model: str, overrides: list[str], commit: str, out_dir: str, ar
     _run([*evaluate, *thin], env)
     for arm in arms:
         _run([*evaluate, *thin, "--channel", arm], env)
+    for args in extra:
+        _run([*evaluate, *args], env)
     volume.commit()
     metrics = json.loads((Path(out_dir) / name / "metrics.json").read_text())
     return {"run": name, "val_auroc": metrics["val_auroc"], "epochs": metrics["epochs"]}
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=4, memory=8192, timeout=5 * 3600)
+def train_only(experiment: str, overrides: list[str], commit: str, out_dir: str) -> dict:
+    """Train one run (skipped if done), no evaluation: the D20 tuning runs (plan 2026-12-15)."""
+    import sys
+
+    from missingness.config import load_config
+    from missingness.train import run_name
+
+    name = run_name(load_config(f"{REMOTE}/{experiment}", overrides))
+    _run([sys.executable, "-m", "missingness.train", experiment, *overrides, "--skip-done"],
+         _env(out_dir, commit))  # fmt: skip
+    volume.commit()
+    metrics = json.loads((Path(out_dir) / name / "metrics.json").read_text())
+    return {"run": name, "val_auroc": metrics["val_auroc"], "epochs": metrics["epochs"]}
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=4, memory=8192, timeout=6 * 3600)
+def train_std(experiment: str, overrides: list[str], commit: str, out_dir: str) -> dict:
+    """Train one run (skipped if done), then the standard evaluation (D23) and the whole busy
+    hours (D27): D31 for the extension models (plan 2026-12-15, step 4)."""
+    import sys
+
+    from missingness.config import load_config
+    from missingness.train import run_name
+
+    name, env = run_name(load_config(f"{REMOTE}/{experiment}", overrides)), _env(out_dir, commit)
+    _run([sys.executable, "-m", "missingness.train", experiment, *overrides, "--skip-done"], env)
+    for flags in ([], ["--hours"]):
+        _run([sys.executable, "scripts/evaluate_runs.py", "--runs", name, *flags], env)
+    volume.commit()
+    metrics = json.loads((Path(out_dir) / name / "metrics.json").read_text())
+    return {"run": name, "val_auroc": metrics["val_auroc"], "epochs": metrics["epochs"]}
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=2, memory=4096, timeout=1800)
+def pick_table(models: list[str]) -> dict[str, bytes]:
+    """D20 choice for the extension models: pick_config.py --write; the changed configs back."""
+    import sys
+
+    volume.reload()
+    files = {}
+    for model in models:
+        for task in ("mortality", "sepsis"):
+            _run([sys.executable, "scripts/pick_config.py", task, model, "--outputs", OUT,
+                  "--write"], _env(OUT, ""))  # fmt: skip
+        for task in ("mortality", "sepsis", "sepsis_comparable"):
+            f = Path(REMOTE) / "configs" / "experiment" / f"{task}_{model}.yaml"
+            files[f"{task}_{model}.yaml"] = f.read_bytes()
+    return files
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=8, memory=16384, timeout=4 * 3600)
+def ext_table(models: list[str]) -> dict[str, bytes]:
+    """D31 tables (runs.csv, measures.csv) and the E1 readouts for the extension models."""
+    import sys
+    import tempfile
+
+    volume.reload()
+    tmp = Path(tempfile.mkdtemp())
+    env = _env(OUT, "")
+    _run([sys.executable, "scripts/collect_results.py", "--outputs", OUT,
+          "--out", str(tmp / "runs.csv")], env)  # fmt: skip
+    _run([sys.executable, "scripts/measures.py", "--outputs", OUT,
+          "--out", str(tmp / "measures.csv")], env)  # fmt: skip
+    for script, folder in (("shift_confirm.py", CONFIRM_OUT), ("readout_confirm.py", CONFIRM_OUT),
+                           ("sepsis_readout.py", SEPSIS_OUT)):  # fmt: skip
+        _run([sys.executable, f"scripts/{script}", "--outputs", folder, "--out", str(tmp),
+              "--models", *models, "--suffix", "_ext"], _env(folder, ""))  # fmt: skip
+    return {f.name: f.read_bytes() for f in tmp.iterdir()}
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=4, memory=8192, timeout=3600)
+def ruler_table() -> dict[str, bytes]:
+    """Plan 2026-12-15, step 5: scripts/sepsis_ruler.py."""
+    return _table("scripts/sepsis_ruler.py")
 
 
 @app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=4, memory=8192, timeout=3600)
@@ -308,6 +390,8 @@ def batch(label: str, kind: str, jobs: list) -> list[dict]:
         "shift": train_and_shift,
         "more": evaluate_more,
         "sepsis": train_sepsis,
+        "only": train_only,
+        "std": train_std,
     }
     worker = workers[kind]
     results = []
@@ -576,6 +660,165 @@ def aug():
 def aug_results(out: str = "results/removal_calibration"):
     folder = REPO / out
     for name, data in aug_table.remote().items():
+        (folder / name).write_bytes(data)
+        print(f"-> {folder / name}")
+
+
+EXT_MODELS = "transformer tcn"
+GRID = [(h, lr, wd) for h in (64, 128) for lr in ("1.0e-3", "3.0e-4") for wd in ("0.0", "1.0e-5")]
+
+
+@app.local_entrypoint()
+def ext_tune(models: str = EXT_MODELS):
+    """Step 4.1: the D20 grid for each model and task, seed 0, `all`, no test scoring."""
+    commit = _commit()
+    jobs = [
+        (f"configs/experiment/{task}_{model}.yaml",
+         ["inputs=all", "seed=0", f"model.hidden_size={h}", f"train.lr={lr}",
+          f"train.weight_decay={wd}", "eval.test=false",
+          f"run_name=tune_{task}_{model}_all_h{h}_lr{lr}_wd{wd}"], commit, OUT)
+        for model in models.split() for task in ("mortality", "sepsis") for h, lr, wd in GRID
+    ]  # fmt: skip
+    print(f"{len(jobs)} tuning runs")
+    _show(batch.remote("ext_tune", "only", jobs))
+
+
+@app.local_entrypoint()
+def ext_pick(models: str = EXT_MODELS):
+    """Step 4.2: pick_config --write in the volume; the tuned configs are written locally."""
+    for name, data in pick_table.remote(models.split()).items():
+        path = REPO / "configs" / "experiment" / name
+        path.write_bytes(data)
+        print(f"-> {path}")
+
+
+@app.local_entrypoint()
+def ext_train(models: str = EXT_MODELS):
+    """Step 4.3-4.4: D31 with the tuned configs, standard evaluation and D27."""
+    commit = _commit()
+    jobs = []
+    for model in models.split():
+        for task in ("mortality", "sepsis"):
+            jobs += [
+                (
+                    f"configs/experiment/{task}_{model}.yaml",
+                    [f"inputs={i}", f"seed={k}"],
+                    commit,
+                    OUT,
+                )
+                for i in ("values", "pattern", "all")
+                for k in (0, 1, 2)
+            ]
+        jobs += [
+            (
+                f"configs/experiment/sepsis_comparable_{model}.yaml",
+                [f"inputs={i}", f"seed={k}"],
+                commit,
+                OUT,
+            )
+            for i in ("values", "all")
+            for k in (0, 1, 2)
+        ]
+        jobs += [
+            (
+                f"configs/experiment/mortality_{model}.yaml",
+                [
+                    f"inputs={i}",
+                    f"seed={k}",
+                    "planted.variable=HR",
+                    "planted.q1=0.8",
+                    f"planted.q0={0.8 / float(s)}",
+                ],
+                commit,
+                OUT,
+            )
+            for i in ("all", "values")
+            for s in HR_STRENGTHS
+            for k in (0, 1, 2)
+        ]
+    print(f"{len(jobs)} runs")  # fmt: skip
+    _show(batch.remote("ext_train", "std", jobs))
+
+
+@app.local_entrypoint()
+def ext_readout(models: str = EXT_MODELS):
+    """E1: section 10 / part A mortality runs (seeds 3-5) and part D sepsis runs (seeds 0-2)."""
+    commit = _commit()
+    mortality = [
+        (model, [f"inputs={inputs}", f"seed={seed}", *view, *_cond(s)], commit, CONFIRM_OUT,
+         inputs == "all")
+        for model in models.split()
+        for inputs, view in (("all", []), ("values", []), ("values", VIEWS["snapshot"]),
+                             ("all", VIEWS["addback"]))
+        for s in (1.0, 1.1, 1.25, None)
+        for seed in (3, 4, 5)
+    ]  # fmt: skip
+    sepsis = [
+        (model, [f"inputs={inputs}", f"seed={seed}", *view], commit, SEPSIS_OUT, arms)
+        for model in models.split()
+        for inputs, view, arms in SEPSIS_VARIANTS.values()
+        for seed in (0, 1, 2)
+    ]
+    print(f"{len(mortality)} mortality and {len(sepsis)} sepsis runs")
+    handles = [batch.spawn("ext_mortality", "shift", mortality),
+               batch.spawn("ext_sepsis", "sepsis", sepsis)]  # fmt: skip
+    for h in handles:
+        _show(h.get())
+
+
+@app.local_entrypoint()
+def ext_results(models: str = EXT_MODELS, out: str = "results/extension_models"):
+    folder = REPO / out
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, data in ext_table.remote(models.split()).items():
+        (folder / name).write_bytes(data)
+        print(f"-> {folder / name}")
+
+
+RULER_STRENGTHS = (1.0, 1.1, 1.25, 1.5)
+
+
+def _labs() -> list[str]:
+    import yaml
+
+    names = yaml.safe_load((REPO / "configs" / "data" / "physionet2019.yaml").read_text())
+    labs = names["variables"][8:]  # the 8 vital signs come first
+    assert len(labs) == 26 and "HR" not in labs
+    return labs
+
+
+@app.local_entrypoint()
+def ruler(smoke: bool = False):
+    """Step 5: planted whole lab draws, 3 models x `all`/`values` x 4 strengths x seeds 0-2."""
+    commit, labs = _commit(), "[" + ", ".join(_labs()) + "]"
+    rule_off = [["--perturb", "planted_off", "--seed", "0"]]
+
+    def plant(s: float) -> list[str]:
+        return [f"planted.variable={labs}", "planted.name=labs", "planted.q1=0.8",
+                f"planted.q0={0.8 / s}"]  # fmt: skip
+
+    if smoke:
+        over = ["inputs=all", "seed=0", *plant(1.25), "train.epochs=1", "eval.n_boot=50",
+                "run_name=smoke_sepsis_ruler"]  # fmt: skip
+        _show(batch.remote("ruler_smoke", "sepsis",
+                           [("gru", over, commit, SMOKE_OUT, ["pattern"], rule_off)]))  # fmt: skip
+        return
+    jobs = [
+        (model, [f"inputs={inputs}", f"seed={seed}", *plant(s)], commit, SEPSIS_OUT,
+         ["pattern"] if inputs == "all" else [], rule_off)
+        for model in ("gru", "grud", "odernn")
+        for inputs in ("all", "values")
+        for s in RULER_STRENGTHS
+        for seed in (0, 1, 2)
+    ]  # fmt: skip
+    print(f"{len(jobs)} runs")
+    _show(batch.remote("ruler", "sepsis", jobs))
+
+
+@app.local_entrypoint()
+def ruler_results(out: str = "results/removal_calibration"):
+    folder = REPO / out
+    for name, data in ruler_table.remote().items():
         (folder / name).write_bytes(data)
         print(f"-> {folder / name}")
 

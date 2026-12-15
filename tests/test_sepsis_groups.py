@@ -148,3 +148,23 @@ def test_augment_verdict_needs_every_model_to_halve_the_shift_at_small_cost():
     assert sr.run_dir(paths.REPO_ROOT, "gru", "aug_all", 0).name == (
         "physionet2019_gru_all_aug-r0.3_seed0"
     )
+
+
+def test_ruler_verdict_places_the_real_model_at_the_first_strength_that_moves_as_much():
+    import sepsis_ruler as ru
+
+    def cell(t):
+        return {"t": t, "lo": t - 0.01, "hi": t + 0.01}
+
+    means = {1.0: -0.10, 1.1: -0.15, 1.25: -0.22, 1.5: -0.35}
+    cells = {m: {s: cell(t) for s, t in means.items()} for m in sr.MODELS}
+    excess = {m: {s: cell(t - means[1.0]) for s, t in means.items()} for m in sr.MODELS}
+    real = {"gru": cell(-0.20), "grud": cell(-0.12), "odernn": cell(-0.50)}
+    v = ru.verdict(cells, excess, real)
+    assert v["R5.1_ruler_works"]
+    assert v["models"]["gru"]["s_star"] == 1.25  # -0.22 + 0.01 <= -0.20
+    assert v["models"]["grud"]["s_star"] == 1.1
+    assert v["models"]["odernn"]["s_star"] == "beyond 1.5"
+    flat = {m: {s: cell(-0.10) for s in means} for m in sr.MODELS}
+    v = ru.verdict(flat, {m: {s: cell(0.0) for s in means} for m in sr.MODELS}, real)
+    assert not v["R5.1_ruler_works"] and v["models"]["gru"]["s_star"] is None
