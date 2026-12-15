@@ -243,6 +243,51 @@ sepsis ruler would say how strong a habit this is. Caveats: the sepsis label is 
 so measurement and label are linked; this is a change of risk and calibration, not of ranking;
 channel-arm caveat for forward fill as in part A.
 
+## 16 Dec: which tests drive the sepsis risk drop, and where in the risk range (plan 2026-12-15, step 2)
+
+Rules committed before any evaluation (`634ae09`), applied by `scripts/sepsis_groups.py`. Part D's 9
+forward-fill `all` runs (GRU, GRU-D, ODE-RNN x seeds 0-2), no training. Group thinning: the full
+thinning to hospital-2 rates (seeds 0-2), kept for one group of variables only, the other variables
+as recorded; pattern channel only (x clean). Files: `sepsis_groups.csv`, `sepsis_groups_verdict.json`,
+`sepsis_deciles.csv`, `sepsis_deciles.png` (`scripts/plot_sepsis_deciles.py`).
+
+**Which tests.** Change of predicted log-odds, all hours, 95% patient interval (pre-onset hours
+within 0.002):
+
+| Pattern thinned for | GRU | GRU-D | ODE-RNN | share of removed values |
+| --- | --- | --- | --- | --- |
+| all 34 variables (part D's C_ff) | -0.175 | -0.206 | -0.361 | 100% |
+| the 9 with a rate ratio beyond 3 | -0.175 [-0.186, -0.164] | -0.236 [-0.248, -0.224] | -0.261 [-0.270, -0.252] | 52% |
+| the other 25 | +0.004 [+0.001, +0.007] | +0.040 [+0.035, +0.044] | -0.083 [-0.085, -0.081] | 48% |
+| the 8 vital signs | -0.037 | -0.025 | -0.065 | 20% |
+| the 26 labs | -0.136 | -0.179 | -0.290 | 80% |
+
+The two halves of each partition add up to the full readout within 0.02.
+
+- **R1 and R2 hold for the 9 rate-different variables:** they carry 102%, 120% and 76% of the drop
+  (GRU, GRU-D, ODE-RNN) with 52% of the removed values. For GRU and GRU-D the other 25 do nothing or
+  raise the risk slightly; only ODE-RNN also reacts to them. The 9 are mostly the blood-gas panel
+  (BaseExcess, HCO3, pH, PaCO2, FiO2, plus Chloride and PTT; EtCO2 and TroponinI are never thinned),
+  which hospital 1 measures up to 45 times as often. So the models read "a blood gas was taken" as
+  "sicker", and hospital 2's patients rarely have one.
+- **Labs against vitals: R1 holds for the labs (79-88% of the drop), R2 does not** (80% of the
+  removed values): per removed test, labs and vital signs move the risk about alike. The split that
+  matters is which tests the hospitals order at different rates, not lab against vital sign.
+
+**Where in the risk range** (no verdict; `sepsis_deciles.png`). Hospital-1 hours in deciles of the
+recorded prediction, full thinning:
+
+- Thinning pulls every model's predictions toward the middle: the lowest deciles rise (+13% to
+  +47% of the odds), the highest fall. The `values` models do the same, so this part is lost
+  information.
+- Above the lowest deciles the `all` model falls further than the `values` model, and the gap grows
+  with the risk: in the top decile -32%, -32%, -39% of the odds against -18%, -18%, -15%. The
+  pattern-driven fall is concentrated in the hours the model rates as high risk.
+- Calibration: the recorded GRU `all` model over-predicts in its top decile (7.0% against 5.1%
+  observed) and under-predicts in the middle; thinning brings the top decile to 4.9% but moves the
+  middle deciles further below the observed rate. So part D's "costs calibration" holds in the large
+  (mean risk) and for deciles 3-9; it is not a uniform under-prediction.
+
 # Earlier: specificity check and first pilot, 28 Nov 2026
 
 > **Correction, 30 Nov.** The first version of this page said the GRU learns the planted habit
