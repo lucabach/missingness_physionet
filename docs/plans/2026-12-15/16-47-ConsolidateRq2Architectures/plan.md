@@ -40,7 +40,39 @@ course's deep-learning focus: does the architecture change how predictions react
 2. **Calibration plot under thinning**: predicted against observed risk, recorded and thinned,
    per model (Sarah asked for better thinning plots, P3).
 
-Rules for both are written into this plan before they run.
+### Rules for step 2 (committed before any evaluation; Matteo's go: 15 Dec)
+
+Runs: part D's 9 forward-fill `all` runs (GRU, GRU-D, ODE-RNN x seeds 0-2, `/runs/sepsis`).
+No training.
+
+**2.1 Group thinning.** Thinning seeds 0-2 as in part D, but only the variables of one group are
+thinned; every other variable keeps its recorded values. The group's draws are exactly those of
+the full thinning (same seed, the other columns restored), so the two groups of a partition add
+up to the full thinning. Pattern channel only (x clean, m and δ from the group-thinned records):
+the readout C_ff(G), all hours and pre-onset hours, computed as part D's C_ff.
+
+- Partition 1: the 9 variables whose hospital rates differ more than threefold (D22: EtCO2,
+  BaseExcess, HCO3, FiO2, pH, PaCO2, Chloride, TroponinI, PTT) against the other 25. EtCO2 and
+  TroponinI are measured less at hospital 1, so thinning never touches them.
+- Partition 2: the 8 vital signs against the 26 labs (`configs/data/physionet2019.yaml`).
+
+Also reported: each group's share of the values thinning removes (removal share), and the sum
+C_ff(G) + C_ff(not G) next to part D's full C_ff (additivity; no rule).
+
+Readings, fixed now (all-hours cells; a reading holds only if it holds in all three models):
+
+- R1 "the drop comes mostly from group G": C_ff(G) interval below 0, and G's effect share
+  C_ff(G) / (C_ff(G) + C_ff(not G)) above 0.5.
+- R2 "per removed test, G moves the risk more than the rest": G's effect share above its
+  removal share.
+- Otherwise the result is reported as "spread over both groups".
+
+**2.2 Calibration by risk decile (no verdict, a figure).** For each model and variant (forward
+fill `all` and `values`), hospital-1 hours are put in deciles of the clean predicted risk (per
+training seed). Per decile: mean clean prediction, mean thinned prediction (mean of thinning
+seeds), observed sepsis rate. It shows where in the risk range the fall happens and how far the
+thinned predictions move from the observed rate. Also the usual reliability curve (deciles of
+each condition's own prediction), clean and thinned. Figure: one panel per model.
 
 ## Step 3: E2, pattern augmentation (18 runs, Modal, about 1-2 USD)
 
@@ -58,6 +90,27 @@ thinned data") is the deterministic version.
   calibration at hospital 2.
 - Rule, before the runs: augmentation "reduces the shift" if in every model |C_ff| falls by at
   least half and hospital-1 pre-onset AUROC falls by less than 0.01. Transfer: reported, no verdict.
+
+### Rules for step 3 in detail (committed before any run; Matteo's go: 15 Dec)
+
+- Augmentation: at the start of every epoch, each training patient gets p ~ U(0, 0.3) and each
+  of its recorded values is deleted with probability p (removal only, `check_only_removed`); x,
+  m and δ are rebuilt from the result. Draws are seeded by (training seed, epoch). The normalizer
+  is fitted on the clean training records; validation (early stopping) and test are clean.
+- Runs: sepsis, {GRU, GRU-D, ODE-RNN} x forward fill {`all`, `values`} x seeds 0-2 = 18, the
+  tuned configs, `train.augment.p_max=0.3`. Evaluation as part D: hospital 1, hospital 2,
+  thinning seeds 0-2, and for `all` the channel arms (pattern only, values only).
+- Compared with part D's unaugmented runs (same models, seeds, configs and test sets).
+
+| Rule | Holds if, in all three models |
+| --- | --- |
+| E2.1 the shift shrinks | \|C_ff\| of the augmented `all` model is at most half of part D's \|C_ff\| (all hours) |
+| E2.2 at little cost | hospital-1 pre-onset AUROC of the augmented `all` model, mean of seeds, is at most 0.01 below part D's |
+| E2.3 calibration | \|K_thin\| (augmented `all` - augmented `values`) is at most half of part D's |
+
+"Augmentation reduces the shift" = E2.1 and E2.2. Reported without a verdict: S_ff, V_ff, M4
+thinning and transfer (AUROC), calibration-in-the-large at hospital 2, and the `values` models'
+own change. If the augmented models stop early much sooner or later than part D's, say so.
 
 ## Step 4: D31 and E1 together (student cluster, free; Modal fallback about 8-11 USD)
 
