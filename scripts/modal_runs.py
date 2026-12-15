@@ -265,7 +265,7 @@ def pick_table(models: list[str]) -> dict[str, bytes]:
 
 
 @app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=8, memory=16384, timeout=4 * 3600)
-def ext_table(models: list[str]) -> dict[str, bytes]:
+def ext_table(models: list[str], d31: bool = True, e1: bool = True) -> dict[str, bytes]:
     """D31 tables (runs.csv, measures.csv) and the E1 readouts for the extension models."""
     import sys
     import tempfile
@@ -273,10 +273,13 @@ def ext_table(models: list[str]) -> dict[str, bytes]:
     volume.reload()
     tmp = Path(tempfile.mkdtemp())
     env = _env(OUT, "")
-    _run([sys.executable, "scripts/collect_results.py", "--outputs", OUT,
-          "--out", str(tmp / "runs.csv")], env)  # fmt: skip
-    _run([sys.executable, "scripts/measures.py", "--outputs", OUT,
-          "--out", str(tmp / "measures.csv")], env)  # fmt: skip
+    if d31:
+        _run([sys.executable, "scripts/collect_results.py", "--outputs", OUT,
+              "--out", str(tmp / "runs.csv")], env)  # fmt: skip
+        _run([sys.executable, "scripts/measures.py", "--outputs", OUT,
+              "--out", str(tmp / "measures.csv")], env)  # fmt: skip
+    if not e1:
+        return {f.name: f.read_bytes() for f in tmp.iterdir()}
     for script, folder in (("shift_confirm.py", CONFIRM_OUT), ("readout_confirm.py", CONFIRM_OUT),
                            ("sepsis_readout.py", SEPSIS_OUT)):  # fmt: skip
         _run([sys.executable, f"scripts/{script}", "--outputs", folder, "--out", str(tmp),
@@ -767,10 +770,15 @@ def ext_readout(models: str = EXT_MODELS):
 
 
 @app.local_entrypoint()
-def ext_results(models: str = EXT_MODELS, out: str = "results/extension_models"):
+def ext_results(
+    models: str = EXT_MODELS,
+    out: str = "results/extension_models",
+    d31: bool = True,
+    e1: bool = True,
+):
     folder = REPO / out
     folder.mkdir(parents=True, exist_ok=True)
-    for name, data in ext_table.remote(models.split()).items():
+    for name, data in ext_table.remote(models.split(), d31, e1).items():
         (folder / name).write_bytes(data)
         print(f"-> {folder / name}")
 

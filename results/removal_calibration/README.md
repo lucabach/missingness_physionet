@@ -319,6 +319,37 @@ septic and other patients alike. The association the models use survives the aug
 would have to break that association: hide the pattern of the 9 rate-different variables, or train
 on records thinned to hospital-2 rates (P2). Neither is in this plan.
 
+## 16 Dec: a planted sepsis ruler (plan 2026-12-15, step 5)
+
+Rules committed before the runs (`5001d27`), applied by `scripts/sepsis_ruler.py`. 72 runs: GRU,
+GRU-D, ODE-RNN x forward fill {`all`, `values`} x s in {1, 1.1, 1.25, 1.5} x seeds 0-2, tuned
+configs. Plant: at every hour the 26 labs are kept or deleted together, with probability 0.8 for
+patients who develop sepsis and 0.8/s for the others, in every split and both hospitals (Luca's
+plant used 25 labs and s 1-2). Readout C_ff: only m and δ of the planted hospital-1 test set
+thinned to the planted hospital 2's rates. Worth: rule-off AUROC loss, `all` - `values`. Files:
+`sepsis_ruler.csv`, `sepsis_ruler_verdict.json`.
+
+| | real (part D) | s = 1 | s = 1.1 | s = 1.25 | s = 1.5 |
+| --- | --- | --- | --- | --- | --- |
+| GRU C_ff | -0.175 | -0.212 | -0.339 | -0.481 | -0.598 |
+| GRU-D C_ff | -0.206 | -0.211 | -0.296 | -0.503 | -0.620 |
+| ODE-RNN C_ff | -0.361 | -0.321 | -0.377 | -0.424 | -0.514 |
+| worth (GRU / GRU-D / ODE-RNN) | | 0.002 / 0.002 / 0.004 | 0.006 / 0.006 / 0.016 | 0.028 / 0.032 / 0.030 | 0.065 / 0.092 / 0.090 |
+
+Intervals about +-0.01 to +-0.02 on C_ff; the worth at s = 1 and 1.1 includes 0 for GRU and GRU-D.
+
+- **R5.1 holds: the ruler works.** In every model C_ff falls with the strength, and the excess over
+  s = 1 lies below 0 at s = 1.25 and 1.5 (also at 1.1).
+- **R5.2, placement:** the real GRU moves less than its s = 1 control; GRU-D and ODE-RNN move less
+  than a model with a planted habit of s = 1.1. So the real models' sepsis risk shift is at most that
+  of a planted lab-draw habit worth 0.006-0.016 AUROC.
+- **Reading.** The 13-25% fall of the odds under thinning is large as a change of risk but small as
+  a habit: a habit that would cost only about 0.01 AUROC if switched off already moves the risk that
+  much. This is the same order as the mortality bound (0.005-0.026) and fits Δmask (+0.03, a lower
+  bound). Caveat (written before the runs): the s = 1 control loses 20% of the lab draws of every
+  patient, so its natural pattern is weaker than the real records'; the comparison is between
+  readouts.
+
 # Earlier: specificity check and first pilot, 28 Nov 2026
 
 > **Correction, 30 Nov.** The first version of this page said the GRU learns the planted habit
