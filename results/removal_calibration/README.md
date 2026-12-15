@@ -288,6 +288,37 @@ recorded prediction, full thinning:
   middle deciles further below the observed rate. So part D's "costs calibration" holds in the large
   (mean risk) and for deciles 3-9; it is not a uniform under-prediction.
 
+## 16 Dec: training with random removal does not remove the shift (plan 2026-12-15, step 3, E2)
+
+Rules committed before the runs (`634ae09`), applied by `scripts/sepsis_augment.py`. 18 new sepsis
+runs: GRU, GRU-D, ODE-RNN x forward fill {`all`, `values`} x seeds 0-2, tuned configs, trained on
+hospital 1 with `train.augment.p_max=0.3` (each epoch every training patient loses a fresh random
+share p ~ U(0, 0.3) of its values; validation and test clean). Compared with part D's unaugmented
+runs (same models, seeds and test sets). Files: `sepsis_augment.csv`, `sepsis_augment_verdict.json`.
+
+| | GRU | GRU-D | ODE-RNN |
+| --- | --- | --- | --- |
+| C_ff (only m and δ thinned), part D -> augmented | -0.175 -> -0.184 | -0.206 -> -0.188 | -0.361 -> -0.280 |
+| V_ff (only the values thinned) | +0.032 -> +0.012 | +0.042 -> +0.042 | +0.067 -> +0.027 |
+| hospital-1 AUROC, pre-onset, `all` | 0.758 -> 0.763 | 0.754 -> 0.762 | 0.752 -> 0.749 |
+| K_thin (extra change of mean risk, `all` - `values`) | -0.0021 -> -0.0020 | -0.0029 -> -0.0028 | -0.0042 -> -0.0033 |
+| M4 thinning (AUROC) | 0.012 -> 0.014 | 0.021 -> 0.023 | 0.013 -> 0.019 |
+| M4 transfer to hospital 2 (AUROC) | 0.022 -> 0.025 | 0.023 -> 0.033 | 0.006 -> 0.003 |
+
+All C_ff intervals are about +-0.012 and exclude 0. Epochs trained rose by 2-3 on average.
+
+**By the rules: E2.1 fails, E2.2 holds, E2.3 fails, so augmentation does not reduce the shift.**
+The risk drop under thinning stays (GRU and GRU-D unchanged, ODE-RNN about a quarter smaller), the
+calibration cost stays, and transfer to hospital 2 does not improve. Accuracy on hospital 1 does not
+suffer (it rises slightly for GRU and GRU-D).
+
+Reading: random removal teaches the model to tolerate random gaps, but thinning to hospital-2
+rates is not random. It removes the blood-gas panel (step 2), and in the augmented training data a
+blood gas is still taken more often for patients who develop sepsis, because random removal hits
+septic and other patients alike. The association the models use survives the augmentation. A fix
+would have to break that association: hide the pattern of the 9 rate-different variables, or train
+on records thinned to hospital-2 rates (P2). Neither is in this plan.
+
 # Earlier: specificity check and first pilot, 28 Nov 2026
 
 > **Correction, 30 Nov.** The first version of this page said the GRU learns the planted habit

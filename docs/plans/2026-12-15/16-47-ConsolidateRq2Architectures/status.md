@@ -20,16 +20,24 @@ Status: active
 - 15 Dec, 23:18: launched on Modal (andreasback2390, ledger row 12-7, estimate 2 USD):
   `aug` (18 runs) and `groups` (9 evaluations), both detached under a watchdog.
 
+- 16 Dec: step 2 done (the 9 rate-different variables carry the drop; the pattern-driven fall
+  is concentrated in high-risk hours). Step 3 (E2) done: by its rules, random removal during
+  training does **not** reduce the shift (E2.1 and E2.3 fail, E2.2 holds). Both in
+  `results/removal_calibration/README.md`. Ledger 12-7 closed (1.22 USD so far).
+- 16 Dec: rules for steps 4 and 5 committed (`5001d27`). Ruler smoke passed. Launched ~23:45:
+  `ruler` (72 runs, andreasback2390, ledger 12-8) and `ext_tune` (32 runs, blackdollar23,
+  ledger 12-9), both detached under a watchdog.
+
 ## Next
 
-- When the batches end: `modal run scripts/modal_runs.py::groups_results` and `::aug_results`,
-  apply the rules, write the results into `results/removal_calibration/README.md`.
-- Matteo: PR #13 (review or merge); cluster login and the "Running Jobs" page for step 4.
+- When `ext_tune` ends: `MODAL_PROFILE=blackdollar23 modal run scripts/modal_runs.py::ext_pick`,
+  check the gate, commit the tuned configs, launch `ext_train` and `ext_readout`.
+- When `ruler` ends: `::ruler_results`, apply R5.1 and R5.2, write up.
 - Ask Giulio about taking over D31 (step 4); tell Luca and Parthiv.
 - Step 1: draft the RQ2 answer.
 
 ## Blockers
 
-- Step 4 waits for cluster access (or a go for Modal) and Giulio's OK.
+- None. Giulio should still be told that we run D31 (step 4).
 
-Last update: 15 Dec 2026, 23:20.
+Last update: 16 Dec 2026, 00:00.
