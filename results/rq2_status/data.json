@@ -669,7 +669,7 @@
   },
   {
    "branch": "matteo/rq2-architectures",
-   "ahead": 69,
+   "ahead": 70,
    "author": "mpelossi",
    "date": "2026-12-16",
    "pr": []
@@ -696,16 +696,22 @@
    "clash": false
   },
   {
-   "label": "E1–E5",
-   "what": "experiments: E1 week-1 check, E2 information ablation, E3 removal, E4 thinning and transfer, E5 planted pattern",
+   "label": "E1–E6",
+   "what": "experiment families: E1 week-1 check, E2 information ablation, E3 removal, E4 thinning and transfer, E5 planted pattern, E6 pattern-blind reference (D29, Luca)",
    "note": "–",
    "clash": false
   },
   {
-   "label": "E6, E7",
-   "what": "E6: our risk readouts on Transformer and TCN; E7: training with random removal (rules E7.1–E7.3, targeted variant E7b)",
-   "note": "E8. Called E1 and E2 until 16 Dec (old name kept in the work ledger and commit messages)",
+   "label": "E7",
+   "what": "calibration of the removal check and the risk readout with its planted ruler (Matteo): mortality, sepsis, and since 16 Dec on Transformer and TCN",
+   "note": "–",
    "clash": false
+  },
+  {
+   "label": "E8",
+   "what": "training with random removal (augmentation): rules E8.1–E8.3, targeted variant E8b (proposed)",
+   "note": "E9. On 15-16 Dec first called E2, then E7 (both clashed); the work ledger and commit messages keep those names",
+   "clash": true
   },
   {
    "label": "M1–M4",
@@ -853,7 +859,7 @@
   },
   {
    "when": "16 Dec",
-   "what": "E7: training with random removal",
+   "what": "E8: training with random removal",
    "runs": 18,
    "src": "results/removal_calibration/README.md, '16 Dec: training'",
    "q": "Does training on randomly thinned records remove the shift?",
@@ -869,9 +875,9 @@
   },
   {
    "when": "16 Dec",
-   "what": "E6: our readouts on Transformer and TCN",
+   "what": "E7: our readouts on Transformer and TCN",
    "runs": 120,
-   "src": "results/extension_models/README.md, E6",
+   "src": "results/extension_models/README.md, E7",
    "q": "Do the new architectures react the same way?",
    "a": "Same bound in mortality; the Transformer reacts least of all five, in both tasks."
   },

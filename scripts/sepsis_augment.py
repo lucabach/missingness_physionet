@@ -1,13 +1,13 @@
-"""Plan 2026-12-15, step 3 (E7): does training with random removal shrink the risk shift?
+"""Plan 2026-12-15, step 3 (E8): does training with random removal shrink the risk shift?
 
-    python scripts/sepsis_augment.py --outputs <folder with part D's and the E7 runs> --out <folder>
+    python scripts/sepsis_augment.py --outputs <folder with part D's and the E8 runs> --out <folder>
     # on Modal: modal run scripts/modal_runs.py::aug_results
 
 Compares the augmented sepsis runs (``train.augment.p_max=0.3``, run names ``..._aug-r0.3_...``)
 with part D's unaugmented runs of the same models, seeds and test sets. Readouts as part D
 (``sepsis_readout.py``): C_ff, V_ff, S_ff and the calibration contrasts K_thin and K_h2; AUROC
 on hospital 1 (pre-onset), thinned hospital 1 and hospital 2; epochs trained. Applies rules
-E7.1-E7.3 of the plan (committed before the runs). Writes ``sepsis_augment.csv`` and
+E8.1-E8.3 of the plan (committed before the runs). Writes ``sepsis_augment.csv`` and
 ``sepsis_augment_verdict.json``.
 """
 
@@ -58,13 +58,13 @@ def aurocs(outputs: Path, model: str, variant: str, subset: str = "pre_onset") -
 
 
 def verdict(r: dict, auc: dict, k: dict) -> dict:
-    """E7.1-E7.3, all three models; ``r[arm][model]``, ``auc[arm][model]``, ``k[arm][model]``."""
+    """E8.1-E8.3, all three models; ``r[arm][model]``, ``auc[arm][model]``, ``k[arm][model]``."""
     e1 = all(abs(r["aug"][m]["C_ff"]["t"]) <= 0.5 * abs(r["none"][m]["C_ff"]["t"])
              for m in sr.MODELS)  # fmt: skip
     e2 = all(auc["aug"][m]["h1"] >= auc["none"][m]["h1"] - 0.01 for m in sr.MODELS)
     e3 = all(abs(k["aug"][m]["value"]) <= 0.5 * abs(k["none"][m]["value"]) for m in sr.MODELS)
-    return {"E7.1_shift_shrinks": bool(e1), "E7.2_little_cost": bool(e2),
-            "E7.3_calibration": bool(e3), "reduces_the_shift": bool(e1 and e2)}  # fmt: skip
+    return {"E8.1_shift_shrinks": bool(e1), "E8.2_little_cost": bool(e2),
+            "E8.3_calibration": bool(e3), "reduces_the_shift": bool(e1 and e2)}  # fmt: skip
 
 
 def main() -> None:

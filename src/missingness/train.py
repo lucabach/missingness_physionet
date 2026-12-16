@@ -66,7 +66,7 @@ def pattern_drop_tag(cfg: dict) -> str:
 
 def augment_tag(cfg: dict) -> str:
     """'' for a normal run; '_aug-r<p_max>' when training records lose a random share each epoch
-    (``train.augment``, plan 2026-12-15, E7)."""
+    (``train.augment``, plan 2026-12-15, E8)."""
     aug = cfg["train"].get("augment")
     return f"_aug-r{aug['p_max']:g}" if aug else ""
 
@@ -110,7 +110,7 @@ def train(cfg: dict) -> dict:
     best, patience = -1.0, 0
     augment = tcfg.get("augment")
     for epoch in range(tcfg["epochs"]):
-        if augment:  # E7: a fresh random share of each training patient's values is removed
+        if augment:  # E8: a fresh random share of each training patient's values is removed
             records = augment_removal(sets["train"], augment["p_max"], [cfg["seed"], epoch])
             check_only_removed(sets["train"], records)
             train_loader = make_loader(

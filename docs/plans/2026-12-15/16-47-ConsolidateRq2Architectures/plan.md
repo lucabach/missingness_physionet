@@ -1,9 +1,11 @@
 # Consolidate RQ2, then extend it: other architectures (with D31) and pattern augmentation
 
-*Labels: E6 (our readouts on Transformer and TCN) and E7 (training with random removal) were
-called E1 and E2 until 16 Dec, which clashed with experiments E1-E5 of
-`docs/current/experiments.md`; the work ledger and commit messages of 15-16 Dec keep the old
-names. Every label: `docs/current/labels.md`.*
+*Labels: our readouts on Transformer and TCN belong to experiment E7 (the risk readout and its
+planted ruler) and are called E7 here; training with random removal is the new experiment E8
+(rules E8.1-E8.3, targeted variant E8b). On 15-16 Dec they were first called E1 and E2, then
+for a few hours E6 and E7, which both clashed with `docs/current/experiments.md`; the work
+ledger and commit messages of those days keep the old names. Every label:
+`docs/current/labels.md`.*
 
 *Created 15 Dec 2026 (Matteo: "this week we consolidate our experiments and see if anything is
 still worth exploring, also in terms of the deep learning course objective"). Revised the same
@@ -79,7 +81,7 @@ seeds), observed sepsis rate. It shows where in the risk range the fall happens 
 thinned predictions move from the observed rate. Also the usual reliability curve (deciles of
 each condition's own prediction), clean and thinned. Figure: one panel per model.
 
-## Step 3: E7, pattern augmentation (18 runs, Modal, about 1-2 USD)
+## Step 3: E8, pattern augmentation (18 runs, Modal, about 1-2 USD)
 
 Why: the readouts diagnose. A deep-learning answer to "the model reads fewer tests as less
 sepsis" is to train it so the test count is unreliable. Sarah's project text lists "robustness
@@ -109,15 +111,15 @@ thinned data") is the deterministic version.
 
 | Rule | Holds if, in all three models |
 | --- | --- |
-| E7.1 the shift shrinks | \|C_ff\| of the augmented `all` model is at most half of part D's \|C_ff\| (all hours) |
-| E7.2 at little cost | hospital-1 pre-onset AUROC of the augmented `all` model, mean of seeds, is at most 0.01 below part D's |
-| E7.3 calibration | \|K_thin\| (augmented `all` - augmented `values`) is at most half of part D's |
+| E8.1 the shift shrinks | \|C_ff\| of the augmented `all` model is at most half of part D's \|C_ff\| (all hours) |
+| E8.2 at little cost | hospital-1 pre-onset AUROC of the augmented `all` model, mean of seeds, is at most 0.01 below part D's |
+| E8.3 calibration | \|K_thin\| (augmented `all` - augmented `values`) is at most half of part D's |
 
-"Augmentation reduces the shift" = E7.1 and E7.2. Reported without a verdict: S_ff, V_ff, M4
+"Augmentation reduces the shift" = E8.1 and E8.2. Reported without a verdict: S_ff, V_ff, M4
 thinning and transfer (AUROC), calibration-in-the-large at hospital 2, and the `values` models'
 own change. If the augmented models stop early much sooner or later than part D's, say so.
 
-## Step 4: D31 and E6 together (Modal, workspace blackdollar23; Matteo's go: 16 Dec)
+## Step 4: D31 and E7 together (Modal, workspace blackdollar23; Matteo's go: 16 Dec)
 
 Giulio has probably not run D31; Matteo decided on 16 Dec to run everything, on Modal (the cluster
 is not set up). Running D31 gives the report a five-model table for every measure.
@@ -136,7 +138,7 @@ TCN (Giulio's models, PR #11), 64 runs each.
    `collect_results.py` and `measures.py`. Luca's predictions H1-H4 (PR #12) are answered with
    them, positive or negative.
 
-**E6, our readouts on the same two models** (tuned configs, after step 2):
+**E7, our readouts on the same two models** (tuned configs, after step 2):
 
 - Mortality, as section 10 and part A: {forward-fill `all`, forward-fill `values`, snapshot
   `values`, add-back `all`} x {`busy_draws` s = 1, 1.1, 1.25 (planting seed 10); real} x seeds
@@ -151,7 +153,7 @@ TCN (Giulio's models, PR #11), 64 runs each.
 - Predictions, before the runs: the Transformer's sepsis C_ff is at least as negative as the
   GRU's; the TCN's lies between GRU and ODE-RNN.
 
-Runs: 32 tuning + 96 D31 + 120 E6 = 248, about 10-14 USD.
+Runs: 32 tuning + 96 D31 + 120 E7 = 248, about 10-14 USD.
 
 ## Step 5: sepsis planted ruler (Modal, workspace andreasback2390, next to part D's runs)
 
@@ -181,5 +183,5 @@ pattern is weaker than the real records'; the comparison is between readouts, as
 | --- | --- | --- | --- |
 | Step 1 | wording | the written answer | wording |
 | Step 2 | – | why the risk falls; a clearer calibration figure | which variables carry the hospital difference |
-| Step 3 (E7) | cost of the fix in AUROC | does training remove the shift? | does it help at hospital 2? |
-| Step 4 (D31 + E6) | Δmask and S for 5 models | readouts for 5 models | the gain-against-shift figure |
+| Step 3 (E8) | cost of the fix in AUROC | does training remove the shift? | does it help at hospital 2? |
+| Step 4 (D31 + E7) | Δmask and S for 5 models | readouts for 5 models | the gain-against-shift figure |

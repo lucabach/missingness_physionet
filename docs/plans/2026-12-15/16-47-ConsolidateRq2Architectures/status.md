@@ -16,13 +16,13 @@ Status: active
 - 15 Dec: rules for steps 2 and 3 committed (`634ae09`) before any run. Code: group thinning
   (`--perturb thin_ratediff|thin_comparable|thin_vitals|thin_labs`), `train.augment.p_max`,
   `scripts/sepsis_groups.py`, `scripts/sepsis_augment.py`, Modal entrypoints; 123 tests pass.
-  E7 smoke on Modal passed (one 1-epoch GRU run with both channel arms).
+  E8 smoke on Modal passed (one 1-epoch GRU run with both channel arms).
 - 15 Dec, 23:18: launched on Modal (andreasback2390, ledger row 12-7, estimate 2 USD):
   `aug` (18 runs) and `groups` (9 evaluations), both detached under a watchdog.
 
 - 16 Dec: step 2 done (the 9 rate-different variables carry the drop; the pattern-driven fall
-  is concentrated in high-risk hours). Step 3 (E7) done: by its rules, random removal during
-  training does **not** reduce the shift (E7.1 and E7.3 fail, E7.2 holds). Both in
+  is concentrated in high-risk hours). Step 3 (E8) done: by its rules, random removal during
+  training does **not** reduce the shift (E8.1 and E8.3 fail, E8.2 holds). Both in
   `results/removal_calibration/README.md`. Ledger 12-7 closed (1.22 USD so far).
 - 16 Dec: rules for steps 4 and 5 committed (`5001d27`). Ruler smoke passed. Launched ~23:45:
   `ruler` (72 runs, andreasback2390, ledger 12-8) and `ext_tune` (32 runs, blackdollar23,
@@ -35,7 +35,7 @@ Status: active
   blackdollar23.
 
 - 16 Dec: step 5 done: the planted sepsis ruler works (R5.1 holds); the real models move no more
-  than a habit worth 0.006-0.016 AUROC. E6 done on Transformer and TCN: channel readouts
+  than a habit worth 0.006-0.016 AUROC. E7 done on Transformer and TCN: channel readouts
   confirmed, both below a habit worth 0.010-0.021 AUROC in mortality; part D's rules 1-3 hold in
   sepsis; the Transformer reacts least of all five. Commit `7fe12cf`.
 - 16 Dec: D31 tables. The first `ext_results` run was cancelled when the laptop slept (01:43,
@@ -49,7 +49,7 @@ Status: active
 
 - Step 1: write the RQ2 answer (proposed: the RQ2 section of `docs/current/conclusions.md` on
   this branch); Matteo to confirm the place.
-- Open questions for Matteo: open the PR for `matteo/removal-calibration`; E7b (targeted
+- Open questions for Matteo: open the PR for `matteo/removal-calibration`; E8b (targeted
   augmentation) yes or no; update the public RQ2 page with parts A-D and these results.
 - Tell Giulio that D31 is run (results on this branch), and Luca that H1-H4 are answered.
 - Optional: paired model contrasts Transformer/TCN vs GRU (`model_contrasts.py` needs both

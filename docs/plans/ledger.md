@@ -10,7 +10,7 @@ Index of the plans in this folder. The work ledger (who did what) is `docs/log/w
 - [2026-11-28 Calibrate the removal check (L3): planted busy-hour rule](2026-11-28/17-16-RemovalCheckCalibration/) — how large a busy-hour sensitivity M2 can detect, and the margin for "no effect"; proposed (Matteo), to agree with Luca.
 - [2026-11-28 RQ2 redesign: a reference model that cannot see the pattern](2026-11-28/15-50-RQ2PatternFreeReference/) — leak audit, channel intervention, common-schedule (snapshot) view (L1, D29 proposed).
 - [2026-12-02 Calibrate the removal check: odds-shift lead and planted habit](2026-12-02/11-00-CalibrateRemovalCheck/) — lead test on GRU, GRU-D, ODE-RNN with the rule fixed in advance, then planted-habit calibration of add-back Δmask and thinning.
-- [2026-12-15 Consolidate RQ2, then other architectures and pattern augmentation](2026-12-15/16-47-ConsolidateRq2Architectures/) — steps 2-5 done (group thinning, E7, sepsis ruler, D31 and E6 on Transformer and TCN, H1-H4 answered); next: the written RQ2 answer (Matteo).
+- [2026-12-15 Consolidate RQ2, then other architectures and pattern augmentation](2026-12-15/16-47-ConsolidateRq2Architectures/) — steps 2-5 done (group thinning, E8, sepsis ruler, D31 and E7 on Transformer and TCN, H1-H4 answered); next: the written RQ2 answer (Matteo).
 
 ## Noteworthy finished
 - [2026-12-07 Risk readout with a pattern-free reference](2026-12-07/14-21-RiskReadoutPatternFree/) — done 7 Dec: the channel risk readout detects weak planted habits and bounds the real models (mortality); M2 blind up to 50%; Δmask tracks at half size; sepsis thinning lowers predicted risk 13-25% through the pattern and costs calibration (Matteo, preview).

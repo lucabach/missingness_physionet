@@ -288,7 +288,7 @@ recorded prediction, full thinning:
   middle deciles further below the observed rate. So part D's "costs calibration" holds in the large
   (mean risk) and for deciles 3-9; it is not a uniform under-prediction.
 
-## 16 Dec: training with random removal does not remove the shift (plan 2026-12-15, step 3, E7)
+## 16 Dec: training with random removal does not remove the shift (plan 2026-12-15, step 3, E8)
 
 Rules committed before the runs (`634ae09`), applied by `scripts/sepsis_augment.py`. 18 new sepsis
 runs: GRU, GRU-D, ODE-RNN x forward fill {`all`, `values`} x seeds 0-2, tuned configs, trained on
@@ -307,7 +307,7 @@ runs (same models, seeds and test sets). Files: `sepsis_augment.csv`, `sepsis_au
 
 All C_ff intervals are about +-0.012 and exclude 0. Epochs trained rose by 2-3 on average.
 
-**By the rules: E7.1 fails, E7.2 holds, E7.3 fails, so augmentation does not reduce the shift.**
+**By the rules: E8.1 fails, E8.2 holds, E8.3 fails, so augmentation does not reduce the shift.**
 The risk drop under thinning stays (GRU and GRU-D unchanged, ODE-RNN about a quarter smaller), the
 calibration cost stays, and transfer to hospital 2 does not improve. Accuracy on hospital 1 does not
 suffer (it rises slightly for GRU and GRU-D).

@@ -119,7 +119,7 @@ Primary measures, fixed before any run (study plan, section 4):
 | Planted busy-hour habit; risk readout (change of predicted log-odds, `all` − reference); readout in the channel arm; sepsis risk and calibration under thinning | plans `2026-11-28/17-16-RemovalCheckCalibration`, `2026-12-07/14-21-RiskReadoutPatternFree` | done (Matteo), no D-number yet | `results/removal_calibration/`, branch `matteo/removal-calibration` (PR pending) |
 | Transformer, TCN, LSTM pilot | D30 | done (Giulio) | `results/validation_models.csv`, PR #11 |
 | Transformer and TCN through sections 3–5 | D31 | proposed; run by Matteo 16 Dec, H1–H4 answered | `results/extension_models/`, branch `matteo/rq2-architectures`; plan in PR #12 |
-| Group thinning, training with random removal (E7), planted sepsis ruler, the risk readouts on Transformer and TCN (E6) | plan `2026-12-15/16-47-ConsolidateRq2Architectures` | done (Matteo), no D-number yet | `results/removal_calibration/`, `results/extension_models/`, branch `matteo/rq2-architectures` |
+| Group thinning, training with random removal (E8), planted sepsis ruler, the risk readouts on Transformer and TCN (E7) | plan `2026-12-15/16-47-ConsolidateRq2Architectures` | done (Matteo), no D-number yet | `results/removal_calibration/`, `results/extension_models/`, branch `matteo/rq2-architectures` |
 
 ## 8. Rules for runs (study plan, section 7)
 
