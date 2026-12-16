@@ -34,7 +34,7 @@ All documents are in `docs/`, in three folders with one rule each (full map, fil
 | Folder | Kind | Rule |
 | --- | --- | --- |
 | `docs/reference/` | static | proposal, study design, handoff template, bibliography. Do not rewrite; add a dated note if something is wrong |
-| `docs/current/` | living | `protocol.md`, `research_questions.md`, `conclusions.md`, `work_plan.md`, `experiments.md`, `cluster.md`, `pages.md`: always the current state; rewrite in place |
+| `docs/current/` | living | `protocol.md`, `research_questions.md`, `labels.md`, `conclusions.md`, `work_plan.md`, `experiments.md`, `cluster.md`, `pages.md`: always the current state; rewrite in place |
 | `docs/log/` | log | `decisions.md`, `work_ledger.md`, `ta_feedback.md`, `handoff_week_NN.md`: append only, never edit an old entry |
 | `docs/plans/` | plans | one folder per plan, layout below |
 
@@ -153,7 +153,9 @@ configs/{data,model,experiment}/   all hyperparameters live here
   (set B); in code `hospital1` / `hospital2`. Never call them A/B.
 - Never reuse a letter or label for two different things (the draft proposal used "B" twice).
   Keep names unique: RQ1–RQ3, D1… for decisions, hospital 1/2, input variants
-  `values` / `pattern` / `all`.
+  `values` / `pattern` / `all`. **Every label in use (D, E, M, H, P, L, T, Q, the readouts, rules,
+  plan parts) and the next free number: `docs/current/labels.md`.** Look there before you name
+  anything, and add the new label in the same commit.
 - Removal methods are **random** and **state-dependent**; the rate-matched one is **thinning**.
 - Information scores: **S** (pattern share) and **Δmask** (gain from adding mask and gaps).
 

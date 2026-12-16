@@ -27,6 +27,7 @@ versions of it.)
 | Why two tasks, and text for the report | `reference/study_design.md` |
 | **How the runs are done: data, models, tuning, the 64 runs per model, evaluation, measures M1–M4** | `current/protocol.md` |
 | The research questions in force and the proposed rewording | `current/research_questions.md` |
+| What a short name means (D24, E5, H3, C_ff, part D, ...) and which number is free | `current/labels.md` |
 | How the protocol came about: problems found in the data checks, phases with gates | the study plan, `plans/2026-11-13/17-03-StudyPlanTwoTasks/plan.md` |
 | Who does what in which week | `current/work_plan.md` |
 | Which runs exist, run counts, commands, compute | `current/experiments.md` |
@@ -44,6 +45,7 @@ versions of it.)
 | `reference/references.bib` | BibTeX keys for the report | add an entry when a new source is cited |
 | `current/protocol.md` | how every run is done: sections 4–7 of the study plan (`protocol-v1`) plus every later decision, the run matrix per model and which models have done it | in the same commit as the decision that changes it |
 | `current/research_questions.md` | RQ1–RQ3 in force, a proposed rewording side by side, which measures answer which question | when the group or Sarah changes the wording |
+| `current/labels.md` | every short name in use (D, E, M, H, P, L, T, Q, readouts, rules, plan parts), where it is defined, the next free number, known clashes | in the same commit that introduces a label |
 | `current/pages.md` | published claude.ai pages: link, source file, who, who can open it | in the same commit as the page's source file |
 | `current/conclusions.md` | results so far, what differs from what we expected, questions for Sarah (state of 19 Nov, mostly GRU: to be rewritten) | whoever adds results (week 4: all three models) |
 | `current/work_plan.md` | owner and goal of each week | when an owner or a week's scope changes |
