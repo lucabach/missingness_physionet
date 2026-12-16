@@ -822,6 +822,27 @@ def ext_d31(models: str = EXT_MODELS, out: str = "results/extension_models"):
         for name, data in h.get().items():
             (folder / name).write_bytes(data)
             print(f"-> {folder / name}")
+    _merge_measures(folder, models.split())
+
+
+def _merge_measures(folder: Path, models: list[str]) -> None:
+    """measures_<model>.csv -> measures.csv (stdlib csv: the local client may lack pandas)."""
+    import csv
+
+    parts = [folder / f"measures_{m}.csv" for m in models]
+    rows, fields = [], []
+    for part in parts:
+        with part.open(newline="") as f:
+            reader = csv.DictReader(f)
+            fields += [c for c in reader.fieldnames or [] if c not in fields]
+            rows += list(reader)
+    with (folder / "measures.csv").open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    for part in parts:
+        part.unlink()
+    print(f"-> {folder / 'measures.csv'} ({len(rows)} rows)")
 
 
 RULER_STRENGTHS = (1.0, 1.1, 1.25, 1.5)
