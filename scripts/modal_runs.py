@@ -18,8 +18,8 @@
     modal run scripts/modal_runs.py::sepsis_results      # part D -> results/removal_calibration/
     modal run --detach scripts/modal_runs.py::groups     # plan 2026-12-15 step 2: group thinning
     modal run scripts/modal_runs.py::groups_results      # step 2 -> results/removal_calibration/
-    modal run scripts/modal_runs.py::aug_smoke           # step 3 (E2): one 1-epoch augmented run
-    modal run --detach scripts/modal_runs.py::aug        # step 3 (E2): 18 augmented sepsis runs
+    modal run scripts/modal_runs.py::aug_smoke           # step 3 (E7): one 1-epoch augmented run
+    modal run --detach scripts/modal_runs.py::aug        # step 3 (E7): 18 augmented sepsis runs
     modal run scripts/modal_runs.py::aug_results         # step 3 -> results/removal_calibration/
     MODAL_PROFILE=<profile> modal run ...                # choose the workspace per command
 
@@ -266,7 +266,7 @@ def pick_table(models: list[str]) -> dict[str, bytes]:
 
 @app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=8, memory=16384, timeout=4 * 3600)
 def ext_table(models: list[str], d31: bool = True, e1: bool = True) -> dict[str, bytes]:
-    """D31 tables (runs.csv, measures.csv) and the E1 readouts for the extension models."""
+    """D31 tables (runs.csv, measures.csv) and the E6 readouts for the extension models."""
     import sys
     import tempfile
 
@@ -665,7 +665,7 @@ def groups_results(out: str = "results/removal_calibration"):
 
 @app.local_entrypoint()
 def aug_smoke():
-    """E2 code path: one 1-epoch augmented GRU sepsis run with both channel arms, smoke folder."""
+    """E7 code path: one 1-epoch augmented GRU sepsis run with both channel arms, smoke folder."""
     over = ["inputs=all", "seed=0", *AUG_OVER, "train.epochs=1", "eval.n_boot=50",
             "run_name=smoke_sepsis_gru_aug"]  # fmt: skip
     job = ("gru", over, _commit(), SMOKE_OUT, ["pattern", "values"])
@@ -674,7 +674,7 @@ def aug_smoke():
 
 @app.local_entrypoint()
 def aug():
-    """Plan 2026-12-15, step 3 (E2): 3 models x forward fill `all`/`values` x seeds 0-2,
+    """Plan 2026-12-15, step 3 (E7): 3 models x forward fill `all`/`values` x seeds 0-2,
     trained with random removal, next to part D's runs."""
     commit = _commit()
     jobs = [
@@ -773,7 +773,7 @@ def ext_train(models: str = EXT_MODELS):
 
 @app.local_entrypoint()
 def ext_readout(models: str = EXT_MODELS):
-    """E1: section 10 / part A mortality runs (seeds 3-5) and part D sepsis runs (seeds 0-2)."""
+    """E6: section 10 / part A mortality runs (seeds 3-5) and part D sepsis runs (seeds 0-2)."""
     commit = _commit()
     mortality = [
         (model, [f"inputs={inputs}", f"seed={seed}", *view, *_cond(s)], commit, CONFIRM_OUT,

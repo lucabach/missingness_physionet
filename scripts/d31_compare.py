@@ -6,7 +6,7 @@ Inputs (all committed):
 - core models GRU, GRU-D, ODE-RNN: ``results/measures.csv`` (the protocol runs, M1-M4);
 - extension models Transformer, TCN: ``results/extension_models/measures.csv``;
 - sepsis channel readout C_ff (only m and δ thinned): ``results/removal_calibration/
-  sepsis_readout.csv`` (part D) and ``results/extension_models/sepsis_readout_ext.csv`` (E1).
+  sepsis_readout.csv`` (part D) and ``results/extension_models/sepsis_readout_ext.csv`` (E6).
 
 Writes to ``results/extension_models/``: ``five_models.csv`` (the measures H1-H4 use, five
 models side by side), ``d31_verdict.json`` (H1-H4, positive or negative), ``gain_vs_shift.csv``

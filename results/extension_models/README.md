@@ -1,4 +1,4 @@
-# Extension models: Transformer and TCN (D31 and E1)
+# Extension models: Transformer and TCN (D31 and E6)
 
 Plan `docs/plans/2026-12-15/16-47-ConsolidateRq2Architectures/` (step 4), rules committed before
 any run (`5001d27`). Models: Giulio's causal Transformer (one attention layer, four heads,
@@ -18,7 +18,7 @@ preview:** D31 is not yet confirmed by the group.
 
 Tuned blocks: `configs/experiment/{mortality,sepsis,sepsis_comparable}_{transformer,tcn}.yaml`.
 
-## E1, mortality: the risk readouts with the planted ruler (part A of plan 2026-12-07)
+## E6, mortality: the risk readouts with the planted ruler (part A of plan 2026-12-07)
 
 48 runs per model (forward-fill `all`/`values`, snapshot `values`, add-back `all` x busy-draw plant
 s = 1, 1.1, 1.25 and real x seeds 3-5). Change of predicted log-odds under 10% random removal,
@@ -45,7 +45,7 @@ mean of 3 seeds, 95% patient interval. Files: `confirm_ext.csv`, `readout_confir
 - The readouts with a reference model fail their rule because the TCN's s = 1 control moves by
   about -0.10, as the add-back GRU did in part A.
 
-## E1, sepsis: risk and calibration under thinning (part D of plan 2026-12-07)
+## E6, sepsis: risk and calibration under thinning (part D of plan 2026-12-07)
 
 12 runs per model (forward-fill `all`/`values`, snapshot `values`, add-back `all` x seeds 0-2),
 hospital-1 test patients thinned to hospital-2 rates. File: `sepsis_readout_ext.csv`,

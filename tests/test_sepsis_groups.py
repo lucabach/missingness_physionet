@@ -140,11 +140,11 @@ def test_augment_verdict_needs_every_model_to_halve_the_shift_at_small_cost():
 
     none, aug = arm(-0.20, 0.758, -0.003), arm(-0.08, 0.752, -0.001)
     v = sa.verdict(*({"none": a, "aug": b} for a, b in zip(none, aug, strict=True)))
-    assert v == {"E2.1_shift_shrinks": True, "E2.2_little_cost": True,
-                 "E2.3_calibration": True, "reduces_the_shift": True}  # fmt: skip
+    assert v == {"E7.1_shift_shrinks": True, "E7.2_little_cost": True,
+                 "E7.3_calibration": True, "reduces_the_shift": True}  # fmt: skip
     costly = arm(-0.08, 0.740, -0.001)
     v = sa.verdict(*({"none": a, "aug": b} for a, b in zip(none, costly, strict=True)))
-    assert v["E2.1_shift_shrinks"] and not v["reduces_the_shift"]
+    assert v["E7.1_shift_shrinks"] and not v["reduces_the_shift"]
     assert sr.run_dir(paths.REPO_ROOT, "gru", "aug_all", 0).name == (
         "physionet2019_gru_all_aug-r0.3_seed0"
     )

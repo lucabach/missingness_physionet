@@ -39,7 +39,7 @@ def random_removal(record: PatientRecord, n_remove: int, rng: np.random.Generato
 def augment_removal(
     records: list[PatientRecord], p_max: float, seed: int | list[int]
 ) -> list[PatientRecord]:
-    """Training-time augmentation (plan 2026-12-15, E2): each patient draws p ~ U(0, p_max) and
+    """Training-time augmentation (plan 2026-12-15, E7): each patient draws p ~ U(0, p_max) and
     loses each recorded value with probability p (a binomial count, removed at random)."""
     rng = np.random.default_rng(seed)
     out = []
