@@ -1,10 +1,13 @@
-"""D31 figures to share as images (the same data as the page in results/rq2_status/).
+"""D31 figures to share as images (the same data as the page in results/overview/).
 
-    python results/rq2_status/build_data.py && python scripts/plot_d31.py
+    python results/overview/build_data.py && python scripts/plot_d31.py
+
+Every change is drawn with its sign, so a drop goes down: Δmask as the AUROC change when the
+pattern is taken away, M2 and M4 as the extra AUROC change of `all` over `values`.
 
 Writes to results/extension_models/:
-- d31_h1_h3.png: Δmask, M2 and the M4 thinning loss of five models (H1-H3);
-- d31_h4.png: AUROC lost when the planted HR habit is switched off, by strength (H4);
+- d31_h1_h3.png: Δmask, M2 and M4 thinning of five models as signed changes (H1-H3);
+- d31_h4.png: AUROC change when the planted HR habit is switched off, by strength (H4);
 - d31_transfer.png: sepsis AUROC before onset at hospital 1 and 2, per input variant.
 """
 
@@ -16,6 +19,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import pandas as pd  # noqa: E402
 from matplotlib.ticker import MaxNLocator  # noqa: E402
 
 from missingness.paths import REPO_ROOT  # noqa: E402
@@ -37,23 +41,38 @@ def foot(fig, text: str) -> None:
     fig.text(0.01, 0.01, text, fontsize=8, color=MUTED)
 
 
+FOREST = [
+    ("M1 mortality", "no pattern, mortality", "H1"),
+    ("M1 sepsis h1 pre-onset", "no pattern, sepsis", "H1"),
+    ("M2 mortality p0.1", "state removal, mortality", "H2, H3"),
+    ("M2 sepsis h1 p0.1", "state removal, sepsis", "H2, H3"),
+    ("M4 thinning h1", "thinned, sepsis", "H3"),
+]
+SHORT = {"gru": "GRU", "grud": "GRU-D", "odernn": "ODE", "transformer": "Transf.", "tcn": "TCN"}
+
+
 def h1_h3(d: dict) -> None:
-    fig, axes = plt.subplots(1, len(d["forest"]), figsize=(15, 3.6), sharey=True)
-    ys = list(range(len(d["models"])))[::-1]
-    for ax, p in zip(axes, d["forest"], strict=True):
-        for y, m, (v, lo, hi) in zip(ys, d["models"], p["v"], strict=True):
+    t = pd.read_csv(OUT / "five_models.csv")
+    fig, axes = plt.subplots(1, len(FOREST), figsize=(15, 3.8))
+    xs = list(range(len(d["models"])))
+    for ax, (row, title, h) in zip(axes, FOREST, strict=True):
+        sel = t[t["row"] == row].set_index("model")
+        for x, m in zip(xs, d["models"], strict=True):
+            v, lo, hi = (-sel.loc[m, k] for k in ("value", "hi", "lo"))
             c = INK if m in NEW else GREY
-            ax.plot([lo, hi], [y, y], color=c, lw=2)
-            ax.plot(v, y, "o", ms=7, color=c, mec="white", mew=1.5)
-        ax.axvline(0, color=MUTED, lw=1)
-        ax.xaxis.set_major_locator(MaxNLocator(4))
-        ax.set_title(f"{p['title']}  ({p['h']})", fontsize=10, color=INK, loc="left")
+            ax.plot([x, x], [lo, hi], color=c, lw=2)
+            ax.plot(x, v, "o", ms=7, color=c, mec="white", mew=1.5)
+        ax.axhline(0, color=MUTED, lw=1)
+        ax.yaxis.set_major_locator(MaxNLocator(4))
+        ax.set_xticks(xs, [SHORT[m] for m in d["models"]])
+        ax.set_title(f"{title}\n{h}", fontsize=10, color=INK, loc="left")
         style(ax)
-    axes[0].set_yticks(ys, [d["names"][m] for m in d["models"]])
+    axes[0].set_ylabel("AUROC change", color=MUTED)
     fig.suptitle("H1-H3 do not hold: the five models differ less than their intervals",
                  fontsize=13, color=INK, x=0.01, ha="left")  # fmt: skip
-    foot(fig, "AUROC differences, mean of 3 seeds, 95% patient interval. Black: Transformer, TCN "
-         "(D31); grey: core models. M2 at 10% removal; sepsis on hospital 1.")  # fmt: skip
+    foot(fig, "AUROC change (below 0 = a drop); the last three panels: extra change of `all` over "
+         "`values`. Mean of 3 seeds, 95% patient interval. Black: Transformer, TCN (D31); grey: "
+         "core models.")  # fmt: skip
     fig.tight_layout(rect=(0, 0.05, 1, 0.92))
     fig.savefig(OUT / "d31_h1_h3.png", dpi=160)
 
@@ -67,7 +86,8 @@ def h4(d: dict) -> None:
         ax.set_title(d["names"][r["model"]], fontsize=11, color=INK, loc="left")
         ax.set_xticks([1, 1.1, 1.2], ["s 1", "s 1.1", "s 1.2"])
         style(ax)
-    axes[0].set_ylabel("AUROC lost, habit off", color=MUTED)
+    axes[0].axhline(0, color=MUTED, lw=1)
+    axes[0].set_ylabel("AUROC change, habit off", color=MUTED)
     axes[0].legend(frameon=False, fontsize=9)
     title = "H4 holds: models that see the pattern pick up a planted habit from s = 1.1"
     fig.suptitle(title, fontsize=13, color=INK, x=0.01, ha="left")
@@ -98,7 +118,7 @@ def transfer(d: dict) -> None:
 
 
 def main() -> None:
-    d = json.loads((REPO_ROOT / "results" / "rq2_status" / "data.json").read_text())
+    d = json.loads((REPO_ROOT / "results" / "overview" / "data.json").read_text())
     h1_h3(d)
     h4(d)
     transfer(d)

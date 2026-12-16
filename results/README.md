@@ -20,3 +20,4 @@ names `docs/current/labels.md`. Loose files at this level are the GRU-era protoc
 | `cloud_retrain_2026-11-24/` | E3: M2 at 5-30%, including whole busy hours (D27), on a cloud retrain of the frozen configs | RQ2 | `main` |
 | `removal_calibration/` | E7: the removal check against a planted habit, the risk readout and its ruler, sepsis under thinning; E8: training with random removal | RQ2 | `matteo/removal-calibration`, `matteo/rq2-architectures` |
 | `extension_models/` | D31 and E7 on Transformer and TCN | RQ1-RQ3 | `matteo/rq2-architectures` |
+| `overview/` | the findings overview page (all experiments, most important first) | all | `matteo/rq2-architectures` |

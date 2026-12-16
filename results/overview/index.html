@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Values or Habits?: what we found so far</title>
+<meta name="claude:search" content="Overview of a deep learning group project on ICU data: whether models use when and how often tests are taken, and how their predictions change when that changes. Findings ordered from most to least important, each with a chart that draws drops going down, then the open decisions and the state of branches and pull requests.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  an overview for Matteo and the team: what we found, most important first, then what to decide; few words, one chart per finding.
+   IDEA   Swiss International Style: black grotesque type on white, asymmetric grid, flush left, one red.
+   PICTURE the map of the page, then the main finding's chart (predicted risk falls, ranking does not).
+   COLOUR white and black; red only for the main finding; the two new models in black, the core models in grey where they are compared.
+   TYPE   Helvetica / Arimo, bold titles, tabular numbers.
+   LAYOUT laptop: title, what-this-is and bullets in 4 columns, chart in 8; phone: one column. Every drop is drawn going down. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0d0d);--ink:light-dark(#111,#f2f2f2);--soft:light-dark(#5c5c5c,#a3a3a3);--rule:light-dark(#d9d9d9,#2e2e2e);--red:light-dark(#e2001a,#ff3a4c);--grey:light-dark(#9a9a9a,#6e6e6e);--band:light-dark(#ececec,#262626);--code:light-dark(#f2f2f2,#1c1c1c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-padding-top:16px}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.band{padding-block:clamp(26px,3.6vw,46px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1160px;margin:0 auto}
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
+h2{font-size:23px;margin-bottom:10px;text-wrap:balance}
+h3{font-size:16px}
+ul{margin:0;padding-left:18px}
+li{margin-bottom:6px}
+a{color:inherit}
+.hero{padding-top:max(44px,5vw);padding-bottom:6px}
+.hero h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.035em}
+.hero .meta{font-size:15px;color:var(--soft);margin:12px 0 0;max-width:80ch}
+.map{list-style:none;padding:0;margin:28px 0 0;border-top:2px solid var(--ink)}
+.map li{margin:0;border-bottom:1px solid var(--rule)}
+.map a{display:grid;grid-template-columns:2.2em minmax(0,15em) minmax(0,1fr);gap:4px 16px;padding:10px 0;text-decoration:none;min-height:44px;align-items:baseline}
+.map a:hover b,.map a:focus-visible b{text-decoration:underline}
+.map a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.map i{font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums}
+.map b{font-weight:700}
+.map span{color:var(--ink)}
+.map .red b,.map .red i{color:var(--red)}
+.sec{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:20px 48px;border-top:2px solid var(--ink);padding-top:16px}
+.one{grid-template-columns:minmax(0,1fr)}
+.side{font-size:16px}
+.no{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums;margin:0 0 6px}
+.how{color:var(--soft);margin:0 0 12px}
+.say li::marker{color:var(--soft)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin:0 0 8px}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px 22px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px 28px}
+.fig{position:relative;height:210px;touch-action:pan-y}
+.fig.tall{height:clamp(280px,32vw,340px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font:13px "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;fill:var(--soft);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.fig text.ink{fill:var(--ink);font-weight:700}
+.fig text.t{fill:var(--ink);font-weight:700;font-size:14px}
+.fig .grid{stroke:var(--rule);stroke-width:1}
+.fig .zero{stroke:var(--ink);stroke-width:1}
+.tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--bg);border:1px solid var(--ink);padding:4px 8px;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap;display:none;z-index:2}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 24px}
+.cards div{border-top:1px solid var(--rule);padding:10px 0 14px}
+.cards p{margin:4px 0 0;color:var(--soft);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:400;color:var(--soft);padding:0 12px 8px 0;border-bottom:1px solid var(--ink);vertical-align:bottom}
+td{padding:8px 12px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:anywhere}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mut{color:var(--soft)}
+.terms{columns:2 320px;column-gap:32px;font-size:15px}
+.terms li{break-inside:avoid}
+.bar{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px}
+.copy{font:700 14px "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;min-height:44px;padding:0 18px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.copy:hover{background:var(--ink);color:var(--bg)}
+.copy:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+#msg{font-size:14px;color:var(--soft);margin-right:8px}
+code{font:13px/1.4 ui-monospace,"SF Mono",Menlo,monospace;background:var(--code);padding:1px 4px;overflow-wrap:anywhere}
+footer{font-size:13px;color:var(--soft)}
+footer .wrap{border-top:1px solid var(--rule);padding-top:14px}
+footer p{margin:0 0 6px;max-width:100ch}
+@media(max-width:900px){.sec{grid-template-columns:minmax(0,1fr);row-gap:8px}.side{display:contents}.side .no{order:-1}.side h2{order:0}.side .how{order:1}.main{order:2}.side .say{order:3}}
+@media(max-width:600px){
+  body{font-size:16px}
+  .map a{grid-template-columns:2em minmax(0,1fr)}.map span{grid-column:2}
+  .multi{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.multi .fig{height:180px}
+  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}
+  .stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--soft);font-size:13px}
+  .stack td.set{padding-inline-start:0;font-weight:700}.stack td.set::before{display:none}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <h1>Values or Habits?: what we found so far</h1>
+    <p class="meta">ETH Deep Learning group project, state of 16 Dec 2026. Do ICU models use <i>when and how often</i> tests are taken, and what happens to their predictions when that changes? Five models (GRU, GRU-D, ODE-RNN, Transformer, TCN), two tasks (sepsis, mortality). The sections, most important first:</p>
+    <ol class="map">
+      <li><a href="#bg"><i>0</i><b>Background</b><span>what the "pattern" is, how we change it, what we read</span></a></li>
+      <li class="red"><a href="#risk"><i>1</i><b>Risk falls, ranking holds</b><span id="m1"></span></a></li>
+      <li><a href="#blind"><i>2</i><b>The usual check is blind</b><span>the removal check M2 misses even a strong planted habit</span></a></li>
+      <li><a href="#ruler"><i>3</i><b>How big it is</b><span>every real model reacts less than a small planted habit</span></a></li>
+      <li><a href="#rq1"><i>4</i><b>What the pattern adds</b><span>little on top of the values, though it predicts on its own</span></a></li>
+      <li><a href="#arch"><i>5</i><b>Five architectures</b><span>all learn a planted habit; they differ less than their intervals</span></a></li>
+      <li><a href="#rq3"><i>6</i><b>Gain against shift</b><span>gaining more from the pattern does not mean shifting more</span></a></li>
+      <li><a href="#tcn"><i>7</i><b>TCN at hospital 2</b><span>its values-only model collapses</span></a></li>
+      <li><a href="#fix"><i>8</i><b>A training fix?</b><span>training with random removal does not remove the shift</span></a></li>
+      <li><a href="#decide"><i>9</i><b>What to decide</b><span>six decisions before the report</span></a></li>
+      <li><a href="#house"><i>10</i><b>Branches and pull requests</b><span>where the work sits</span></a></li>
+    </ol>
+  </div>
+</header>
+
+<section class="band" id="bg">
+  <div class="wrap sec one">
+    <p class="no">0</p>
+    <h2>Background</h2>
+    <div class="cards">
+      <div><h3>The measurement pattern</h3><p>When and how often each variable is measured: a mask m (measured this hour or not) and δ (hours since the last value). Sicker patients get tested more.</p></div>
+      <div><h3>Three versions of each model</h3><p><code>values</code> sees the values only, <code>pattern</code> only m and δ, <code>all</code> both. Comparing them tells what the pattern adds.</p></div>
+      <div><h3>How we change the pattern</h3><p>Remove tests (at random, or where the patient's state suggests), or thin hospital-1 patients to hospital 2's lower test rates. "Only the pattern": values kept, only m and δ changed.</p></div>
+      <div><h3>What we read</h3><p>AUROC: does the model still rank sick above healthy? Predicted risk: does the number itself move? A planted habit (more tests for one group, strength s) is our ruler.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="risk">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">1 · RQ2</p>
+      <h2>With fewer tests the predicted sepsis risk falls; the ranking hardly moves</h2>
+      <p class="how">Hospital-1 sepsis patients thinned to hospital 2's test rates. Left: change of the predicted odds when only m and δ are thinned. Right: change of AUROC (full thinning). Below 0 is a drop; lines are 95% intervals.</p>
+      <ul class="say">
+        <li id="s1a"></li>
+        <li id="s1b"></li>
+        <li>So hospital 2, which tests less, gets lower risk scores for the same patients.</li>
+      </ul>
+    </div>
+    <div class="main duo">
+      <div><div class="lg"><span>predicted odds of sepsis, % change</span></div><div class="fig" id="f_odds"><svg role="img" aria-label="Change of predicted odds per model"></svg><div class="tip"></div></div></div>
+      <div><div class="lg"><span>AUROC change (the axis goes to −0.10)</span></div><div class="fig" id="f_auc"><svg role="img" aria-label="Change of AUROC per model"></svg><div class="tip"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="blind">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">2 · RQ2</p>
+      <h2>The usual removal check cannot see such an effect</h2>
+      <p class="how">Mortality models trained with a planted testing habit of strength s (s = 1: no habit). Black: AUROC change when the habit is switched off at test time. Grey: what the removal check M2 reports.</p>
+      <ul class="say">
+        <li>At s = 2 the habit is worth about 0.18 AUROC; M2 stays within ±0.01.</li>
+        <li>So "M2 = 0" for all five real models says nothing about whether they react.</li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="lg"><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--ink);stroke-width:2"/></svg>habit switched off</span><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--grey);stroke-width:2"/></svg>removal check M2</span></div>
+      <div class="multi" id="f_m2"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ruler">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">3 · RQ2</p>
+      <h2>Every real model reacts less than a small planted habit</h2>
+      <p class="how">Mortality, 10% of tests removed at random, only m and δ changed. Points: change of the predicted log-odds of models with a planted habit of strength s. Dashed line and band: the real model.</p>
+      <ul class="say">
+        <li>The stronger the planted habit, the further the risk falls: the readout works.</li>
+        <li>Every real model sits above (less negative than) its s = 1.1 point.</li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="lg"><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--ink);stroke-width:2"/><circle cx="13" cy="6" r="4" style="fill:var(--ink)"/></svg>planted habit, strength s</span><span><svg width="26" height="12" aria-hidden="true"><rect x="0" y="2" width="26" height="8" style="fill:var(--band)"/><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3"/></svg>real model</span></div>
+      <div class="multi" id="f_ruler"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="rq1">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">4 · RQ1</p>
+      <h2>The pattern adds little on top of the values</h2>
+      <p class="how">AUROC change from the <code>all</code> model when the pattern is taken away (black, with 95% interval) and when the values are taken away (grey). Sepsis: hours before onset.</p>
+      <ul class="say">
+        <li id="s4a"></li>
+        <li id="s4b"></li>
+      </ul>
+    </div>
+    <div class="main duo">
+      <div><div class="lg"><span><i style="display:inline-block;width:12px;height:12px;background:var(--ink)"></i>pattern taken away</span><span><i style="display:inline-block;width:12px;height:12px;background:var(--grey)"></i>values taken away</span></div><div class="fig" id="f_rq1m"><svg role="img" aria-label="Mortality: AUROC change without pattern or values"></svg><div class="tip"></div></div></div>
+      <div><div class="lg"><span>&nbsp;</span></div><div class="fig" id="f_rq1s"><svg role="img" aria-label="Sepsis: AUROC change without pattern or values"></svg><div class="tip"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="arch">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">5 · Architectures (D31)</p>
+      <h2>All five architectures learn a planted habit; the <code>values</code> versions never do</h2>
+      <p class="how">Mortality models trained with heart rate tested more often for patients who die (strength s). AUROC change when that habit is switched off at test time. Black: <code>all</code>; grey dashed: <code>values</code>.</p>
+      <ul class="say">
+        <li>Luca's prediction H4 holds from s = 1.1.</li>
+        <li>H1-H3 (Transformer gains more than the GRU; it is hurt by state-dependent removal; the TCN reacts most) do not: the five differ less than their intervals.</li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="lg"><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--ink);stroke-width:2"/></svg><code>all</code></span><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--grey);stroke-width:2;stroke-dasharray:5 3"/></svg><code>values</code></span></div>
+      <div class="multi" id="f_planted"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="rq3">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">6 · RQ3, exploratory</p>
+      <h2>Gaining more from the pattern does not mean shifting more</h2>
+      <p class="how">One dot per model. Right: more AUROC gained from the pattern (sepsis, before onset). Down: a larger fall of the predicted log-odds when only the pattern is thinned (section 1). Lines: 95% intervals.</p>
+      <ul class="say">
+        <li id="s6a"></li>
+        <li>The Transformer gains as much as the ODE-RNN but falls a quarter as far.</li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="lg"><span><svg width="26" height="12" aria-hidden="true"><circle cx="13" cy="6" r="5" style="fill:var(--ink)"/></svg>new model</span><span><svg width="26" height="12" aria-hidden="true"><circle cx="13" cy="6" r="5" style="fill:var(--grey)"/></svg>core model</span></div>
+      <div class="fig tall" id="f_sc"><svg role="img" aria-label="Gain from the pattern against the fall of predicted risk"></svg><div class="tip"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="tcn">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">7 · RQ3, exploratory</p>
+      <h2>The TCN's values-only model collapses at hospital 2</h2>
+      <p class="how">Sepsis models trained at hospital 1: AUROC before onset at hospital 1 (left) and hospital 2 (right), one line per version.</p>
+      <ul class="say">
+        <li id="s7a"></li>
+        <li>So its large pattern gain at hospital 2 is the values model failing, not the pattern helping.</li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="lg"><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--ink);stroke-width:2"/></svg><code>all</code></span><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--grey);stroke-width:2;stroke-dasharray:5 3"/></svg><code>values</code></span><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--grey);stroke-width:2;stroke-dasharray:1 3"/></svg><code>pattern</code></span></div>
+      <div class="multi" id="f_tr"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="fix">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">8 · RQ2, a fix (E8)</p>
+      <h2>Training with random removal does not remove the shift</h2>
+      <p class="how">The fall of section 1 (log-odds, only the pattern thinned) for models trained normally (grey) and with a random 0-30% of each patient's tests removed every epoch (black).</p>
+      <ul class="say">
+        <li>The fall stays: only the ODE-RNN's shrinks, by about a fifth.</li>
+        <li>AUROC is unchanged, so a targeted version (E8b) is still open.</li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="lg"><span><i style="display:inline-block;width:12px;height:12px;background:var(--grey)"></i>trained normally</span><span><i style="display:inline-block;width:12px;height:12px;background:var(--ink)"></i>trained with random removal</span></div>
+      <div class="fig" id="f_aug"><svg role="img" aria-label="Fall of predicted risk with and without augmentation"></svg><div class="tip"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="decide">
+  <div class="wrap sec one">
+    <p class="no">9</p>
+    <h2>What to decide before the report</h2>
+    <div class="cards">
+      <div><h3>The questions' wording (D32)</h3><p>Agree in the group, then with Sarah. It is on <code>main</code>, marked proposed.</p></div>
+      <div><h3>The RQ2 measure (D33)</h3><p>Risk readout with its ruler as the main measure; M2 as the check that is blind. Agree with Luca.</p></div>
+      <div><h3>"No effect" (L3)</h3><p>Set a margin, or say "at most a planted habit of strength 1.1" instead.</p></div>
+      <div><h3>Two open runs</h3><p>E8b (targeted training) and Parthiv's P2 (train on thinned records): about a day each, or drop.</p></div>
+      <div><h3>Pull requests</h3><p>Merge #9 and #11; Luca closes or updates #12; then ours (section 10).</p></div>
+      <div><h3>Who writes what</h3><p>Split the report by section; everything is listed in <code>docs/current/conclusions.md</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="house">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">10</p>
+      <h2>Branches and pull requests</h2>
+      <p class="how">Branches on GitHub with work that is not on <code>main</code>.</p>
+      <ul class="say">
+        <li id="s10"></li>
+        <li>Names (E8, D31, C_ff, ...) are listed in <code>docs/current/labels.md</code>.</li>
+      </ul>
+    </div>
+    <div class="main"><table class="stack" id="br"><thead><tr><th>Branch</th><th>Who</th><th>Commits</th><th>Pull request</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap sec one">
+    <div class="bar"><h2>Terms</h2><span><span id="msg" aria-live="polite"></span><button class="copy" id="copy" type="button">Copy summary</button></span></div>
+    <ul class="terms">
+      <li><b>AUROC:</b> how well a model ranks patients with the outcome above those without (0.5 chance, 1 perfect).</li>
+      <li><b>Odds, log-odds:</b> the model's predicted risk p as p/(1−p), and its logarithm; −0.2 log-odds is about −18% odds.</li>
+      <li><b>Δmask (M1):</b> AUROC of <code>all</code> minus <code>values</code>: what the pattern adds.</li>
+      <li><b>M2:</b> extra AUROC loss when tests are removed where the patient's state suggests rather than at random, <code>all</code> minus <code>values</code>.</li>
+      <li><b>Planted habit, strength s:</b> a variable is kept s times more often for one group in training; s = 1 is no habit.</li>
+      <li><b>Hospital 1, 2:</b> the two hospital systems of PhysioNet 2019 sepsis (Reyna et al. 2020). Mortality: PhysioNet 2012 (Silva et al. 2012).</li>
+      <li><b>D31, H1-H4:</b> Luca's plan to run Transformer and TCN through the full protocol, and his predictions for them.</li>
+      <li><b>E8, E8b:</b> training with random removal; its version aimed at the 9 variables whose rates differ most between hospitals.</li>
+      <li><b>95% interval:</b> from 1000 resamples of the test patients; numbers are means of 3 training seeds.</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">
+  <p>Sources: <code>results/measures.csv</code>, <code>results/runs.csv</code> (core models), <code>results/extension_models/</code>, <code>results/removal_calibration/</code>, git and GitHub on 16 Dec. Every experiment, its status and its folder: <code>docs/current/conclusions.md</code>. Built by <code>results/overview/build_data.py</code>. Data: PhysioNet (Goldberger et al. 2000).</p>
+</div></footer>
+
+<template id="md">**Values or Habits?: what we found so far (16 Dec)**
+
+1. With fewer tests (hospital 1 thinned to hospital 2's rates) the predicted sepsis odds fall {ODDS}; AUROC moves by only {AUC}.
+2. The removal check M2 is blind: it stays at 0 even for a planted habit worth 0.18 AUROC.
+3. Every real model reacts less than a model with a small planted habit (s = 1.1).
+4. The pattern adds little to the values (sepsis +0.03 to +0.05 AUROC, mortality 0 to +0.01).
+5. All five architectures learn a planted habit (H4); otherwise they differ less than their intervals (H1-H3 fail).
+6. Gain from the pattern does not predict the shift (Spearman -0.5, n = 5).
+7. The TCN's values-only model collapses at hospital 2.
+8. Training with random removal does not remove the shift.
+Overview of every experiment: docs/current/conclusions.md</template>
+
+<script>
+{
+  const D = {"names":{"gru":"GRU","grud":"GRU-D","odernn":"ODE-RNN","transformer":"Transformer","tcn":"TCN"},"models":["gru","grud","odernn","transformer","tcn"],"rq2":[{"model":"gru","odds":[-16.0291,-17.0241,-15.0596],"auroc":-0.0191},{"model":"grud","odds":[-18.6476,-19.7409,-17.5304],"auroc":-0.0292},{"model":"odernn","odds":[-30.3133,-31.0253,-29.6087],"auroc":-0.0243},{"model":"transformer","odds":[-9.1091,-9.836,-8.368],"auroc":-0.0199},{"model":"tcn","odds":[-22.7227,-23.5444,-21.8594],"auroc":-0.0236}],"m2":[{"model":"gru","off":[[1.0,0.0012,-0.0024,0.0045],[1.1,-0.0023,-0.0078,0.0029],[1.25,-0.0346,-0.0454,-0.024],[1.5,-0.1071,-0.126,-0.0892],[2.0,-0.1781,-0.204,-0.1563]],"m2":[[1.0,0.0008,-0.0028,0.0044],[1.1,-0.0028,-0.0063,0.0006],[1.25,-0.0017,-0.0057,0.0024],[1.5,-0.0021,-0.0078,0.0035],[2.0,-0.0036,-0.0092,0.0015]]},{"model":"grud","off":[[1.0,0.0035,-0.0017,0.0084],[1.1,-0.0002,-0.0089,0.009],[1.25,-0.0216,-0.0335,-0.0087],[1.5,-0.084,-0.1013,-0.0661],[2.0,-0.1698,-0.195,-0.1464]],"m2":[[1.0,0.0025,-0.0021,0.0071],[1.1,-0.0014,-0.0067,0.0037],[1.25,-0.0007,-0.0062,0.0046],[1.5,-0.0059,-0.0112,-0.0006],[2.0,-0.0048,-0.01,0.0002]]},{"model":"odernn","off":[[1.0,0.0004,-0.0036,0.0035],[1.1,-0.0019,-0.0058,0.0019],[1.25,-0.0135,-0.0194,-0.0077],[1.5,-0.0741,-0.09,-0.0579],[2.0,-0.1803,-0.2069,-0.1553]],"m2":[[1.0,-0.0017,-0.0044,0.001],[1.1,0.0016,-0.0018,0.0055],[1.25,-0.0029,-0.007,0.0013],[1.5,0.0007,-0.0067,0.0082],[2.0,-0.0036,-0.0102,0.0024]]}],"ruler":[{"model":"gru","plant":[[1.0,-0.0299,-0.037,-0.0226],[1.1,-0.2443,-0.2537,-0.235],[1.25,-0.4984,-0.513,-0.4842]],"real":[-0.0642,-0.0715,-0.0571]},{"model":"grud","plant":[[1.0,0.0289,0.0176,0.039],[1.1,-0.1288,-0.1427,-0.1173],[1.25,-0.2928,-0.3065,-0.2787]],"real":[-0.0532,-0.0662,-0.0416]},{"model":"odernn","plant":[[1.0,0.0192,0.0161,0.0223],[1.1,-0.0138,-0.0181,-0.0091],[1.25,-0.1004,-0.1082,-0.0922]],"real":[0.0283,0.0242,0.0323]},{"model":"transformer","plant":[[1.0,-0.0419,-0.0506,-0.0324],[1.1,-0.2304,-0.2402,-0.2213],[1.25,-0.4953,-0.5102,-0.4803]],"real":[-0.0267,-0.0344,-0.0189]},{"model":"tcn","plant":[[1.0,-0.0843,-0.0923,-0.076],[1.1,-0.2701,-0.2815,-0.2588],[1.25,-0.5038,-0.5173,-0.4899]],"real":[-0.092,-0.1001,-0.0838]}],"rq1":[{"task":"mortality","model":"gru","all":0.8697,"no_pattern":[-0.0092,-0.0174,-0.0015],"no_values":-0.0995},{"task":"mortality","model":"grud","all":0.8723,"no_pattern":[-0.0124,-0.0205,-0.0044],"no_values":-0.1141},{"task":"mortality","model":"odernn","all":0.8616,"no_pattern":[-0.004,-0.0124,0.0039],"no_values":-0.1269},{"task":"mortality","model":"transformer","all":0.871,"no_pattern":[-0.0059,-0.0149,0.0027],"no_values":-0.1044},{"task":"mortality","model":"tcn","all":0.8643,"no_pattern":[0.0005,-0.0091,0.01],"no_values":-0.114},{"task":"sepsis","model":"gru","all":0.7581,"no_pattern":[-0.0289,-0.0546,-0.0052],"no_values":-0.0447},{"task":"sepsis","model":"grud","all":0.7546,"no_pattern":[-0.0262,-0.0513,-0.0033],"no_values":-0.0426},{"task":"sepsis","model":"odernn","all":0.7573,"no_pattern":[-0.0426,-0.0637,-0.022],"no_values":-0.0516},{"task":"sepsis","model":"transformer","all":0.767,"no_pattern":[-0.0358,-0.0589,-0.0133],"no_values":-0.0516},{"task":"sepsis","model":"tcn","all":0.7595,"no_pattern":[-0.047,-0.0721,-0.022],"no_values":-0.0392}],"planted":[{"model":"gru","all":[[1.0,-0.0007,-0.0028,0.0009],[1.05,-0.0037,-0.006,-0.0015],[1.1,-0.0311,-0.0388,-0.0242],[1.2,-0.142,-0.164,-0.1216]],"values":[[1.0,-0.0009,-0.0029,0.0005],[1.05,-0.0009,-0.0029,0.0004],[1.1,-0.0009,-0.0028,0.0003],[1.2,-0.0009,-0.0027,0.0004]]},{"model":"grud","all":[[1.0,-0.0008,-0.0026,0.0006],[1.05,-0.0036,-0.0059,-0.0013],[1.1,-0.021,-0.0267,-0.0152],[1.2,-0.1184,-0.1365,-0.1002]],"values":[[1.0,-0.0012,-0.0039,0.0006],[1.05,-0.0011,-0.0038,0.0007],[1.1,-0.0012,-0.0039,0.0006],[1.2,-0.0012,-0.0039,0.0006]]},{"model":"odernn","all":[[1.0,-0.0009,-0.003,0.0007],[1.05,-0.0023,-0.0047,-0.0003],[1.1,-0.0072,-0.0108,-0.0034],[1.2,-0.098,-0.1143,-0.0821]],"values":[[1.0,-0.0014,-0.0048,0.0007],[1.05,-0.001,-0.0035,0.0006],[1.1,-0.0013,-0.0044,0.0008],[1.2,-0.0013,-0.0048,0.001]]},{"model":"transformer","all":[[1.0,0.0001,-0.0022,0.0019],[1.05,-0.0017,-0.004,0.0003],[1.1,-0.0092,-0.0125,-0.0059],[1.2,-0.1183,-0.1366,-0.0995]],"values":[[1.0,-0.0006,-0.0027,0.0009],[1.05,-0.0005,-0.0026,0.001],[1.1,-0.0007,-0.0029,0.0008],[1.2,-0.0008,-0.0031,0.0007]]},{"model":"tcn","all":[[1.0,0.0004,-0.0011,0.0018],[1.05,-0.0014,-0.0032,0.0004],[1.1,-0.0069,-0.0098,-0.0042],[1.2,-0.0643,-0.0765,-0.0534]],"values":[[1.0,-0.001,-0.0033,0.0007],[1.05,-0.001,-0.0034,0.0007],[1.1,-0.0011,-0.0035,0.0006],[1.2,-0.0011,-0.0035,0.0005]]}],"transfer":[{"model":"gru","inputs":"values","h1":0.7292,"h2":0.6914},{"model":"gru","inputs":"pattern","h1":0.7134,"h2":0.6743},{"model":"gru","inputs":"all","h1":0.7581,"h2":0.6984},{"model":"grud","inputs":"values","h1":0.7284,"h2":0.6945},{"model":"grud","inputs":"pattern","h1":0.712,"h2":0.6748},{"model":"grud","inputs":"all","h1":0.7546,"h2":0.6934},{"model":"odernn","inputs":"values","h1":0.7147,"h2":0.679},{"model":"odernn","inputs":"pattern","h1":0.7057,"h2":0.6641},{"model":"odernn","inputs":"all","h1":0.7573,"h2":0.704},{"model":"transformer","inputs":"values","h1":0.7312,"h2":0.6993},{"model":"transformer","inputs":"pattern","h1":0.7154,"h2":0.6427},{"model":"transformer","inputs":"all","h1":0.767,"h2":0.726},{"model":"tcn","inputs":"values","h1":0.7125,"h2":0.5654},{"model":"tcn","inputs":"pattern","h1":0.7203,"h2":0.6601},{"model":"tcn","inputs":"all","h1":0.7595,"h2":0.6493}],"scatter":[{"model":"gru","x":[0.0289,0.0052,0.0546],"y":[-0.1734,-0.1851,-0.1619]},{"model":"grud","x":[0.0262,0.0033,0.0513],"y":[-0.205,-0.2185,-0.1915]},{"model":"odernn","x":[0.0426,0.022,0.0637],"y":[-0.3594,-0.3698,-0.3494]},{"model":"transformer","x":[0.0358,0.0133,0.0589],"y":[-0.0943,-0.1023,-0.0862]},{"model":"tcn","x":[0.047,0.022,0.0721],"y":[-0.2558,-0.2662,-0.2448]}],"rho":-0.5,"augment":[{"model":"gru","none":{"cff":[-0.1747,-0.1866,-0.1632],"auroc":0.7581},"aug":{"cff":[-0.1843,-0.1962,-0.173],"auroc":0.7628}},{"model":"grud","none":{"cff":[-0.2064,-0.2199,-0.1927],"auroc":0.7543},"aug":{"cff":[-0.1883,-0.1999,-0.1769],"auroc":0.7619}},{"model":"odernn","none":{"cff":[-0.3612,-0.3714,-0.3511],"auroc":0.7524},"aug":{"cff":[-0.2796,-0.2883,-0.2707],"auroc":0.7494}}],"holds":{"H1":false,"H2":false,"H3":false,"H4":true},"branches":[{"branch":"claude/project-thread-as2so1","ahead":5,"author":"Luca Bachmann","date":"2026-12-05","pr":{"n":12,"draft":true,"title":"Plan and driver: Transformer and TCN through the full protocol (D31, proposed)"}},{"branch":"claude/project-thread-r09s4z","ahead":1,"author":"Luca Bachmann","date":"2026-11-26","pr":{"n":9,"draft":false,"title":"Log the results meeting with Sarah (26 Nov): checked notes and open items"}},{"branch":"giulio/transformer-experiments","ahead":4,"author":"Giulio","date":"2026-12-02","pr":{"n":11,"draft":false,"title":"Compare Transformer, LSTM and causal TCN extensions on mortality and sepsis"}},{"branch":"matteo/labels","ahead":3,"author":"mpelossi","date":"2026-12-16","pr":null},{"branch":"matteo/removal-calibration","ahead":44,"author":"mpelossi","date":"2026-12-07","pr":null},{"branch":"matteo/rq2-architectures","ahead":75,"author":"mpelossi","date":"2026-12-16","pr":null}],"merged":10};
+  const N = D.names, NEW = new Set(["transformer", "tcn"]);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const sg = (v, d = 3) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d);
+  const rng = (a, d = 2) => `${Math.min(...a).toFixed(d)} to ${Math.max(...a).toFixed(d)}`;
+  const set = (id, t) => { document.getElementById(id).textContent = t; };
+
+  /* text that carries numbers */
+  const odds = D.rq2.map(r => -r.odds[0]), dauc = D.rq2.map(r => -r.auroc);
+  set("s1a", `Every model predicts less sepsis: ${Math.min(...odds).toFixed(0)}% (Transformer) to ${Math.max(...odds).toFixed(0)}% (ODE-RNN) lower odds.`);
+  set("s1b", `AUROC drops by ${Math.min(...dauc).toFixed(3)} to ${Math.max(...dauc).toFixed(3)} only.`);
+  const oddsTxt = `${Math.min(...odds).toFixed(0)}-${Math.max(...odds).toFixed(0)}%`, aucTxt = `${Math.min(...dauc).toFixed(2)}-${Math.max(...dauc).toFixed(2)}`;
+  set("m1", `fewer tests: predicted sepsis odds drop ${oddsTxt}, AUROC by ${aucTxt}`);
+  const span = a => `${sg(Math.min(...a), 2)} to ${sg(Math.max(...a), 2)}`;
+  const np = t => D.rq1.filter(r => r.task === t).map(r => r.no_pattern[0]), nv = t => D.rq1.filter(r => r.task === t).map(r => r.no_values);
+  set("s4a", `Without the pattern: ${span(np("mortality"))} AUROC (mortality), ${span(np("sepsis"))} (sepsis).`);
+  set("s4b", `Without the values: ${span(nv("mortality"))} and ${span(nv("sepsis"))}. The pattern alone still predicts well above chance.`);
+  set("s6a", `Spearman rank correlation ${D.rho.toFixed(2)} with n = 5: no clear link.`);
+  const tv = D.transfer.find(t => t.model === "tcn" && t.inputs === "values"), others = D.transfer.filter(t => t.model !== "tcn" && t.inputs === "values").map(t => t.h2);
+  set("s7a", `TCN values-only: ${tv.h1.toFixed(3)} → ${tv.h2.toFixed(3)}; the other four stay at ${rng(others)}.`);
+  const own = D.branches.filter(b => b.branch.startsWith("matteo/"));
+  set("s10", `${D.branches.length} branches carry work not on main; ${D.branches.filter(b => b.pr).length} have an open pull request, our ${own.length} do not yet. ${D.merged} more are merged and can be deleted.`);
+  document.querySelector("#br tbody").innerHTML = D.branches.map(b => `<tr><td class="set">${esc(b.branch).replace(/([\/-])/g, "$1<wbr>")}</td><td>${esc(b.author)}, ${esc(b.date)}</td><td class="n">${b.ahead}</td><td>${b.pr ? `#${b.pr.n}${b.pr.draft ? " (draft)" : ""} <span class="mut">${esc(b.pr.title)}</span>` : '<span class="mut">none yet</span>'}</td></tr>`).join("");
+
+  /* chart plumbing */
+  const charts = [];
+  const ticks = (lo, hi, n) => { const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), e = [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= raw) || p * 10; const out = []; for (let v = Math.ceil(lo / e - 1e-9) * e; v <= hi + 1e-9; v += e) out.push(+v.toFixed(6)); return out; };
+  const tip = (f, ev) => { const t = f.querySelector(".tip"), el = ev.target.closest("[data-tip]"); if (!el) { t.style.display = "none"; return; } t.innerHTML = el.dataset.tip; t.style.display = "block"; const b = f.getBoundingClientRect(), x = ev.clientX - b.left, w = t.offsetWidth; t.style.left = (x + 12 + w > b.width ? Math.max(0, x - w - 12) : x + 12) + "px"; t.style.top = Math.max(0, ev.clientY - b.top - 44) + "px"; };
+  const add = (f, drawer) => { charts.push({f, drawer}); f.addEventListener("pointermove", e => tip(f, e)); f.addEventListener("pointerdown", e => tip(f, e)); f.addEventListener("pointerleave", () => { f.querySelector(".tip").style.display = "none"; }); };
+  const panel = (host, label, drawer) => { const f = document.createElement("div"); f.className = "fig"; f.innerHTML = `<svg role="img" aria-label="${esc(label)}"></svg><div class="tip"></div>`; host.appendChild(f); add(f, drawer); };
+  const yaxis = (m, W, Y, lo, hi, n, fmt) => { let h = ""; for (const v of ticks(lo, hi, n)) h += `<line class="${Math.abs(v) < 1e-9 ? "zero" : "grid"}" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`; return h; };
+
+  /* vertical bars from 0; a negative value goes down. items: {label, groups: [{v, lo, hi, fill, tip}]} */
+  const bars = (items, lo, hi, fmt, opt = {}) => (W, H) => {
+    const narrow = W < 360, m = {l: 44, r: 6, t: opt.title ? 26 : 8, b: 30}, Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+    let h = yaxis(m, W, Y, lo, hi, 4, fmt);
+    const cw = (W - m.l - m.r) / items.length;
+    items.forEach((it, i) => {
+      const k = it.groups.length, bw = Math.min(28, cw * .6 / k), x0 = m.l + cw * i + cw / 2 - bw * k / 2 - (k - 1) * 1;
+      it.groups.forEach((g, j) => {
+        const x = x0 + j * (bw + 2), y0 = Y(0), y1 = Y(g.v);
+        h += `<rect x="${x}" y="${Math.min(y0, y1)}" width="${bw}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="2" style="fill:${g.fill}"/>`;
+        if (g.lo !== undefined) h += `<line x1="${x + bw / 2}" x2="${x + bw / 2}" y1="${Y(g.lo)}" y2="${Y(g.hi)}" style="stroke:var(--soft);stroke-width:1.5"/>`;
+        h += `<rect x="${x - 3}" y="${m.t}" width="${bw + 6}" height="${H - m.t - m.b}" fill="transparent" data-tip="${esc(g.tip)}"/>`;
+      });
+      const lab = narrow ? it.label.replace("Transformer", "Transf.").replace("ODE-RNN", "ODE") : it.label;
+      h += `<text class="${it.ink ? "ink" : ""}" x="${m.l + cw * i + cw / 2}" y="${H - 8}" text-anchor="middle">${lab}</text>`;
+    });
+    if (opt.title) h += `<text class="t" x="0" y="14">${opt.title}</text>`;
+    return h;
+  };
+
+  /* section 1 */
+  const ol = Math.min(...D.rq2.map(r => r.odds[1])) * 1.1;
+  add(document.getElementById("f_odds"), bars(D.rq2.map(r => ({label: N[r.model], ink: true, groups: [{v: r.odds[0], lo: r.odds[1], hi: r.odds[2], fill: "var(--red)", tip: `<b>${N[r.model]}</b><br>odds ${sg(r.odds[0], 1)}% [${sg(r.odds[1], 1)}, ${sg(r.odds[2], 1)}]`}]})), ol, 0, v => `${v.toFixed(0)}%`));
+  add(document.getElementById("f_auc"), bars(D.rq2.map(r => ({label: N[r.model], ink: true, groups: [{v: r.auroc, fill: "var(--ink)", tip: `<b>${N[r.model]}</b><br>AUROC ${sg(r.auroc)}`}]})), -0.1, 0, v => v.toFixed(Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 3 : 2)));
+
+  /* line panels: series [{pts: [[x, v, lo, hi]], style, dot}], ref {v, lo, hi}, xs ticks */
+  const lines = (title, series, xs, xfmt, lo, hi, ref, yfmt) => (W, H) => {
+    const m = {l: 44, r: 10, t: 24, b: 24}, x0 = xs[0], x1 = xs[xs.length - 1];
+    const X = x => m.l + (x - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+    let h = `<text class="t" x="0" y="14">${title}</text>` + yaxis(m, W, Y, lo, hi, 3, yfmt);
+    for (const x of xs) h += `<text x="${X(x)}" y="${H - 6}" text-anchor="${x === x0 ? "start" : x === x1 ? "end" : "middle"}">${xfmt(x)}</text>`;
+    if (ref) h += `<rect x="${m.l}" y="${Y(ref.hi)}" width="${W - m.l - m.r}" height="${Math.max(1, Y(ref.lo) - Y(ref.hi))}" style="fill:var(--band)"/><line x1="${m.l}" x2="${W - m.r}" y1="${Y(ref.v)}" y2="${Y(ref.v)}" style="stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3"/><rect x="${m.l}" y="${Y(ref.v) - 8}" width="${W - m.l - m.r}" height="16" fill="transparent" data-tip="${esc(ref.tip)}"/>`;
+    for (const s of series) {
+      h += `<path d="M${s.pts.map(p => X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("L")}" fill="none" style="${s.style};stroke-width:2"/>`;
+      for (const p of s.pts) {
+        if (s.ci && p[2] !== undefined) h += `<line x1="${X(p[0])}" x2="${X(p[0])}" y1="${Y(p[2])}" y2="${Y(p[3])}" style="stroke:var(--soft);stroke-width:1.2"/>`;
+        if (s.dot) h += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" style="fill:${s.dot}"/>`;
+        h += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="12" fill="transparent" data-tip="${esc(s.tip(p))}"/>`;
+      }
+    }
+    return h;
+  };
+
+  /* section 2: M2 blind */
+  const mlo = Math.min(...D.m2.flatMap(r => r.off.map(p => p[2]))) * 1.05, mhi = 0.02;
+  for (const r of D.m2) panel(document.getElementById("f_m2"), `${N[r.model]}: habit off and M2 by strength`, lines(N[r.model], [
+    {pts: r.m2, style: "stroke:var(--grey)", dot: "var(--grey)", ci: true, tip: p => `<b>${N[r.model]}, s ${p[0]}</b><br>M2 ${sg(p[1])} [${sg(p[2])}, ${sg(p[3])}]`},
+    {pts: r.off, style: "stroke:var(--ink)", dot: "var(--ink)", ci: true, tip: p => `<b>${N[r.model]}, s ${p[0]}</b><br>habit off ${sg(p[1])} [${sg(p[2])}, ${sg(p[3])}]`}
+  ], [1, 1.5, 2], x => `s ${x}`, mlo, mhi, null, v => v.toFixed(2)));
+
+  /* section 3: ruler */
+  const rlo = Math.min(...D.ruler.flatMap(r => r.plant.map(p => p[2]))) * 1.05, rhi = Math.max(...D.ruler.flatMap(r => [r.real[2], ...r.plant.map(p => p[3])])) + .03;
+  for (const r of D.ruler) panel(document.getElementById("f_ruler"), `${N[r.model]}: planted habits and the real model`, lines(N[r.model], [
+    {pts: r.plant, style: "stroke:var(--ink)", dot: "var(--ink)", ci: true, tip: p => `<b>${N[r.model]}, planted s ${p[0]}</b><br>${sg(p[1])} log-odds [${sg(p[2])}, ${sg(p[3])}]`}
+  ], [1, 1.1, 1.25], x => `s ${x}`, rlo, rhi, {v: r.real[0], lo: r.real[1], hi: r.real[2], tip: `<b>${N[r.model]}, real model</b><br>${sg(r.real[0])} log-odds [${sg(r.real[1])}, ${sg(r.real[2])}]`}, v => v.toFixed(1)));
+
+  /* section 4: RQ1 */
+  for (const [id, task, title] of [["f_rq1m", "mortality", "Mortality"], ["f_rq1s", "sepsis", "Sepsis, hospital 1"]]) {
+    const rs = D.rq1.filter(r => r.task === task), lo = Math.min(...rs.flatMap(r => [r.no_values, r.no_pattern[1]])) * 1.12, hi = Math.max(0.005, ...rs.map(r => r.no_pattern[2])) * 1.2;
+    add(document.getElementById(id), bars(rs.map(r => ({label: N[r.model], ink: NEW.has(r.model), groups: [
+      {v: r.no_pattern[0], lo: r.no_pattern[1], hi: r.no_pattern[2], fill: "var(--ink)", tip: `<b>${N[r.model]}</b>, pattern taken away<br>${sg(r.no_pattern[0])} [${sg(r.no_pattern[1])}, ${sg(r.no_pattern[2])}]<br>from ${r.all.toFixed(3)}`},
+      {v: r.no_values, fill: "var(--grey)", tip: `<b>${N[r.model]}</b>, values taken away<br>${sg(r.no_values)}<br>from ${r.all.toFixed(3)}`}]})), lo, hi, v => v.toFixed(Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 3 : 2), {title}));
+  }
+
+  /* section 5: planted HR */
+  const plo = Math.min(...D.planted.flatMap(r => r.all.map(p => p[1]))) * 1.1;
+  for (const r of D.planted) panel(document.getElementById("f_planted"), `${N[r.model]}: AUROC change with the habit off`, lines(N[r.model], [
+    {pts: r.values, style: "stroke:var(--grey);stroke-dasharray:5 3", dot: "var(--grey)", tip: p => `<b>${N[r.model]}, values, s ${p[0]}</b><br>${sg(p[1])} [${sg(p[2])}, ${sg(p[3])}]`},
+    {pts: r.all, style: "stroke:var(--ink)", dot: "var(--ink)", tip: p => `<b>${N[r.model]}, all, s ${p[0]}</b><br>${sg(p[1])} [${sg(p[2])}, ${sg(p[3])}]`}
+  ], [1, 1.1, 1.2], x => `s ${x}`, plo, 0.01, null, v => v.toFixed(2)));
+
+  /* section 6: scatter */
+  add(document.getElementById("f_sc"), (W, H) => {
+    const narrow = W < 520, m = {l: 48, r: 16, t: 24, b: 40}, P = D.scatter;
+    const xhi = Math.max(...P.map(p => p.x[2])) * 1.04, ylo = Math.min(...P.map(p => p.y[1])) * 1.08;
+    const X = v => m.l + v / xhi * (W - m.l - m.r), Y = v => m.t + (0 - v) / (0 - ylo) * (H - m.t - m.b);
+    let h = `<text x="${m.l}" y="12">↓ predicted risk falls further (log-odds)</text>` + yaxis(m, W, Y, ylo, 0, 4, v => v === 0 ? "0" : v.toFixed(1));
+    for (const v of ticks(0, xhi, narrow ? 3 : 5)) h += `<text x="${X(v)}" y="${H - m.b + 16}" text-anchor="middle">${v === 0 ? "0" : "+" + v.toFixed(2)}</text>`;
+    h += `<text x="${W - m.r}" y="${H - 4}" text-anchor="end">gain from the pattern (AUROC) →</text>`;
+    const placed = [];
+    for (const p of [...P].sort((a, b) => b.y[0] - a.y[0])) {
+      const c = NEW.has(p.model) ? "var(--ink)" : "var(--grey)", cx = X(p.x[0]), cy = Y(p.y[0]);
+      const w = N[p.model].length * 7.5;
+      let ly = cy - 8;
+      if (placed.some(q => Math.abs(q.y - ly) < 24 && cx + 9 < q.x + q.w + 20 && q.x < cx + 9 + w + 20)) ly = cy + 20;
+      placed.push({x: cx + 9, y: ly, w});
+      h += `<line x1="${X(p.x[1])}" x2="${X(p.x[2])}" y1="${cy}" y2="${cy}" style="stroke:${c};stroke-width:1.5"/><line x1="${cx}" x2="${cx}" y1="${Y(p.y[1])}" y2="${Y(p.y[2])}" style="stroke:${c};stroke-width:1.5"/><circle cx="${cx}" cy="${cy}" r="6" style="fill:${c};stroke:var(--bg);stroke-width:2"/><text class="${NEW.has(p.model) ? "ink" : ""}" x="${cx + 9}" y="${ly}">${N[p.model]}</text><circle cx="${cx}" cy="${cy}" r="16" fill="transparent" data-tip="<b>${N[p.model]}</b><br>gain ${sg(p.x[0])} [${sg(p.x[1])}, ${sg(p.x[2])}]<br>fall ${sg(p.y[0])} [${sg(p.y[1])}, ${sg(p.y[2])}]"/>`;
+    }
+    return h;
+  });
+
+  /* section 7: TCN transfer */
+  const tvs = D.transfer.flatMap(t => [t.h1, t.h2]), tlo = Math.min(...tvs) - .01, thi = Math.max(...tvs) + .01;
+  const TS = {all: "stroke:var(--ink)", values: "stroke:var(--grey);stroke-dasharray:5 3", pattern: "stroke:var(--grey);stroke-dasharray:1 3"};
+  for (const md of D.models) panel(document.getElementById("f_tr"), `${N[md]}: AUROC at hospital 1 and 2`, (W, H) => {
+    const m = {l: 40, r: 10, t: 24, b: 24}, X = i => m.l + i * (W - m.l - m.r), Y = v => m.t + (thi - v) / (thi - tlo) * (H - m.t - m.b);
+    let h = `<text class="t" x="0" y="14">${N[md]}</text>`;
+    for (const v of ticks(tlo, thi, 3)) h += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`;
+    h += `<text x="${X(0)}" y="${H - 6}">hospital 1</text><text x="${X(1)}" y="${H - 6}" text-anchor="end">hospital 2</text>`;
+    for (const t of D.transfer.filter(t => t.model === md)) {
+      h += `<line x1="${X(0)}" x2="${X(1)}" y1="${Y(t.h1)}" y2="${Y(t.h2)}" style="${TS[t.inputs]};stroke-width:2"/>`;
+      for (const [i, v] of [[0, t.h1], [1, t.h2]]) h += `<circle cx="${X(i)}" cy="${Y(v)}" r="12" fill="transparent" data-tip="<b>${N[md]}, ${t.inputs}</b><br>hospital 1: ${t.h1.toFixed(3)}<br>hospital 2: ${t.h2.toFixed(3)}"/>`;
+    }
+    return h;
+  });
+
+  /* section 8: augmentation */
+  const alo = Math.min(...D.augment.flatMap(r => [r.none.cff[1], r.aug.cff[1]])) * 1.1;
+  add(document.getElementById("f_aug"), bars(D.augment.map(r => ({label: N[r.model], groups: [
+    {v: r.none.cff[0], lo: r.none.cff[1], hi: r.none.cff[2], fill: "var(--grey)", tip: `<b>${N[r.model]}</b>, trained normally<br>${sg(r.none.cff[0])} log-odds, AUROC ${r.none.auroc.toFixed(3)}`},
+    {v: r.aug.cff[0], lo: r.aug.cff[1], hi: r.aug.cff[2], fill: "var(--ink)", tip: `<b>${N[r.model]}</b>, random removal in training<br>${sg(r.aug.cff[0])} log-odds, AUROC ${r.aug.auroc.toFixed(3)}`}]})), alo, 0, v => v.toFixed(1)));
+
+  /* draw */
+  const draw = () => { for (const c of charts) { const s = c.f.querySelector("svg"), W = s.clientWidth, H = s.clientHeight; if (W && H) s.innerHTML = c.drawer(W, H); } };
+  const ro = new ResizeObserver(draw);
+  for (const c of charts) ro.observe(c.f.querySelector("svg"));
+
+  /* copy summary */
+  const msg = document.getElementById("msg");
+  document.getElementById("copy").addEventListener("click", () => {
+    navigator.clipboard.writeText(document.getElementById("md").content.textContent.trim().replace("{ODDS}", oddsTxt).replace("{AUC}", aucTxt))
+      .then(() => { msg.textContent = "Copied"; })
+      .catch(() => { msg.textContent = "Copy was blocked: select the text instead"; });
+  });
+}
+</script>
+</body>
+</html>
