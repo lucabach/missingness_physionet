@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RQ2 status, 16 Dec</title>
+<meta name="claude:search" content="Status report of a deep learning group project on missing measurements in ICU data: which branches and pull requests are open, which experiments were run for the second research question, and the results of running a Transformer and a TCN through the full protocol, with four predictions checked. Swiss-style report with small-multiple charts, tables and a label registry.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a status report for Matteo and the team: what is open, what we ran, what D31 found; one claim per section, how to read before each chart.
+   IDEA   Swiss International Style: black grotesque type on white, asymmetric grid, flush left, one red.
+   PICTURE big figures climbing to the finding (1 of 4 predictions held, red), then the branch table and the D31 charts.
+   COLOUR white and black; red only for the page's finding (H4, the one prediction that held); the two new models in black, the three older ones in grey.
+   TYPE   Helvetica / Arimo, bold figures and titles, tabular numbers.
+   LAYOUT laptop: title, how to read and bullets in 4 columns, chart or table in 8; phone: one column. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0d0d);--ink:light-dark(#111,#f2f2f2);--soft:light-dark(#5c5c5c,#a3a3a3);--rule:light-dark(#d9d9d9,#2e2e2e);--red:light-dark(#e2001a,#ff3a4c);--grey:light-dark(#9a9a9a,#6e6e6e);--band:light-dark(#e8e8e8,#282828);--code:light-dark(#f2f2f2,#1c1c1c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.band{padding-block:clamp(28px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1160px;margin:0 auto}
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.08;margin:0}
+h2{font-size:23px;margin-bottom:10px;text-wrap:balance}
+h3{font-size:15px}
+ul{margin:0;padding-left:18px}
+li{margin-bottom:6px}
+.hero{padding-top:max(48px,5vw);padding-bottom:8px}
+.hero h1{font-size:clamp(34px,5vw,60px);letter-spacing:-.035em;max-width:24ch;text-wrap:balance}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:clamp(28px,4vw,48px) 0 0}
+.figs div{border-top:2px solid var(--ink);padding-top:10px}
+.figs b{display:block;font-size:clamp(32px,4.2vw,50px);letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.figs span{display:block;font-size:15px;margin-top:8px;max-width:24ch}
+.figs .top{border-top:6px solid var(--red);padding-top:6px}
+.figs .top b{color:var(--red)}
+.hero .key{padding-left:18px;margin:28px 0 0;max-width:72ch;font-size:17px}
+.hero .meta{font-size:14px;color:var(--soft);margin:18px 0 0}
+.sec{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:20px 48px;border-top:2px solid var(--ink);padding-top:16px}
+.one{grid-template-columns:minmax(0,1fr)}
+.side{font-size:16px}
+.how{color:var(--soft);margin:0 0 12px}
+.say li::marker{color:var(--soft)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin:0 0 8px}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:18px 22px}
+.fig{position:relative;height:200px;touch-action:pan-y}
+.fig.tall{height:clamp(300px,36vw,380px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font:13px "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;fill:var(--soft);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.fig text.ink{fill:var(--ink);font-weight:700}
+.fig text.t{fill:var(--ink);font-weight:700;font-size:14px}
+.fig .grid{stroke:var(--rule);stroke-width:1}
+.fig .zero{stroke:var(--soft);stroke-width:1}
+.tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--bg);border:1px solid var(--ink);padding:4px 8px;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap;display:none;z-index:2}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:400;color:var(--soft);padding:0 12px 8px 0;border-bottom:1px solid var(--ink);vertical-align:bottom}
+td{padding:9px 12px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+#lbc td,#lba td{overflow-wrap:anywhere}
+td.set b{display:block}
+.br{font-weight:700;overflow-wrap:normal}
+td.set span{font-size:13px;color:var(--soft)}
+td .red,b.red{color:var(--red)}
+.mut{color:var(--soft)}
+.next{display:grid;gap:0 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.next div{border-top:1px solid var(--rule);padding:10px 0 14px}
+.next p{margin:4px 0 0;color:var(--soft);font-size:15px}
+.terms{columns:2 320px;column-gap:32px;font-size:15px}
+.terms li{break-inside:avoid}
+.bar{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px}
+.copy{font:700 14px "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;min-height:44px;padding:0 18px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.copy:hover{background:var(--ink);color:var(--bg)}
+.copy:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+#msg{font-size:14px;color:var(--soft);margin-right:8px}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+code{font:13px/1.4 ui-monospace,"SF Mono",Menlo,monospace;background:var(--code);padding:1px 4px;overflow-wrap:anywhere}
+footer{font-size:13px;color:var(--soft)}
+footer .wrap{border-top:1px solid var(--rule);padding-top:14px}
+footer p{margin:0 0 6px;max-width:100ch}
+@media(max-width:900px){.sec{grid-template-columns:minmax(0,1fr);row-gap:8px}.side{display:contents}.side h2{order:0}.side .how{order:1}.main{order:2}.side .say{order:3}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+  body{font-size:16px}
+  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}
+  .stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--soft);font-size:13px}
+  .stack td.set{padding-inline-start:0;margin-bottom:4px}.stack td.set::before{display:none}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <h1>D31 is run: one of Luca's four predictions holds, and no model reacts to state-dependent removal</h1>
+    <div class="figs">
+      <div><b id="f1"></b><span>branches with work not on <code>main</code></span></div>
+      <div><b id="f2"></b><span>open pull requests, all Luca's and Giulio's</span></div>
+      <div><b id="f3"></b><span id="f3s"></span></div>
+      <div class="top"><b>1 of 4</b><span>predictions for Transformer and TCN held (H4)</span></div>
+    </div>
+    <ul class="key">
+      <li><b>D31</b> (Luca's plan to run Giulio's Transformer and TCN through the full protocol, 64 runs each) is done, on Modal (rented cloud machines): <b>128 runs</b>, results on branch <code>matteo/rq2-architectures</code>.</li>
+      <li>The removal check M2 (the extra AUROC loss when tests are removed where the patient's state suggests rather than at random) finds nothing in any of the five models. Our risk readout C_ff (the change of predicted risk when only the test pattern is thinned) finds sensitivity in all five; the Transformer is the least sensitive.</li>
+      <li>The reworded research questions (D32) are on <code>main</code> as a proposal. The written RQ2 answer is next.</li>
+    </ul>
+    <p class="meta">State of 16 Dec 2026. Five models: GRU, GRU-D, ODE-RNN (the core), Transformer, TCN (the extensions). AUROC on the held-out test patients, mean of 3 training seeds, 95% intervals from resampling patients.</p>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap sec">
+    <div class="side">
+      <h2>Six branches carry work that is not on main; ours have no pull request yet</h2>
+      <p class="how">How to read: one row per branch on GitHub that has commits <code>main</code> lacks. "Commits" counts them. Branches already merged are left out.</p>
+      <ul class="say">
+        <li>Open pull requests: Luca's #9 (meeting notes) and #12 (D31 plan, draft), Giulio's #11 (the two models).</li>
+        <li>Ours: <code>removal-calibration</code> (our RQ2 work up to 7 Dec), <code>rq2-architectures</code> (this week, stacked on it and on #11), <code>labels</code> (the label registry).</li>
+        <li id="merged"></li>
+      </ul>
+    </div>
+    <div class="main scroll"><table class="stack" id="br"><thead><tr><th>Branch</th><th>Who, last commit</th><th>Commits</th><th>Pull request</th><th>Next</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap sec">
+    <div class="side">
+      <h2>What we ran for RQ2: the removal check is blind, the risk readout is not</h2>
+      <p class="how">How to read: our experiments in order, each with its question and answer. Runs are newly trained models; 0 means evaluation of existing runs only.</p>
+      <ul class="say">
+        <li>The thread: M2 misses a planted habit, so we built a readout that sees it, checked it against pattern-free references, then used it to bound the real models.</li>
+        <li>Bound: the real models react less than a model with a habit worth about 0.005-0.026 AUROC.</li>
+        <li id="nruns"></li>
+      </ul>
+    </div>
+    <div class="main scroll"><table class="stack" id="ours"><thead><tr><th>When</th><th>Experiment</th><th>Runs</th><th>Question</th><th>Answer</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap sec">
+    <div class="side">
+      <h2>H1-H3 do not hold: the five models differ less than their intervals</h2>
+      <p class="how">How to read: each panel is one measure. A dot is the mean of 3 seeds, the line its 95% interval; the vertical line is 0. Black: the two new models; grey: the three core models. Hover or tap a row.</p>
+      <ul class="say">
+        <li><b>H1</b> (the Transformer gains at least as much from the pattern as the GRU): it is larger in sepsis, smaller in mortality, and the intervals overlap. Not supported.</li>
+        <li><b>H2</b> (removal guided by the patient's state costs the Transformer more than random removal): +0.001 in both tasks. Wrong.</li>
+        <li><b>H3</b> (the TCN reacts most): its sepsis M2 is the largest dot, but every M2 interval includes 0, and GRU-D has the largest thinning loss. Wrong.</li>
+        <li>So the M2 null now covers <b>five architectures</b>; every interval lies between -0.007 and +0.010.</li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="lg"><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--ink);stroke-width:2"/><circle cx="13" cy="6" r="4.5" style="fill:var(--ink)"/></svg>Transformer, TCN</span><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--grey);stroke-width:2"/><circle cx="13" cy="6" r="4.5" style="fill:var(--grey)"/></svg>GRU, GRU-D, ODE-RNN</span></div>
+      <div class="multi" id="forest"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap sec">
+    <div class="side">
+      <h2><span class="red" style="color:var(--red)">H4 holds:</span> both new models pick up a planted habit from strength 1.1; the values models never do</h2>
+      <p class="how">How to read: we planted a testing habit in the training data (heart rate measured more often in patients who die; strength s = how much more; s = 1 is no habit). y is the AUROC lost when the habit is switched off at test time. Solid: <code>all</code> model (sees values and pattern); dashed: <code>values</code> model (sees only values). Hover or tap.</p>
+      <ul class="say">
+        <li>The <code>values</code> models stay at 0 at every strength: they cannot see the habit, as intended.</li>
+        <li>The <code>all</code> models lose 0.06-0.14 AUROC at s = 1.2. The TCN picks up the least (0.064), the GRU the most (0.142).</li>
+        <li>At s = 1.05 neither new model shows a clear loss; the GRU does.</li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="lg"><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--ink);stroke-width:2"/></svg><code>all</code></span><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--grey);stroke-width:2;stroke-dasharray:5 3"/></svg><code>values</code></span></div>
+      <div class="multi" id="planted"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap sec">
+    <div class="side">
+      <h2>Not predicted: the TCN's values model collapses at hospital 2</h2>
+      <p class="how">How to read: sepsis models trained at hospital 1, AUROC before onset at hospital 1 (left end) and hospital 2 (right end). One line per input variant. Hover or tap.</p>
+      <ul class="say">
+        <li>The TCN's <code>values</code> model falls from 0.713 to 0.565; the other four stay at 0.68-0.70.</li>
+        <li>So the TCN's large pattern gain at hospital 2 comes from its values model failing, not from the pattern helping more.</li>
+        <li>The Transformer transfers best: its <code>all</code> model goes from 0.767 to 0.726.</li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="lg"><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--ink);stroke-width:2"/></svg><code>all</code></span><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--grey);stroke-width:2;stroke-dasharray:5 3"/></svg><code>values</code></span><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--grey);stroke-width:2;stroke-dasharray:1 3"/></svg><code>pattern</code></span></div>
+      <div class="multi" id="transfer"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap sec">
+    <div class="side">
+      <h2>How much a model gains from the pattern does not say how sensitive it is (RQ3, exploratory)</h2>
+      <p class="how">How to read: one dot per model. x: Δmask, the AUROC gained by adding the pattern (sepsis, hospital 1, before onset). y: C_ff, the change of the predicted log-odds when only the pattern is thinned to hospital-2 rates (below 0 = lower predicted risk). Lines are 95% intervals. Hover or tap.</p>
+      <ul class="say">
+        <li>The x intervals of all five overlap; the y intervals do not.</li>
+        <li>The Transformer gains about as much as the ODE-RNN (+0.036 against +0.043), but its risk falls a quarter as much (-0.094 against -0.359).</li>
+        <li id="rho"></li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="lg"><span><svg width="26" height="12" aria-hidden="true"><circle cx="13" cy="6" r="4.5" style="fill:var(--ink)"/></svg>one model, mean of 3 seeds</span></div>
+      <div class="fig tall" id="sc"><svg role="img" aria-label="Δmask against C_ff for five models"></svg><div class="tip"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap sec">
+    <div class="side">
+      <h2>Labels now have one registry; two old families need a qualifier</h2>
+      <p class="how">How to read: every short name the project uses (D24, E5, H3, C_ff, part D, ...). Rows marked "clash" mean two things in older, append-only files.</p>
+      <ul class="say">
+        <li>The names are made up as work goes: D-numbers in the decisions log, H1-H4 by Luca's agent in PR #12, E6, E7, the readouts and rules by us.</li>
+        <li>Until today only D-numbers had one home. Our E1 and E2 clashed with the original experiments E1-E5: renamed E6 and E7.</li>
+        <li>New rule in <code>CLAUDE.md</code>: look in <code>docs/current/labels.md</code> before naming anything, add the name in the same commit.</li>
+      </ul>
+    </div>
+    <div class="main">
+      <table class="stack" id="lbc"><thead><tr><th>Label</th><th>What it is</th><th>Note</th></tr></thead><tbody></tbody></table>
+      <details><summary>All labels in use</summary><div class="scroll"><table class="stack" id="lba"><thead><tr><th>Label</th><th>What it is</th><th>Next free, note</th></tr></thead><tbody></tbody></table></div></details>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap sec">
+    <div class="side">
+      <h2>The reworded research questions are on main, marked proposed</h2>
+      <p class="how">Where each piece of the research questions stands.</p>
+    </div>
+    <div class="main">
+      <ul class="say">
+        <li><b>Rewording (D32):</b> <code>docs/current/research_questions.md</code> puts the proposal's RQ1-RQ3 next to the new wording. Merged into <code>main</code> on 15 Dec (PR #13), so every agent reads it. It is a proposal: the group, then Sarah, confirm it.</li>
+        <li><b>RQ2 answer:</b> not written yet. Proposed place: the RQ2 section of <code>docs/current/conclusions.md</code>, which is otherwise stale since 19 Nov.</li>
+        <li><b>Public RQ2 page</b> (7 Dec): shows our work up to part C; parts D onwards and D31 are not on it yet.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap"><div class="sec one">
+    <h2>Still open</h2>
+    <div class="next">
+      <div><h3>Pull requests for our three branches</h3><p><code>labels</code> first (small, from <code>main</code>), then <code>removal-calibration</code>; <code>rq2-architectures</code> after #11 is merged. Matteo.</p></div>
+      <div><h3>Reviews of #11 and #9</h3><p>Giulio's models (#11) are under our results; Luca's meeting notes (#9) hold the P, L and T items the registry cites. Team.</p></div>
+      <div><h3>Tell Giulio and Luca</h3><p>D31 is run and H1-H4 are answered; the results are on <code>matteo/rq2-architectures</code>. Matteo.</p></div>
+      <div><h3>Write the RQ2 answer</h3><p>In <code>conclusions.md</code>, if Matteo agrees on the place. Then update the public RQ2 page.</p></div>
+      <div><h3>E7b: targeted training</h3><p>If wanted: hide the pattern of the 9 rate-different variables while training. Plain E7 did not remove the shift. Matteo decides.</p></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="band">
+  <div class="wrap"><div class="sec one">
+    <div class="bar"><h2>Terms</h2><span><span id="msg" aria-live="polite"></span><button class="copy" id="copy" type="button">Copy summary</button></span></div>
+    <ul class="terms">
+      <li><b>Pattern:</b> when and how often a variable is measured: the mask m (measured or not) and δ (time since the last measurement).</li>
+      <li><b><code>values</code>, <code>pattern</code>, <code>all</code>:</b> the three input variants of each model: only values, only the pattern, both.</li>
+      <li><b>Δmask (M1):</b> AUROC of <code>all</code> minus AUROC of <code>values</code>: what the pattern adds.</li>
+      <li><b>M2:</b> extra AUROC loss when 10% of values are removed where the patient's state suggests (state-dependent) rather than at random, <code>all</code> minus <code>values</code>.</li>
+      <li><b>M3:</b> AUROC lost when a planted testing habit is switched off at test time.</li>
+      <li><b>M4 thinning:</b> extra AUROC loss of <code>all</code> over <code>values</code> when hospital-1 patients are thinned to hospital-2 test rates. <b>M4 transfer:</b> the same gap, hospital 1 against hospital 2.</li>
+      <li><b>C_ff:</b> change of predicted log-odds when only the pattern (m and δ) is thinned, values kept; forward-fill models.</li>
+      <li><b>s:</b> strength of a planted habit, how much more often the variable is kept for one group; s = 1 is no habit.</li>
+      <li><b>D31:</b> Luca's proposed decision to run Transformer and TCN through the full protocol (PR #12). <b>D32:</b> our proposed rewording of the research questions.</li>
+      <li><b>H1-H4:</b> Luca's predictions for the two models, written before the runs.</li>
+      <li><b>E6, E7:</b> our readouts on the new models; training with random removal.</li>
+      <li><b>Hospital 1, 2:</b> the two hospital systems of PhysioNet 2019 (Reyna et al. 2020). <b>Before onset:</b> sepsis hours before the label turns on.</li>
+      <li><b>95% interval:</b> from 1000 resamples of the test patients.</li>
+    </ul>
+  </div></div>
+</section>
+
+<footer class="band"><div class="wrap">
+  <p>Sources: <code>results/extension_models/</code> (<code>five_models.csv</code>, <code>gain_vs_shift.csv</code>, <code>measures.csv</code>, <code>runs.csv</code>), <code>results/measures.csv</code> and <code>results/runs.csv</code> (core models), <code>results/removal_calibration/README.md</code>, <code>docs/current/labels.md</code>, git and GitHub on 16 Dec. Built by <code>results/rq2_status/build_data.py</code>.</p>
+  <p>Data: PhysioNet 2019 sepsis (Reyna et al. 2020), PhysioNet 2012 mortality (Silva et al. 2012), PhysioNet (Goldberger et al. 2000).</p>
+</div></footer>
+
+<template id="md">**RQ2 status, 16 Dec**
+
+- D31 is run (Luca's plan, Giulio's Transformer and TCN, 128 runs on Modal). Of Luca's predictions only H4 holds: both models pick up a planted habit from s = 1.1, the values models never do. H1-H3 do not hold.
+- M2 (state-dependent vs random removal) is 0 for all five models; every interval between -0.007 and +0.010.
+- Our readout C_ff (only the pattern thinned): sensitivity in all five; the Transformer least (-9% odds), the ODE-RNN most (-30%).
+- The TCN's values model collapses at hospital 2 (AUROC 0.713 -> 0.565).
+- Labels now have one registry: docs/current/labels.md. Our E1/E2 are renamed E6/E7.
+- Results on branch matteo/rq2-architectures.</template>
+
+<script>
+{
+  const D = {"names":{"gru":"GRU","grud":"GRU-D","odernn":"ODE-RNN","transformer":"Transformer","tcn":"TCN"},"models":["gru","grud","odernn","transformer","tcn"],"forest":[{"title":"Δmask, mortality","h":"H1","v":[[0.0092,0.0015,0.0174],[0.0124,0.0044,0.0205],[0.004,-0.0039,0.0124],[0.0059,-0.0027,0.0149],[-0.0005,-0.01,0.0091]]},{"title":"Δmask, sepsis (hospital 1)","h":"H1","v":[[0.0289,0.0052,0.0546],[0.0262,0.0033,0.0513],[0.0426,0.022,0.0637],[0.0358,0.0133,0.0589],[0.047,0.022,0.0721]]},{"title":"M2, mortality","h":"H2, H3","v":[[-0.0019,-0.0056,0.002],[0.0021,-0.0027,0.0067],[-0.0015,-0.0039,0.0011],[0.0008,-0.0028,0.0044],[-0.0005,-0.005,0.0045]]},{"title":"M2, sepsis (hospital 1)","h":"H2, H3","v":[[0.0014,-0.0036,0.007],[-0.0011,-0.0065,0.0047],[0.0026,-0.0021,0.0074],[0.0008,-0.0042,0.0058],[0.0031,-0.0037,0.0101]]},{"title":"M4 thinning loss, sepsis","h":"H3","v":[[0.0151,0.0016,0.0274],[0.0255,0.0132,0.0384],[0.0202,0.0096,0.032],[0.0166,0.0061,0.0276],[0.0204,0.0066,0.0343]]}],"planted":[{"model":"gru","all":[[1.0,0.0007,-0.0009,0.0028],[1.05,0.0037,0.0015,0.006],[1.1,0.0311,0.0242,0.0388],[1.2,0.142,0.1216,0.164]],"values":[[1.0,0.0009,-0.0005,0.0029],[1.05,0.0009,-0.0004,0.0029],[1.1,0.0009,-0.0003,0.0028],[1.2,0.0009,-0.0004,0.0027]]},{"model":"grud","all":[[1.0,0.0008,-0.0006,0.0026],[1.05,0.0036,0.0013,0.0059],[1.1,0.021,0.0152,0.0267],[1.2,0.1184,0.1002,0.1365]],"values":[[1.0,0.0012,-0.0006,0.0039],[1.05,0.0011,-0.0007,0.0038],[1.1,0.0012,-0.0006,0.0039],[1.2,0.0012,-0.0006,0.0039]]},{"model":"odernn","all":[[1.0,0.0009,-0.0007,0.003],[1.05,0.0023,0.0003,0.0047],[1.1,0.0072,0.0034,0.0108],[1.2,0.098,0.0821,0.1143]],"values":[[1.0,0.0014,-0.0007,0.0048],[1.05,0.001,-0.0006,0.0035],[1.1,0.0013,-0.0008,0.0044],[1.2,0.0013,-0.001,0.0048]]},{"model":"transformer","all":[[1.0,-0.0001,-0.0019,0.0022],[1.05,0.0017,-0.0003,0.004],[1.1,0.0092,0.0059,0.0125],[1.2,0.1183,0.0995,0.1366]],"values":[[1.0,0.0006,-0.0009,0.0027],[1.05,0.0005,-0.001,0.0026],[1.1,0.0007,-0.0008,0.0029],[1.2,0.0008,-0.0007,0.0031]]},{"model":"tcn","all":[[1.0,-0.0004,-0.0018,0.0011],[1.05,0.0014,-0.0004,0.0032],[1.1,0.0069,0.0042,0.0098],[1.2,0.0643,0.0534,0.0765]],"values":[[1.0,0.001,-0.0007,0.0033],[1.05,0.001,-0.0007,0.0034],[1.1,0.0011,-0.0006,0.0035],[1.2,0.0011,-0.0005,0.0035]]}],"transfer":[{"model":"gru","inputs":"values","h1":0.7292,"h2":0.6914},{"model":"gru","inputs":"pattern","h1":0.7134,"h2":0.6743},{"model":"gru","inputs":"all","h1":0.7581,"h2":0.6984},{"model":"grud","inputs":"values","h1":0.7284,"h2":0.6945},{"model":"grud","inputs":"pattern","h1":0.712,"h2":0.6748},{"model":"grud","inputs":"all","h1":0.7546,"h2":0.6934},{"model":"odernn","inputs":"values","h1":0.7147,"h2":0.679},{"model":"odernn","inputs":"pattern","h1":0.7057,"h2":0.6641},{"model":"odernn","inputs":"all","h1":0.7573,"h2":0.704},{"model":"transformer","inputs":"values","h1":0.7312,"h2":0.6993},{"model":"transformer","inputs":"pattern","h1":0.7154,"h2":0.6427},{"model":"transformer","inputs":"all","h1":0.767,"h2":0.726},{"model":"tcn","inputs":"values","h1":0.7125,"h2":0.5654},{"model":"tcn","inputs":"pattern","h1":0.7203,"h2":0.6601},{"model":"tcn","inputs":"all","h1":0.7595,"h2":0.6493}],"scatter":[{"model":"gru","x":[0.0289,0.0052,0.0546],"y":[-0.1734,-0.1851,-0.1619]},{"model":"grud","x":[0.0262,0.0033,0.0513],"y":[-0.205,-0.2185,-0.1915]},{"model":"odernn","x":[0.0426,0.022,0.0637],"y":[-0.3594,-0.3698,-0.3494]},{"model":"transformer","x":[0.0358,0.0133,0.0589],"y":[-0.0943,-0.1023,-0.0862]},{"model":"tcn","x":[0.047,0.022,0.0721],"y":[-0.2558,-0.2662,-0.2448]}],"rho":-0.5,"holds":{"H1":false,"H2":false,"H3":false,"H4":true},"branches":[{"branch":"claude/project-thread-as2so1","ahead":5,"author":"Luca Bachmann","date":"2026-12-05","pr":[{"n":12,"draft":true,"title":"Plan and driver: Transformer and TCN through the full protocol (D31, proposed)"}]},{"branch":"claude/project-thread-r09s4z","ahead":1,"author":"Luca Bachmann","date":"2026-11-26","pr":[{"n":9,"draft":false,"title":"Log the results meeting with Sarah (26 Nov): checked notes and open items"}]},{"branch":"giulio/transformer-experiments","ahead":4,"author":"Giulio","date":"2026-12-02","pr":[{"n":11,"draft":false,"title":"Compare Transformer, LSTM and causal TCN extensions on mortality and sepsis"}]},{"branch":"matteo/labels","ahead":1,"author":"mpelossi","date":"2026-12-16","pr":[]},{"branch":"matteo/removal-calibration","ahead":44,"author":"mpelossi","date":"2026-12-07","pr":[]},{"branch":"matteo/rq2-architectures","ahead":69,"author":"mpelossi","date":"2026-12-16","pr":[]}],"merged_branches":10,"labels":[{"label":"RQ1–RQ3","what":"research questions","note":"–","clash":false},{"label":"D1–D32","what":"decisions that change results","note":"D33","clash":false},{"label":"Q1–Q10","what":"open questions to the group","note":"Q11","clash":false},{"label":"E1–E5","what":"experiments: E1 week-1 check, E2 information ablation, E3 removal, E4 thinning and transfer, E5 planted pattern","note":"–","clash":false},{"label":"E6, E7","what":"E6: our risk readouts on Transformer and TCN; E7: training with random removal (rules E7.1–E7.3, targeted variant E7b)","note":"E8. Called E1 and E2 until 16 Dec (old name kept in the work ledger and commit messages)","clash":false},{"label":"M1–M4","what":"the four measures (Δmask, removal, planted, thinning/transfer)","note":"–","clash":false},{"label":"S, Δmask","what":"information scores: pattern share, AUROC gain from adding mask and gaps","note":"not to be confused with the readout S_ff below","clash":false},{"label":"plan P1–P9","what":"problems found in the data checks, with their fixes","note":"clashes with Parthiv's P1–P4: write \"plan P2\"","clash":true},{"label":"Parthiv's P1–P4","what":"open items from the 26 Nov meeting (P2: train on thinned data; P3: better thinning plots)","note":"write \"Parthiv's P2\"","clash":false},{"label":"L1–L3","what":"Luca's open items from 26 Nov (L1 pattern-free reference, L2 removal above 30%, L3 the \"no effect\" margin)","note":"L3 still open","clash":false},{"label":"T1–T4","what":"group items from 26 Nov (slides, expectations per model, RQ reframing, ...)","note":"clashes with Luca's week-2 tasks T1–T4 (docs/log/handoff_week_02_phase0_luca.md) and with the readout T: qualify","clash":true},{"label":"H1–H4","what":"predictions for Transformer and TCN, written before the runs","note":"answered 16 Dec: results/extension_models/README.md","clash":false},{"label":"T, C_ff, V_ff, S_ff, C_ab, T_ab","what":"risk readouts: change of predicted log-odds when part of the inputs is removed (T all − reference; C only m and δ perturbed; V only the values; S all − values under full thinning; _ff forward fill, _ab add-back)","note":"say \"readout T\"; S_ff is not the share S","clash":false},{"label":"K_thin, K_h2","what":"calibration contrasts: extra change of mean predicted risk of all over values (thinned; hospital 2)","note":"–","clash":false},{"label":"R1, R2; R5.1, R5.2","what":"rules fixed before a run: group thinning (step 2); planted sepsis ruler (step 5)","note":"local to that plan","clash":false},{"label":"part A–D","what":"parts of plan 2026-12-07/14-21-RiskReadoutPatternFree (A mortality readouts, B–C M2 and Δmask on the busy-hour plant, D sepsis under thinning)","note":"always \"part D of plan 2026-12-07\" in other files","clash":false},{"label":"section 8–10","what":"sections of plan 2026-11-28/17-16-RemovalCheckCalibration (8 the design from 30 Nov with its strength grid, 9 the risk shift readout, 10 its test on 72 new runs)","note":"not the study plan's sections 1–9: say \"section 10 of plan 2026-11-28\"","clash":false},{"label":"step 1, 2, ...","what":"steps of one plan","note":"always with the plan's name","clash":false},{"label":"s, q0, q1","what":"planted habit: strength s = q1/q0; keep probabilities of the planted variable","note":"–","clash":false},{"label":"hospital 1, hospital 2","what":"PhysioNet 2019 systems (challenge sets A and B)","note":"never A/B","clash":false},{"label":"values, pattern, all","what":"input variants","note":"–","clash":false},{"label":"forward fill, snapshot, add-back, decoded","what":"views of the inputs (D29)","note":"–","clash":false}],"ours":[{"when":"30 Nov","what":"A planted busy-hour testing habit (mortality)","runs":90,"src":"results/removal_calibration/README.md, 'Result (30 Nov)'","q":"Can the removal check M2 see a model that has learned a testing habit?","a":"No. Even a habit worth 0.17-0.18 AUROC leaves M2 inside its noise."},{"when":"2 Dec","what":"Readout T on new runs (section 10 of plan 2026-11-28)","runs":72,"src":"results/removal_calibration/README.md, '2 Dec'","q":"Does the change of predicted risk under random removal see the habit?","a":"Yes, rule fixed before the runs: detected at s = 1.25 in all three models."},{"when":"7 Dec","what":"Parts A-C of plan 2026-12-07: pattern-free references, mortality","runs":72,"src":"results/removal_calibration/README.md, '7 Dec' (parts A-C)","q":"Does the readout hold against a reference that cannot see the pattern?","a":"Yes (C_ff, C_ab). The real models move less than a habit worth 0.005-0.026 AUROC. M2 stays blind up to 50% removal."},{"when":"7 Dec","what":"Part D: sepsis, thinned to hospital-2 rates","runs":36,"src":"results/removal_calibration/README.md, part D","q":"What happens to the sepsis risk when hospital-1 patients get hospital-2 test rates?","a":"Predicted odds fall 13-25%, through the pattern, and calibration gets worse."},{"when":"16 Dec","what":"Group thinning (step 2 of plan 2026-12-15)","runs":0,"src":"results/removal_calibration/README.md, '16 Dec: which tests'","q":"Which tests drive that fall?","a":"The 9 variables whose rates differ most between hospitals (mostly blood gases)."},{"when":"16 Dec","what":"E7: training with random removal","runs":18,"src":"results/removal_calibration/README.md, '16 Dec: training'","q":"Does training on randomly thinned records remove the shift?","a":"No, by the rules fixed before the runs. AUROC stays the same."},{"when":"16 Dec","what":"A planted sepsis habit (step 5)","runs":72,"src":"results/removal_calibration/README.md, '16 Dec: a planted sepsis ruler'","q":"How big a habit would explain the sepsis fall?","a":"At most one worth 0.006-0.016 AUROC."},{"when":"16 Dec","what":"E6: our readouts on Transformer and TCN","runs":120,"src":"results/extension_models/README.md, E6","q":"Do the new architectures react the same way?","a":"Same bound in mortality; the Transformer reacts least of all five, in both tasks."},{"when":"16 Dec","what":"D31: Luca's protocol on Giulio's Transformer and TCN","runs":128,"src":"results/extension_models/README.md, D31","q":"Luca's predictions H1-H4","a":"H4 holds; H1-H3 do not. No model reacts to state-dependent removal (M2)."}]};
+  const N = D.names, NEW = new Set(["transformer", "tcn"]);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const f3 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(3);
+  const col = m => NEW.has(m) ? "var(--ink)" : "var(--grey)";
+
+  /* header figures */
+  const ours = D.branches.filter(b => b.branch.startsWith("matteo/"));
+  document.getElementById("f1").textContent = D.branches.length;
+  document.getElementById("f2").textContent = D.branches.reduce((n, b) => n + b.pr.length, 0);
+  document.getElementById("f3").textContent = ours.filter(b => !b.pr.length).length;
+  document.getElementById("f3s").textContent = `of our ${ours.length} branches have no pull request yet`;
+  document.getElementById("merged").textContent = `${D.merged_branches} more branches are fully merged and could be deleted.`;
+
+  /* branch table */
+  const NEXT = {
+    "claude/project-thread-as2so1": "Plan done: D31 is run; Luca can merge or close it",
+    "claude/project-thread-r09s4z": "Needs a review and merge",
+    "giulio/transformer-experiments": "Needs a review; our work builds on it",
+    "matteo/labels": "Open a pull request (small, from main)",
+    "matteo/removal-calibration": "Open a pull request (parts A-D)",
+    "matteo/rq2-architectures": "Pull request after #11 and removal-calibration"
+  };
+  document.querySelector("#br tbody").innerHTML = D.branches.map(b => `<tr><td class="set"><b class="br">${esc(b.branch).replace(/([\/-])/g, "$1<wbr>")}</b></td><td>${esc(b.author)}, ${esc(b.date)}</td><td class="n">${b.ahead}</td><td>${b.pr.length ? b.pr.map(p => `#${p.n}${p.draft ? " (draft)" : ""} <span class="mut">${esc(p.title)}</span>`).join("<br>") : '<span class="mut">none</span>'}</td><td>${esc(NEXT[b.branch] || "")}</td></tr>`).join("");
+
+  /* our experiments */
+  document.querySelector("#ours tbody").innerHTML = D.ours.map(o => `<tr><td class="n">${esc(o.when)}</td><td class="set"><b>${esc(o.what)}</b></td><td class="n">${o.runs}</td><td>${esc(o.q)}</td><td>${esc(o.a)}</td></tr>`).join("");
+  document.getElementById("nruns").textContent = `${D.ours.reduce((n, o) => n + o.runs, 0)} trained runs in all, ${D.ours.length} experiments.`;
+  document.getElementById("rho").textContent = `Spearman rank correlation across the five: ${D.rho.toFixed(2)}, with n = 5 far from conclusive.`;
+
+  /* labels */
+  const lrow = l => `<tr><td class="set"><b>${esc(l.label)}</b></td><td>${esc(l.what)}</td><td>${esc(l.note)}</td></tr>`;
+  document.querySelector("#lbc tbody").innerHTML = D.labels.filter(l => l.clash || /^E6/.test(l.label)).map(lrow).join("");
+  document.querySelector("#lba tbody").innerHTML = D.labels.map(lrow).join("");
+
+  /* shared chart helpers */
+  const ticks = (lo, hi, n) => { const s = Math.pow(10, Math.floor(Math.log10((hi - lo) / n))), e = [1, 2, 2.5, 5, 10].map(k => k * s).find(k => (hi - lo) / k <= n) || s * 10; const out = []; for (let v = Math.ceil(lo / e) * e; v <= hi + 1e-9; v += e) out.push(+v.toFixed(6)); return out; };
+  const charts = [];
+  const panel = (host, title, label, drawer) => {
+    const f = document.createElement("div");
+    f.className = "fig";
+    f.innerHTML = `<svg role="img" aria-label="${esc(label)}"></svg><div class="tip"></div>`;
+    host.appendChild(f);
+    charts.push({f, title, drawer});
+    return f;
+  };
+  const tipOn = (f, ev) => {
+    const t = f.querySelector(".tip"), el = ev.target.closest("[data-tip]");
+    if (!el) { t.style.display = "none"; return; }
+    t.innerHTML = el.dataset.tip;
+    t.style.display = "block";
+    const b = f.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top, w = t.offsetWidth;
+    t.style.left = (x + 12 + w > b.width ? Math.max(0, x - w - 12) : x + 12) + "px";
+    t.style.top = Math.max(0, y - 40) + "px";
+  };
+  const hook = f => {
+    f.addEventListener("pointermove", e => tipOn(f, e));
+    f.addEventListener("pointerdown", e => tipOn(f, e));
+    f.addEventListener("pointerleave", () => { f.querySelector(".tip").style.display = "none"; });
+  };
+
+  /* forest panels */
+  const fh = document.getElementById("forest");
+  for (const p of D.forest) {
+    const f = panel(fh, p.title, `${p.title}, five models`, (W, H) => {
+      const m = {l: 92, r: 14, t: 26, b: 24}, all = p.v.flat(), lo = Math.min(0, ...all), hi = Math.max(0, ...all), pad = (hi - lo) * .06;
+      const X = v => m.l + (v - lo + pad) / (hi - lo + 2 * pad) * (W - m.l - m.r), row = (H - m.t - m.b) / D.models.length;
+      let h = `<text class="t" x="0" y="15">${esc(p.title)}</text><text x="${W - m.r}" y="15" text-anchor="end">${esc(p.h)}</text>`;
+      for (const v of ticks(lo, hi, W < 300 ? 2 : 3)) h += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}"/><text x="${X(v)}" y="${H - 6}" text-anchor="middle">${v === 0 ? "0" : f3(v).replace(/0+$/, "")}</text>`;
+      h += `<line class="zero" x1="${X(0)}" x2="${X(0)}" y1="${m.t}" y2="${H - m.b}"/>`;
+      D.models.forEach((md, i) => {
+        const y = m.t + row * (i + .5), [v, a, b] = p.v[i], c = col(md);
+        h += `<text class="${NEW.has(md) ? "ink" : ""}" x="0" y="${y + 4}">${N[md]}</text><line x1="${X(a)}" x2="${X(b)}" y1="${y}" y2="${y}" style="stroke:${c};stroke-width:2"/><circle cx="${X(v)}" cy="${y}" r="5" style="fill:${c};stroke:var(--bg);stroke-width:2"/>`;
+        h += `<rect x="0" y="${y - row / 2}" width="${W}" height="${row}" fill="transparent" data-tip="<b>${N[md]}</b><br>${f3(v)} [${f3(a)}, ${f3(b)}]"/>`;
+      });
+      return h;
+    });
+    hook(f);
+  }
+
+  /* planted panels */
+  const ph = document.getElementById("planted"), pmax = Math.max(...D.planted.flatMap(r => r.all.map(x => x[3])));
+  for (const r of D.planted) {
+    const f = panel(ph, N[r.model], `${N[r.model]}: AUROC lost with the habit off, by strength`, (W, H) => {
+      const m = {l: 40, r: 14, t: 26, b: 24}, X = s => m.l + (s - 1) / .2 * (W - m.l - m.r), Y = v => m.t + (1 - (v + .005) / (pmax + .01)) * (H - m.t - m.b);
+      let h = `<text class="t" x="0" y="15">${N[r.model]}</text>`;
+      for (const v of [0, .05, .1, .15]) if (v <= pmax + .01) h += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`;
+      for (const s of [1, 1.1, 1.2]) h += `<text x="${X(s)}" y="${H - 6}" text-anchor="middle">s ${s}</text>`;
+      for (const [k, st] of [["values", "stroke:var(--grey);stroke-dasharray:5 3"], ["all", "stroke:var(--ink)"]]) {
+        h += `<path d="M${r[k].map(p => X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("L")}" fill="none" style="${st};stroke-width:2"/>`;
+        for (const p of r[k]) h += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${k === "all" ? 3.5 : 2.5}" style="fill:${k === "all" ? "var(--ink)" : "var(--grey)"}"/><circle cx="${X(p[0])}" cy="${Y(p[1])}" r="12" fill="transparent" data-tip="<b>${N[r.model]}, ${k}, s ${p[0]}</b><br>${f3(p[1])} [${f3(p[2])}, ${f3(p[3])}]"/>`;
+      }
+      return h;
+    });
+    hook(f);
+  }
+
+  /* transfer panels */
+  const th = document.getElementById("transfer"), tv = D.transfer.flatMap(t => [t.h1, t.h2]), tlo = Math.min(...tv) - .01, thi = Math.max(...tv) + .01;
+  const TS = {all: "stroke:var(--ink)", values: "stroke:var(--grey);stroke-dasharray:5 3", pattern: "stroke:var(--grey);stroke-dasharray:1 3"};
+  for (const md of D.models) {
+    const f = panel(th, N[md], `${N[md]}: AUROC at hospital 1 and 2`, (W, H) => {
+      const m = {l: 40, r: 30, t: 26, b: 24}, X = i => m.l + i * (W - m.l - m.r), Y = v => m.t + (1 - (v - tlo) / (thi - tlo)) * (H - m.t - m.b);
+      let h = `<text class="t" x="0" y="15">${N[md]}</text>`;
+      for (const v of ticks(tlo, thi, 3)) h += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`;
+      h += `<text x="${X(0)}" y="${H - 6}" text-anchor="start">hospital 1</text><text x="${X(1)}" y="${H - 6}" text-anchor="end">hospital 2</text>`;
+      for (const t of D.transfer.filter(t => t.model === md)) {
+        h += `<line x1="${X(0)}" x2="${X(1)}" y1="${Y(t.h1)}" y2="${Y(t.h2)}" style="${TS[t.inputs]};stroke-width:2"/>`;
+        for (const [i, v] of [[0, t.h1], [1, t.h2]]) h += `<circle cx="${X(i)}" cy="${Y(v)}" r="12" fill="transparent" data-tip="<b>${N[md]}, ${t.inputs}</b><br>hospital 1: ${t.h1.toFixed(3)}<br>hospital 2: ${t.h2.toFixed(3)}"/>`;
+      }
+      return h;
+    });
+    hook(f);
+  }
+
+  /* scatter */
+  const sc = document.getElementById("sc");
+  charts.push({f: sc, drawer: (W, H) => {
+    const narrow = W < 520, m = {l: 52, r: narrow ? 16 : 24, t: 30, b: 44}, P = D.scatter;
+    const xs = P.flatMap(p => p.x), ys = P.flatMap(p => p.y), xlo = 0, xhi = Math.max(...xs) * 1.05, ylo = Math.min(...ys) * 1.06, yhi = 0;
+    const X = v => m.l + (v - xlo) / (xhi - xlo) * (W - m.l - m.r), Y = v => m.t + (1 - (v - ylo) / (yhi - ylo)) * (H - m.t - m.b);
+    let h = `<text x="${m.l - 6}" y="12" text-anchor="start" class="ink">C_ff, change of predicted log-odds</text>`;
+    for (const v of ticks(ylo, yhi, 4)) h += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v === 0 ? "0" : v.toFixed(1)}</text>`;
+    for (const v of ticks(xlo, xhi, narrow ? 3 : 6)) h += `<text x="${X(v)}" y="${H - m.b + 18}" text-anchor="middle">${v === 0 ? "0" : "+" + v.toFixed(narrow ? 2 : 2)}</text>`;
+    h += `<text x="${W - m.r}" y="${H - 4}" text-anchor="end">Δmask, AUROC gained from the pattern →</text><text x="${m.l}" y="${H - 4}">↓ risk falls more</text>`;
+    for (const p of P) {
+      const c = col(p.model), cx = X(p.x[0]), cy = Y(p.y[0]);
+      h += `<line x1="${X(p.x[1])}" x2="${X(p.x[2])}" y1="${cy}" y2="${cy}" style="stroke:${c};stroke-width:1.5"/><line x1="${cx}" x2="${cx}" y1="${Y(p.y[1])}" y2="${Y(p.y[2])}" style="stroke:${c};stroke-width:1.5"/><circle cx="${cx}" cy="${cy}" r="6" style="fill:${c};stroke:var(--bg);stroke-width:2"/>`;
+      h += `<text class="${NEW.has(p.model) ? "ink" : ""}" x="${cx + 9}" y="${cy - 8}">${N[p.model]}</text>`;
+      h += `<circle cx="${cx}" cy="${cy}" r="16" fill="transparent" data-tip="<b>${N[p.model]}</b><br>Δmask ${f3(p.x[0])} [${f3(p.x[1])}, ${f3(p.x[2])}]<br>C_ff ${f3(p.y[0])} [${f3(p.y[1])}, ${f3(p.y[2])}]"/>`;
+    }
+    return h;
+  }});
+  hook(sc);
+
+  /* draw on resize */
+  const draw = () => { for (const c of charts) { const s = c.f.querySelector("svg"), W = s.clientWidth, H = s.clientHeight; if (W && H) s.innerHTML = c.drawer(W, H); } };
+  const ro = new ResizeObserver(draw);
+  for (const c of charts) ro.observe(c.f.querySelector("svg"));
+
+  /* copy summary */
+  const msg = document.getElementById("msg");
+  document.getElementById("copy").addEventListener("click", () => {
+    navigator.clipboard.writeText(document.getElementById("md").content.textContent.trim())
+      .then(() => { msg.textContent = "Copied"; })
+      .catch(() => { msg.textContent = "Copy was blocked: select the text instead"; });
+  });
+}
+</script>
+</body>
+</html>
