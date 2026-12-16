@@ -21,7 +21,7 @@ versions of it.)
 
 | You want | Read |
 | --- | --- |
-| **Where things stand: results, surprises, questions for Sarah** | `current/conclusions.md` (stale since 19 Nov; where the newer results are: `CLAUDE.md`, table "You want to know") |
+| **Everything the group ran and found, per research question, and what goes in the report** | `current/conclusions.md` |
 | **What the next person does** | the newest `log/handoff_week_NN.md` |
 | What the project is, in plain language | `reference/project_overview.md` |
 | Why two tasks, and text for the report | `reference/study_design.md` |
@@ -47,7 +47,7 @@ versions of it.)
 | `current/research_questions.md` | RQ1–RQ3 in force, a proposed rewording side by side, which measures answer which question | when the group or Sarah changes the wording |
 | `current/labels.md` | every short name in use (D, E, M, H, P, L, T, Q, readouts, rules, plan parts), where it is defined, the next free number, known clashes | in the same commit that introduces a label |
 | `current/pages.md` | published claude.ai pages: link, source file, who, who can open it | in the same commit as the page's source file |
-| `current/conclusions.md` | results so far, what differs from what we expected, questions for Sarah (state of 19 Nov, mostly GRU: to be rewritten) | whoever adds results (week 4: all three models) |
+| `current/conclusions.md` | the findings overview: one row per experiment, grouped by research question, with status (report, support, dropped, open), result and folder; the decisions still needed | in the same commit as the results of an experiment |
 | `current/work_plan.md` | owner and goal of each week | when an owner or a week's scope changes |
 | `current/experiments.md` | run matrix, run counts, commands, compute budget | when a run type is added or a timing is measured |
 | `current/cluster.md` | how to run on the ETH cluster | whoever first uses the cluster |
