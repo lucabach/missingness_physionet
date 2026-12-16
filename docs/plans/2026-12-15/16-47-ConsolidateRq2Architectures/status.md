@@ -34,17 +34,29 @@ Status: active
   configs committed (`31159f7`). Launched `ext_train` (96 runs) and `ext_readout` (120 runs) on
   blackdollar23.
 
+- 16 Dec: step 5 done: the planted sepsis ruler works (R5.1 holds); the real models move no more
+  than a habit worth 0.006-0.016 AUROC. E1 done on Transformer and TCN: channel readouts
+  confirmed, both below a habit worth 0.010-0.021 AUROC in mortality; part D's rules 1-3 hold in
+  sepsis; the Transformer reacts least of all five. Commit `7fe12cf`.
+- 16 Dec: D31 tables. The first `ext_results` run was cancelled when the laptop slept (01:43,
+  client not detached); rerun as `ext_d31`, detached, parts kept in the volume (`df8097c`).
+  H1-H4 answered (`scripts/d31_compare.py`, `results/extension_models/README.md`): H1 not
+  supported, H2 and H3 wrong, H4 holds; the M2 null covers five architectures; the TCN's values
+  model collapses at hospital 2; RQ3 figure rho = -0.50 (n = 5). Ledger 12-9 closed: 7.38 USD.
+  Plan total on Modal: 13.0 USD (12-7 1.22, 12-8 4.42, 12-9 7.38).
+
 ## Next
 
-- When `ext_train` and `ext_readout` end: `MODAL_PROFILE=blackdollar23 modal run
-  scripts/modal_runs.py::ext_results` (-> `results/extension_models/`), apply the rules, answer
-  H1-H4, write up.
-- When `ruler` ends: `::ruler_results`, apply R5.1 and R5.2, write up.
-- Ask Giulio about taking over D31 (step 4); tell Luca and Parthiv.
-- Step 1: draft the RQ2 answer.
+- Step 1: write the RQ2 answer (proposed: the RQ2 section of `docs/current/conclusions.md` on
+  this branch); Matteo to confirm the place.
+- Open questions for Matteo: open the PR for `matteo/removal-calibration`; E2b (targeted
+  augmentation) yes or no; update the public RQ2 page with parts A-D and these results.
+- Tell Giulio that D31 is run (results on this branch), and Luca that H1-H4 are answered.
+- Optional: paired model contrasts Transformer/TCN vs GRU (`model_contrasts.py` needs both
+  models' predictions in one place).
 
 ## Blockers
 
-- None. Giulio should still be told that we run D31 (step 4).
+- None.
 
 Last update: 16 Dec 2026.
