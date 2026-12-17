@@ -148,7 +148,7 @@ python scripts/risk_checks.py --merge results/risk_checks
 `train.consistency.weight: w`, `train.consistency.p_max: 0.3`: loss = BCE + w x mean squared
 change of the logit when only m and δ come from a thinned copy (p ~ U(0, 0.3), fresh each
 epoch); run-name tag `_cons-w<w>`. 45 sepsis runs (5 models x forward-fill `all` x w in
-{0.1, 1, 10} x seeds 0-2); rules E10.1-E10.3 in the plan.
+{1, 10, 100} x seeds 0-2); rules E10.1-E10.3 in the plan.
 
 ```bash
 modal run scripts/modal_runs.py::e10_smoke

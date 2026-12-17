@@ -51,7 +51,7 @@ Transformer and TCN. Script `scripts/risk_checks.py`; output `results/risk_check
 
 ## E10: invariance training
 
-Forward-fill `all`, five models, penalty weight w in {0.1, 1, 10}, seeds 0-2: 45 sepsis runs,
+Forward-fill `all`, five models, penalty weight w in {1, 10, 100}, seeds 0-2: 45 sepsis runs,
 trained at hospital 1. w = 0 is part D's forward-fill `all` run (same config and seeds).
 
 Loss = BCE on the clean record + w x mean over labelled hours of (logit(x, m, δ) -
@@ -64,6 +64,10 @@ its pattern channel, `drop_unseen`.
 
 E8 showed the model thinned records with their labels and did not reduce the shift; E10 instead
 asks for the same answer on both copies.
+
+Change after the smoke test, before any E10 run (17 Dec, 19:05): the grid was {0.1, 1, 10}. In
+the 1-epoch GRU smoke run at w = 1 the penalty was 0.0008 against a loss of 0.10, about 1%, so
+w = 0.1 and 1 would barely act. The grid is now {1, 10, 100} (weak to strong). Rules unchanged.
 
 ### Rules (fixed before the runs)
 

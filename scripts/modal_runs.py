@@ -959,7 +959,7 @@ def sepsis_results(out: str = "results/removal_calibration"):
 
 ALL_MODELS = "gru grud odernn transformer tcn"
 PART_D = ("all", "values", "values_snapshot", "all_snapshot-addback")  # run-name parts
-CONS_WEIGHTS = ("0.1", "1", "10")
+CONS_WEIGHTS = ("1", "10", "100")
 CONS_P_MAX = "0.3"  # the same random removal as E8 (train.augment.p_max)
 DROP = ["--perturb", "drop_unseen"]
 
