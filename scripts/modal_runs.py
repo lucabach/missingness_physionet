@@ -21,7 +21,15 @@
     modal run scripts/modal_runs.py::aug_smoke           # step 3 (E8): one 1-epoch augmented run
     modal run --detach scripts/modal_runs.py::aug        # step 3 (E8): 18 augmented sepsis runs
     modal run scripts/modal_runs.py::aug_results         # step 3 -> results/removal_calibration/
+    modal run --detach scripts/modal_runs.py::e9         # E9: mask/gaps channels, drop_unseen
+    modal run scripts/modal_runs.py::e9_results --part core --models "gru grud odernn"
+    modal run scripts/modal_runs.py::e10_smoke           # E10: one 1-epoch invariance run
+    modal run --detach scripts/modal_runs.py::e10 --models "gru grud odernn"   # E10: 27 runs
+    modal run scripts/modal_runs.py::e10_results --part core --models "gru grud odernn"
     MODAL_PROFILE=<profile> modal run ...                # choose the workspace per command
+
+Plan 2026-12-17: the core models' sepsis runs are in workspace andreasback2390, Transformer and
+TCN (and their D31 runs) in blackdollar23; run E9 and E10 in both, each on its own models.
 
 Plan, steps and costs: docs/plans/2026-11-28/17-16-RemovalCheckCalibration/. No GPU: the
 mortality models are small, so each run gets one CPU container (4 cores, 4 GiB).
@@ -906,3 +914,91 @@ def sepsis_results(out: str = "results/removal_calibration"):
     for name, data in sepsis_table.remote().items():
         (folder / name).write_bytes(data)
         print(f"-> {folder / name}")
+
+
+# ---- plan 2026-12-17: E9 (checks without training) and E10 (invariance training) ----------
+
+ALL_MODELS = "gru grud odernn transformer tcn"
+PART_D = ("all", "values", "values_snapshot", "all_snapshot-addback")  # run-name parts
+CONS_WEIGHTS = ("0.1", "1", "10")
+CONS_P_MAX = "0.3"  # the same random removal as E8 (train.augment.p_max)
+DROP = ["--perturb", "drop_unseen"]
+
+
+def _have(folder: str) -> set[str]:
+    """Run folders in this workspace's volume under ``folder``."""
+    return {Path(e.path).name for e in volume.listdir(folder)}
+
+
+@app.local_entrypoint()
+def e9(models: str = ALL_MODELS):
+    """E9: mask and gaps channels of the thinning (forward-fill `all`), and drop_unseen on
+    every part-D and D31 sepsis run, for the runs this workspace holds."""
+    commit, sep, std = _commit(), _have("sepsis"), _have("outputs")
+    jobs = []
+    for m in models.split():
+        for k in (0, 1, 2):
+            name = f"physionet2019_{m}_all_seed{k}"
+            if name in sep:
+                for ch in ("mask", "gaps"):
+                    args = ["--perturb", "thin", "--seed", "0", "1", "2", "--channel", ch]
+                    jobs.append((name, args, commit, SEPSIS_OUT))
+            jobs += [(f"physionet2019_{m}_{p}_seed{k}", DROP, commit, SEPSIS_OUT)
+                     for p in PART_D if f"physionet2019_{m}_{p}_seed{k}" in sep]  # fmt: skip
+            jobs += [(f"physionet2019_{m}_{p}_seed{k}", DROP, commit, OUT)
+                     for p in ("all", "values", "pattern")
+                     if f"physionet2019_{m}_{p}_seed{k}" in std]  # fmt: skip
+    print(f"{len(jobs)} evaluations")
+    _show(batch.remote("e9", "more", jobs))
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=8, memory=16384, timeout=3600)
+def e9_table(models: list[str]) -> dict[str, bytes]:
+    """E9: scripts/risk_checks.py on this workspace's runs."""
+    import sys
+    import tempfile
+
+    volume.reload()
+    tmp = Path(tempfile.mkdtemp())
+    _run([sys.executable, "scripts/risk_checks.py", "--outputs", SEPSIS_OUT, "--std-outputs",
+          OUT, "--models", *models, "--out", str(tmp)], _env(SEPSIS_OUT, ""))  # fmt: skip
+    return {f.name: f.read_bytes() for f in tmp.iterdir()}
+
+
+@app.local_entrypoint()
+def e9_results(part: str, models: str, out: str = "results/risk_checks"):
+    """E9 tables of one workspace -> <out>/parts/<part>/; then
+    ``python scripts/risk_checks.py --merge <out>``."""
+    folder = REPO / out / "parts" / part
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, data in e9_table.remote(models.split()).items():
+        (folder / name).write_bytes(data)
+        print(f"-> {folder / name}")
+
+
+def _cons(weight: str) -> list[str]:
+    return [f"train.consistency.weight={weight}", f"train.consistency.p_max={CONS_P_MAX}"]
+
+
+@app.local_entrypoint()
+def e10_smoke(model: str = "gru"):
+    """E10 code path: one 1-epoch invariance run with the pattern channel and drop_unseen."""
+    over = ["inputs=all", "seed=0", *_cons("1"), "train.epochs=1", "eval.n_boot=50",
+            f"run_name=smoke_sepsis_{model}_cons"]  # fmt: skip
+    job = (model, over, _commit(), SMOKE_OUT, ["pattern"], (DROP,))
+    _show(batch.remote("e10_smoke", "sepsis", [job]))
+
+
+@app.local_entrypoint()
+def e10(models: str = "gru grud odernn"):
+    """E10: forward-fill `all` x 3 penalty weights x seeds 0-2, trained at hospital 1 with the
+    invariance loss; thinning, its pattern channel and drop_unseen, next to part D's runs."""
+    commit = _commit()
+    jobs = [
+        (m, ["inputs=all", f"seed={k}", *_cons(w)], commit, SEPSIS_OUT, ["pattern"], (DROP,))
+        for m in models.split()
+        for w in CONS_WEIGHTS
+        for k in (0, 1, 2)
+    ]
+    print(f"{len(jobs)} runs")
+    _show(batch.remote("e10_" + "_".join(models.split()), "sepsis", jobs))

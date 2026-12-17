@@ -56,6 +56,8 @@ The standard removal check (M2) cannot see this; the risk readout can.
 | E8 | training with random removal (augmentation), 3 models | Matteo | report, as a negative (deep-learning angle) | does not remove the shift, at no AUROC cost | same |
 | E8b | augmentation targeted at the 9 rate-different variables | – | open | | |
 | Parthiv's P2 | train on records thinned to hospital-2 rates | Parthiv | open | not started | |
+| E9 | checks without training: C_ff per seed (is the architecture order stable?), the mask and the gaps apart, missed alarms at a fixed threshold | Matteo | open | running since 17 Dec (plan 2026-12-17) | `results/risk_checks/` (branch `matteo/risk-checks`) |
+| E10 | invariance training: a loss that asks for the same risk when only m and δ are thinned, 5 models x 3 weights (deep-learning angle) | Matteo | open | running since 17 Dec; rules E10.1-E10.3 fixed before the runs | `results/invariance_training/` (branch `matteo/risk-checks`) |
 
 ## RQ3 (exploratory): do models that gain more from the pattern shift more, also at the other hospital?
 
@@ -68,6 +70,7 @@ noise.
 | E4 | M4 transfer: the same gap, hospital 1 against hospital 2 | same | report | +0.007 to +0.043, most intervals include 0; TCN -0.051 because its `values` model collapses at hospital 2 (AUROC 0.713 to 0.565) | same |
 | D22 | M4 on the 25 variables both hospitals measure alike | Matteo, Giulio | support | smaller (+0.007 to +0.010) | `results/measures.csv` |
 | – | gain against shift: Δmask against C_ff, one point per model | Matteo | report (exploratory) | Spearman rho -0.50, n = 5: no clear link; the Transformer gains as much as the ODE-RNN but shifts a quarter as much | `results/extension_models/gain_vs_shift.png` |
+| E9.3 | hospital 2 with EtCO2 removed: hospital 1 never measures it, so it reached the models raw (normaliser mean 0, std 1) in 16% of hospital-2 test patients | Matteo | open | running since 17 Dec; may change every hospital-2 number above, and the TCN collapse | `results/risk_checks/` |
 | – | sepsis trained at hospital 2 (work plan, week 5) | – | dropped | not run; no time | |
 
 ## Architectures (the deep-learning angle)

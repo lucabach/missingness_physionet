@@ -49,6 +49,25 @@ def augment_removal(
     return out
 
 
+def unseen_columns(train: list[PatientRecord]) -> np.ndarray:
+    """Variables never observed in the training records (EtCO2 at hospital 1, PhysioNet 2019)."""
+    seen = np.zeros(train[0].values.shape[1], dtype=bool)
+    for r in train:
+        seen |= ~np.isnan(r.values).all(axis=0)
+    return np.flatnonzero(~seen)
+
+
+def drop_variables(records: list[PatientRecord], columns: np.ndarray) -> list[PatientRecord]:
+    """Remove every value of ``columns`` (E9: a test patient then looks like the training
+    patients for a variable the training hospital never measured)."""
+    out = []
+    for r in records:
+        values = r.values.copy()
+        values[:, columns] = np.nan
+        out.append(r.with_values(values))
+    return out
+
+
 def matched_random_removal(
     record: PatientRecord, per_variable: np.ndarray, rng: np.random.Generator
 ) -> PatientRecord:

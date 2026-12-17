@@ -129,6 +129,33 @@ modal run --detach scripts/modal_runs.py::aug          # 18 augmented sepsis run
 modal run scripts/modal_runs.py::aug_results           # -> results/removal_calibration/sepsis_augment*
 ```
 
+## E9 Checks without training (plan 2026-12-17)
+
+On part D's sepsis runs (five models): C_ff per seed (E9.1); the thinning's mask and gaps
+channels apart, `--channel mask|gaps` (E9.2); hospital 2 with the variables hospital 1 never
+measures removed, `--perturb drop_unseen` (EtCO2; E9.3); missed alarms at a fixed threshold
+(E9.4). Rules in the plan.
+
+```bash
+MODAL_PROFILE=andreasback2390 modal run --detach scripts/modal_runs.py::e9 --models "gru grud odernn"
+MODAL_PROFILE=blackdollar23 modal run --detach scripts/modal_runs.py::e9 --models "transformer tcn"
+modal run scripts/modal_runs.py::e9_results --part core --models "gru grud odernn"   # per workspace
+python scripts/risk_checks.py --merge results/risk_checks
+```
+
+## E10 Invariance training (plan 2026-12-17)
+
+`train.consistency.weight: w`, `train.consistency.p_max: 0.3`: loss = BCE + w x mean squared
+change of the logit when only m and δ come from a thinned copy (p ~ U(0, 0.3), fresh each
+epoch); run-name tag `_cons-w<w>`. 45 sepsis runs (5 models x forward-fill `all` x w in
+{0.1, 1, 10} x seeds 0-2); rules E10.1-E10.3 in the plan.
+
+```bash
+modal run scripts/modal_runs.py::e10_smoke
+MODAL_PROFILE=andreasback2390 modal run --detach scripts/modal_runs.py::e10 --models "gru grud odernn"
+MODAL_PROFILE=blackdollar23 modal run --detach scripts/modal_runs.py::e10 --models "transformer tcn"
+```
+
 ## Standard evaluation and measures (D23)
 
 ```bash

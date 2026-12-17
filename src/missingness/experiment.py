@@ -109,8 +109,12 @@ def make_loader(
     shuffle: bool,
     features: dict | None = None,
     pattern_records: list[PatientRecord] | None = None,
+    pattern_keys: tuple[str, ...] = ("m", "delta"),
+    pattern_as_alt: bool = False,
 ) -> DataLoader:
-    ds = TimeSeriesDataset(records, norm, task, features, pattern_records)
+    ds = TimeSeriesDataset(
+        records, norm, task, features, pattern_records, pattern_keys, pattern_as_alt
+    )
     return DataLoader(ds, batch_size=batch_size, shuffle=shuffle, collate_fn=collate)
 
 
@@ -128,15 +132,19 @@ def predict(
     batch_size: int = 128,
     features: dict | None = None,
     pattern_records: list[PatientRecord] | None = None,
+    pattern_keys: tuple[str, ...] = ("m", "delta"),
 ) -> pd.DataFrame:
     """One row per labelled step: patient_id, hour, label, score (probability).
 
     ``features``: the run's view (``views.feature_kwargs``). ``pattern_records``: take m and
-    delta from these records instead (channel intervention, D29).
+    delta (or only ``pattern_keys``) from these records instead (channel intervention, D29;
+    E9).
     """
     model.eval()
     rows = []
-    loader = make_loader(records, norm, task, batch_size, False, features, pattern_records)
+    loader = make_loader(
+        records, norm, task, batch_size, False, features, pattern_records, pattern_keys
+    )
     for batch in loader:
         batch = to_device(batch, device)
         prob = torch.sigmoid(model(batch)).cpu().numpy()

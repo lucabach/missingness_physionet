@@ -18,10 +18,12 @@ from missingness.perturb.planted import (
 )
 from missingness.perturb.removal import (
     augment_removal,
+    drop_variables,
     matched_random_removal,
     paired_removal,
     random_removal,
     state_dependent_removal,
+    unseen_columns,
 )
 from missingness.perturb.thinning import (
     THIN_GROUPS,
@@ -39,6 +41,7 @@ __all__ = [
     "apply_rule_off",
     "augment_removal",
     "check_only_removed",
+    "drop_variables",
     "matched_random_removal",
     "measurement_rates",
     "paired_removal",
@@ -48,6 +51,7 @@ __all__ = [
     "planted_off",
     "planted_removal",
     "planted_timing_off",
+    "unseen_columns",
     "random_removal",
     "state_dependent_removal",
     "thin_to_rates",

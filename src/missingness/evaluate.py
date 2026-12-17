@@ -31,8 +31,15 @@ The standard evaluation of every run is ``scripts/evaluate_runs.py``.
 ``--channel`` (channel intervention, D29 proposed; `all` runs only) feeds the model mixed
 inputs: ``pattern`` keeps x from the clean test set and takes m and delta from the perturbed
 one, so the model meets the new pattern without losing any value; ``values`` does the
-opposite. Tags get ``_ch<channel>``, e.g. ``state_p0.1_chpattern_seed0``. Runs trained on
-another view (``features: snapshot`` or ``decoded``) are evaluated in that same view.
+opposite. ``mask`` and ``gaps`` (E9) take only m, or only delta, from the perturbed set, so the
+pattern's effect splits into its two inputs. Tags get ``_ch<channel>``, e.g.
+``state_p0.1_chpattern_seed0``. Runs trained on another view (``features: snapshot`` or
+``decoded``) are evaluated in that same view.
+
+``drop_unseen`` (E9) removes, from every test set, all values of the variables the run's
+training records never contain (EtCO2 in PhysioNet 2019: hospital 1 never measures it, so its
+normaliser falls back to mean 0, std 1 and hospital-2 values reach the model raw, through
+weights that never trained). Tag ``drop_unseen_seed0``; the test sets keep their names.
 """
 
 from __future__ import annotations
@@ -41,6 +48,7 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
 import torch
 import yaml
 
@@ -59,27 +67,35 @@ from missingness.perturb import (
     THIN_GROUPS,
     apply_rule_off,
     check_only_removed,
+    drop_variables,
     group_columns,
     measurement_rates,
     paired_removal,
     planted_timing_off,
     restrict_to,
     thin_to_rates,
+    unseen_columns,
 )
 from missingness.utils import get_device
 
 PLANTED_PERTURBS = ("planted_off", "planted_timing_off")
 THIN_PERTURBS = ("thin", *THIN_GROUPS)
-PERTURBS = ("random", "state", "random_hours", "state_hours", *THIN_PERTURBS, *PLANTED_PERTURBS)
+FIXED_PERTURBS = ("drop_unseen",)  # no fraction, no randomness (E9)
+PERTURBS = (
+    "random", "state", "random_hours", "state_hours",
+    *THIN_PERTURBS, *PLANTED_PERTURBS, *FIXED_PERTURBS,
+)  # fmt: skip
 REMOVAL_PERTURBS = ("random", "state", "random_hours", "state_hours")
 PLANTED_SUFFIX = {"planted_off": "_rule_off", "planted_timing_off": "_timing_off"}
-CHANNELS = ("pattern", "values")
+CHANNELS = ("pattern", "values", "mask", "gaps")
+CHANNEL_KEYS = {"pattern": ("m", "delta"), "mask": ("m",), "gaps": ("delta",)}
 
 
 def result_tag(perturb: str, p: float | None, seed: int, channel: str | None = None) -> str:
     """File stem of one evaluation, e.g. ``state_p0.1_seed0``, ``thin_seed2`` or
     ``state_p0.1_chpattern_seed0`` (channel intervention)."""
-    base = perturb if perturb in (*THIN_PERTURBS, *PLANTED_PERTURBS) else f"{perturb}_p{p}"
+    named = (*THIN_PERTURBS, *PLANTED_PERTURBS, *FIXED_PERTURBS)
+    base = perturb if perturb in named else f"{perturb}_p{p}"
     ch = f"_ch{channel}" if channel else ""
     return f"{base}{ch}_seed{seed}"
 
@@ -97,15 +113,25 @@ def perturb_sets(
     p: float | None,
     seed: int,
     cache: dict | None = None,
+    unseen: np.ndarray | None = None,
 ) -> tuple[dict[str, list[PatientRecord]], dict]:
     """Perturbed test sets for one evaluation, each checked with ``check_only_removed``.
 
     ``tests`` are the run's test sets as trained (planted rule on for E5 runs); ``clean`` are
     the same sets without the planted rule (only needed for ``planted_off`` and
     ``planted_timing_off``). ``cache`` keeps the paired removal of a (p, seed), so random and
-    state-dependent share one computation.
+    state-dependent share one computation. ``unseen``: the columns ``drop_unseen`` removes.
     """
     extra: dict = {}
+    if perturb == "drop_unseen":
+        if unseen is None:
+            raise SystemExit("drop_unseen needs the run's training records")
+        out = {}
+        for name, recs in tests.items():
+            out[name] = drop_variables(recs, unseen)
+            check_only_removed(recs, out[name])
+        extra["dropped_columns"] = [int(c) for c in unseen]
+        return out, extra
     if perturb in PLANTED_PERTURBS:
         pl = cfg.get("planted")
         if not pl or clean is None:
@@ -183,23 +209,25 @@ def evaluate_run(
     if planted:
         tests = {k: v for k, v in with_planted(cfg, everything).items() if k.startswith("test")}
 
+    unseen = unseen_columns(everything["train"]) if "train" in everything else None
     written, cache = [], {}
     for perturb, p, seed in todo:
         sets, results = perturb_sets(
-            cfg, tests, clean if planted else None, perturb, p, seed, cache
+            cfg, tests, clean if planted else None, perturb, p, seed, cache, unseen
         )
         results = {"perturb": perturb, "p": p, "seed": seed, "channel": channel} | results
         pred_dir = run_dir / "perturbed" / tag((perturb, p, seed))
         pred_dir.mkdir(parents=True, exist_ok=True)
         for name, records in sets.items():
-            x_records, pattern_records = records, None
-            if channel == "pattern":  # clean values, perturbed pattern
+            x_records, pattern_records, keys = records, None, ("m", "delta")
+            if channel in CHANNEL_KEYS:  # clean values, perturbed pattern (or one part of it)
                 x_records, pattern_records = tests[clean_name(name)], records
+                keys = CHANNEL_KEYS[channel]
             elif channel == "values":  # perturbed values, clean pattern
                 pattern_records = tests[clean_name(name)]
             pred = predict(
                 model, x_records, norm, task, device, features=features,
-                pattern_records=pattern_records,
+                pattern_records=pattern_records, pattern_keys=keys,
             )  # fmt: skip
             pred.to_parquet(pred_dir / f"{name}.parquet", index=False)
             results[name] = score_predictions(pred, task, n_boot=cfg["eval"]["n_boot"])
@@ -224,7 +252,8 @@ def main() -> None:
     jobs = []
     for perturb in args.perturb:
         ps = args.p if perturb in REMOVAL_PERTURBS else [None]
-        jobs += [(perturb, p, s) for p in ps for s in args.seed]
+        seeds = [0] if perturb in FIXED_PERTURBS else args.seed
+        jobs += [(perturb, p, s) for p in ps for s in seeds]
     evaluate_run(args.run_dir, jobs, force=args.force, channel=args.channel)
 
 

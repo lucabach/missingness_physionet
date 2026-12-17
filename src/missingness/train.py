@@ -71,13 +71,29 @@ def augment_tag(cfg: dict) -> str:
     return f"_aug-r{aug['p_max']:g}" if aug else ""
 
 
+def consistency_tag(cfg: dict) -> str:
+    """'' for a normal run; '_cons-w<weight>' for invariance training (``train.consistency``,
+    E10)."""
+    cons = cfg["train"].get("consistency")
+    return f"_cons-w{cons['weight']:g}" if cons else ""
+
+
+def consistency_penalty(model: nn.Module, batch: dict, logits: torch.Tensor) -> torch.Tensor:
+    """E10: mean squared change of the logit when only m and delta come from the thinned copy
+    (``m_alt``, ``delta_alt``; values clean, as in the risk readout C_ff), over labelled steps.
+    The gradient flows through both predictions."""
+    alt = model({**batch, "m": batch["m_alt"], "delta": batch["delta_alt"]})
+    gap = (logits - alt) ** 2
+    return (gap * batch["label_mask"]).sum() / batch["label_mask"].sum()
+
+
 def run_name(cfg: dict) -> str:
     """outputs/<run_name>: data tag, model, inputs, view (D29), planted rule (E5), hidden
     pattern, seed."""
     return cfg.get("run_name") or (
         f"{cfg['data'].get('tag', cfg['data']['name'])}_{cfg['model']['name']}"
         f"_{cfg['inputs']}{feature_tag(cfg)}{planted_tag(cfg)}{pattern_drop_tag(cfg)}"
-        f"{augment_tag(cfg)}_seed{cfg['seed']}"
+        f"{augment_tag(cfg)}{consistency_tag(cfg)}_seed{cfg['seed']}"
     )
 
 
@@ -109,6 +125,9 @@ def train(cfg: dict) -> dict:
 
     best, patience = -1.0, 0
     augment = tcfg.get("augment")
+    consistency = tcfg.get("consistency")
+    if augment and consistency:
+        raise SystemExit("train.augment (E8) and train.consistency (E10) are separate designs")
     for epoch in range(tcfg["epochs"]):
         if augment:  # E8: a fresh random share of each training patient's values is removed
             records = augment_removal(sets["train"], augment["p_max"], [cfg["seed"], epoch])
@@ -116,12 +135,24 @@ def train(cfg: dict) -> dict:
             train_loader = make_loader(
                 records, norm, task, tcfg["batch_size"], shuffle=True, features=features
             )
+        if consistency:  # E10: a fresh thinned copy whose pattern must not move the logit
+            thinned = augment_removal(sets["train"], consistency["p_max"], [cfg["seed"], epoch, 10])
+            check_only_removed(sets["train"], thinned)
+            train_loader = make_loader(
+                sets["train"], norm, task, tcfg["batch_size"], shuffle=True,
+                features=features, pattern_records=thinned, pattern_as_alt=True,
+            )  # fmt: skip
         model.train()
-        t0, total = time.time(), 0.0
+        t0, total, total_pen = time.time(), 0.0, 0.0
         for batch in train_loader:
             batch = to_device(batch, device)
-            loss = loss_fn(model(batch), batch["labels"])
+            logits = model(batch)
+            loss = loss_fn(logits, batch["labels"])
             loss = (loss * batch["label_mask"]).sum() / batch["label_mask"].sum()
+            if consistency:
+                pen = consistency_penalty(model, batch, logits)
+                total_pen += pen.item()
+                loss = loss + consistency["weight"] * pen
             opt.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), tcfg["grad_clip"])
@@ -129,8 +160,9 @@ def train(cfg: dict) -> dict:
             total += loss.item()
         val = predict(model, sets["val"], norm, task, device, features=features)
         val_auroc = auroc(val["label"], val["score"])
+        pen = f"  penalty {total_pen / len(train_loader):.4f}" if consistency else ""
         print(
-            f"epoch {epoch:3d}  loss {total / len(train_loader):.4f}  "
+            f"epoch {epoch:3d}  loss {total / len(train_loader):.4f}{pen}  "
             f"val_auroc {val_auroc:.4f}  ({time.time() - t0:.0f}s)"
         )
         if val_auroc > best:
