@@ -150,7 +150,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--outputs", type=Path, default=OUTPUT_DIR / "confirm")
     ap.add_argument("--out", type=Path, default=REPO_ROOT / "results" / "removal_calibration")
+    ap.add_argument("--models", nargs="+", default=list(MODELS), help="models to read")
+    ap.add_argument("--suffix", default="", help="added to every output file name")
     args = ap.parse_args()
+    globals()["MODELS"] = tuple(args.models)
     rows, off_rows, primary, worth = [], [], {}, {}
     for m in MODELS:
         primary[m], worth[m] = {}, {}
@@ -170,10 +173,12 @@ def main() -> None:
                 worth[m][s] = rule_off(args.outputs, m, s)
                 off_rows.append({"model": m, "strength": s} | worth[m][s])
     args.out.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).round(5).to_csv(args.out / "confirm.csv", index=False)
-    pd.DataFrame(off_rows).round(5).to_csv(args.out / "confirm_off.csv", index=False)
+    pd.DataFrame(rows).round(5).to_csv(args.out / f"confirm{args.suffix}.csv", index=False)
+    pd.DataFrame(off_rows).round(5).to_csv(args.out / f"confirm_off{args.suffix}.csv", index=False)
     result = verdict(primary, worth)
-    (args.out / "confirm_verdict.json").write_text(json.dumps(result, indent=2) + "\n")
+    (args.out / f"confirm_verdict{args.suffix}.json").write_text(
+        json.dumps(result, indent=2) + "\n"
+    )
     print(json.dumps(result, indent=2))
 
 

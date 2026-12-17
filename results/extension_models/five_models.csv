@@ -1,0 +1,106 @@
+row,model,value,lo,hi
+M1 mortality,gru,0.0092,0.0015,0.0174
+M1 mortality,grud,0.0124,0.0044,0.0205
+M1 mortality,odernn,0.004,-0.0039,0.0124
+M1 mortality,transformer,0.0059,-0.0027,0.0149
+M1 mortality,tcn,-0.0005,-0.01,0.0091
+M1 sepsis h1 pre-onset,gru,0.0289,0.0052,0.0546
+M1 sepsis h1 pre-onset,grud,0.0262,0.0033,0.0513
+M1 sepsis h1 pre-onset,odernn,0.0426,0.022,0.0637
+M1 sepsis h1 pre-onset,transformer,0.0358,0.0133,0.0589
+M1 sepsis h1 pre-onset,tcn,0.047,0.022,0.0721
+M1 sepsis h2 pre-onset,gru,0.007,-0.0179,0.031
+M1 sepsis h2 pre-onset,grud,-0.0011,-0.0287,0.0236
+M1 sepsis h2 pre-onset,odernn,0.0251,0.0019,0.0472
+M1 sepsis h2 pre-onset,transformer,0.0267,0.0052,0.049
+M1 sepsis h2 pre-onset,tcn,0.0839,0.0502,0.1178
+M2 mortality p0.1,gru,-0.0019,-0.0056,0.002
+M2 mortality p0.1,grud,0.0021,-0.0027,0.0067
+M2 mortality p0.1,odernn,-0.0015,-0.0039,0.0011
+M2 mortality p0.1,transformer,0.0008,-0.0028,0.0044
+M2 mortality p0.1,tcn,-0.0005,-0.005,0.0045
+M2 sepsis h1 p0.1,gru,0.0014,-0.0036,0.007
+M2 sepsis h1 p0.1,grud,-0.0011,-0.0065,0.0047
+M2 sepsis h1 p0.1,odernn,0.0026,-0.0021,0.0074
+M2 sepsis h1 p0.1,transformer,0.0008,-0.0042,0.0058
+M2 sepsis h1 p0.1,tcn,0.0031,-0.0037,0.0101
+M2 sepsis h1 pre-onset p0.1,gru,0.0025,-0.0035,0.0086
+M2 sepsis h1 pre-onset p0.1,grud,-0.0008,-0.007,0.0056
+M2 sepsis h1 pre-onset p0.1,odernn,0.0025,-0.003,0.008
+M2 sepsis h1 pre-onset p0.1,transformer,0.0006,-0.0063,0.0067
+M2 sepsis h1 pre-onset p0.1,tcn,0.0011,-0.0063,0.0091
+M3_gain all s=1.05,gru,0.0046,0.0027,0.0067
+M3_gain all s=1.05,grud,0.0033,-0.0013,0.0081
+M3_gain all s=1.05,odernn,0.0007,-0.0025,0.0036
+M3_gain all s=1.05,transformer,0.0022,0.0009,0.0036
+M3_gain all s=1.05,tcn,0.0004,-0.0014,0.0023
+M3_gain all s=1.1,gru,0.0146,0.0072,0.0227
+M3_gain all s=1.1,grud,0.0073,0.0,0.0151
+M3_gain all s=1.1,odernn,0.0029,-0.0017,0.0077
+M3_gain all s=1.1,transformer,0.0077,0.0034,0.0119
+M3_gain all s=1.1,tcn,0.0048,0.0024,0.0075
+M3_gain all s=1.2,gru,0.0689,0.0542,0.0844
+M3_gain all s=1.2,grud,0.0594,0.0456,0.0739
+M3_gain all s=1.2,odernn,0.0465,0.0308,0.0624
+M3_gain all s=1.2,transformer,0.0612,0.0471,0.0761
+M3_gain all s=1.2,tcn,0.0444,0.0348,0.0552
+M3_gain values s=1.05,gru,0.0,-0.0001,0.0002
+M3_gain values s=1.05,grud,0.0,-0.0002,0.0002
+M3_gain values s=1.05,odernn,0.0031,-0.0004,0.0066
+M3_gain values s=1.05,transformer,0.0001,-0.0005,0.0008
+M3_gain values s=1.05,tcn,0.0003,-0.0003,0.001
+M3_gain values s=1.1,gru,-0.0,-0.0003,0.0002
+M3_gain values s=1.1,grud,-0.0001,-0.0004,0.0003
+M3_gain values s=1.1,odernn,-0.0001,-0.0038,0.0029
+M3_gain values s=1.1,transformer,0.0002,-0.0004,0.001
+M3_gain values s=1.1,tcn,-0.0,-0.0008,0.0008
+M3_gain values s=1.2,gru,-0.0,-0.0004,0.0003
+M3_gain values s=1.2,grud,-0.0001,-0.0005,0.0004
+M3_gain values s=1.2,odernn,0.0002,-0.0039,0.0041
+M3_gain values s=1.2,transformer,0.0001,-0.0006,0.0008
+M3_gain values s=1.2,tcn,0.0002,-0.0005,0.0009
+M3_loss_off all s=1.05,gru,0.0037,0.0015,0.006
+M3_loss_off all s=1.05,grud,0.0036,0.0013,0.0059
+M3_loss_off all s=1.05,odernn,0.0023,0.0003,0.0047
+M3_loss_off all s=1.05,transformer,0.0017,-0.0003,0.004
+M3_loss_off all s=1.05,tcn,0.0014,-0.0004,0.0032
+M3_loss_off all s=1.1,gru,0.0311,0.0242,0.0388
+M3_loss_off all s=1.1,grud,0.021,0.0152,0.0267
+M3_loss_off all s=1.1,odernn,0.0072,0.0034,0.0108
+M3_loss_off all s=1.1,transformer,0.0092,0.0059,0.0125
+M3_loss_off all s=1.1,tcn,0.0069,0.0042,0.0098
+M3_loss_off all s=1.2,gru,0.142,0.1216,0.164
+M3_loss_off all s=1.2,grud,0.1184,0.1002,0.1365
+M3_loss_off all s=1.2,odernn,0.098,0.0821,0.1143
+M3_loss_off all s=1.2,transformer,0.1183,0.0995,0.1366
+M3_loss_off all s=1.2,tcn,0.0643,0.0534,0.0765
+M3_loss_off values s=1.05,gru,0.0009,-0.0004,0.0029
+M3_loss_off values s=1.05,grud,0.0011,-0.0007,0.0038
+M3_loss_off values s=1.05,odernn,0.001,-0.0006,0.0035
+M3_loss_off values s=1.05,transformer,0.0005,-0.001,0.0026
+M3_loss_off values s=1.05,tcn,0.001,-0.0007,0.0034
+M3_loss_off values s=1.1,gru,0.0009,-0.0003,0.0028
+M3_loss_off values s=1.1,grud,0.0012,-0.0006,0.0039
+M3_loss_off values s=1.1,odernn,0.0013,-0.0008,0.0044
+M3_loss_off values s=1.1,transformer,0.0007,-0.0008,0.0029
+M3_loss_off values s=1.1,tcn,0.0011,-0.0006,0.0035
+M3_loss_off values s=1.2,gru,0.0009,-0.0004,0.0027
+M3_loss_off values s=1.2,grud,0.0012,-0.0006,0.0039
+M3_loss_off values s=1.2,odernn,0.0013,-0.001,0.0048
+M3_loss_off values s=1.2,transformer,0.0008,-0.0007,0.0031
+M3_loss_off values s=1.2,tcn,0.0011,-0.0005,0.0035
+M4 thinning h1,gru,0.0151,0.0016,0.0274
+M4 thinning h1,grud,0.0255,0.0132,0.0384
+M4 thinning h1,odernn,0.0202,0.0096,0.032
+M4 thinning h1,transformer,0.0166,0.0061,0.0276
+M4 thinning h1,tcn,0.0204,0.0066,0.0343
+M4 thinning h1 pre-onset,gru,0.0118,-0.0021,0.0244
+M4 thinning h1 pre-onset,grud,0.0212,0.0094,0.0341
+M4 thinning h1 pre-onset,odernn,0.0138,0.0034,0.0253
+M4 thinning h1 pre-onset,transformer,0.0136,0.0024,0.0252
+M4 thinning h1 pre-onset,tcn,0.0168,0.0031,0.0311
+M4 transfer h1-h2,gru,0.0278,-0.0067,0.0618
+M4 transfer h1-h2,grud,0.0434,0.0107,0.0792
+M4 transfer h1-h2,odernn,0.0223,-0.0067,0.0558
+M4 transfer h1-h2,transformer,0.0073,-0.0237,0.0368
+M4 transfer h1-h2,tcn,-0.0512,-0.0925,-0.01

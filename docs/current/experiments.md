@@ -110,6 +110,25 @@ modal run --detach scripts/modal_runs.py::specificity  # removal on the 24 plant
 modal run scripts/modal_runs.py::measures              # -> results/removal_calibration/
 ```
 
+Since 7 Dec also on sepsis (part D of plan `2026-12-07/14-21-RiskReadoutPatternFree`: risk and
+calibration under thinning), and on 16 Dec extended (plan `2026-12-15/16-47-ConsolidateRq2Architectures`):
+the sepsis planted ruler (whole lab draws, `::ruler`), group thinning (`--perturb thin_ratediff|
+thin_comparable|thin_vitals|thin_labs`, `::groups`), and the readouts on Transformer and TCN
+(`::ext_readout`). Results: `results/removal_calibration/README.md`, `results/extension_models/README.md`.
+
+## E8 Training with random removal (augmentation, plan 2026-12-15)
+
+Can training make the risk shift go away? `train.augment.p_max: 0.3`: every epoch each training
+patient loses a fresh random share p ~ U(0, 0.3) of its values (random removal, D16); validation
+and test stay clean; run-name tag `_aug-r0.3`. 18 sepsis runs (3 models x `all`/`values` x seeds
+0-2), rules E8.1-E8.3 fixed before the runs. Result: it does not remove the shift
+(`results/removal_calibration/README.md`, "16 Dec: training with random removal").
+
+```bash
+modal run --detach scripts/modal_runs.py::aug          # 18 augmented sepsis runs
+modal run scripts/modal_runs.py::aug_results           # -> results/removal_calibration/sepsis_augment*
+```
+
 ## Standard evaluation and measures (D23)
 
 ```bash

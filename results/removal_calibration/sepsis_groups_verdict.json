@@ -1,0 +1,42 @@
+{
+  "thin_ratediff": {
+    "R1_mostly_this_group": true,
+    "R2_more_per_removed_test": true,
+    "effect_share": {
+      "gru": 1.0243489564358623,
+      "grud": 1.2020530613312463,
+      "odernn": 0.759520624340205
+    },
+    "removal_share": 0.5236029375469619
+  },
+  "thin_comparable": {
+    "R1_mostly_this_group": false,
+    "R2_more_per_removed_test": false,
+    "effect_share": {
+      "gru": -0.024348956435862296,
+      "grud": -0.20205306133124618,
+      "odernn": 0.240479375659795
+    },
+    "removal_share": 0.4763970624530382
+  },
+  "thin_vitals": {
+    "R1_mostly_this_group": false,
+    "R2_more_per_removed_test": false,
+    "effect_share": {
+      "gru": 0.21412806944829105,
+      "grud": 0.12285998352339568,
+      "odernn": 0.1837145524853458
+    },
+    "removal_share": 0.19595346872960417
+  },
+  "thin_labs": {
+    "R1_mostly_this_group": true,
+    "R2_more_per_removed_test": false,
+    "effect_share": {
+      "gru": 0.785871930551709,
+      "grud": 0.8771400164766043,
+      "odernn": 0.8162854475146541
+    },
+    "removal_share": 0.8040465312703958
+  }
+}

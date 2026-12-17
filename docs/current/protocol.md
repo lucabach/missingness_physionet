@@ -37,8 +37,8 @@ Run counts and commands per experiment: `docs/current/experiments.md`. Why two t
 | GRU | core | forward-filled x | m, log gap | x, m, log gap |
 | GRU-D (D25) | core | plain GRU on x (say so wherever reported) | decay from the gaps, values constant | the original model |
 | ODE-RNN (D26) | core | update every hour with x, no mask | update with m only | x and m |
-| Transformer | extension: pilot (D30); full protocol proposed (D31, PR #12) | as GRU | as GRU | as GRU; adds a sinusoidal encoding of the ICU hour in every variant |
-| TCN | extension: pilot (D30); full protocol proposed (D31, PR #12) | as GRU | as GRU | as GRU |
+| Transformer | extension: pilot (D30); full protocol run 16 Dec (D31 proposed, PR #12) | as GRU | as GRU | as GRU; adds a sinusoidal encoding of the ICU hour in every variant |
+| TCN | extension: pilot (D30); full protocol run 16 Dec (D31 proposed, PR #12) | as GRU | as GRU | as GRU |
 | LSTM | pilot only (D30) | as GRU | as GRU | as GRU |
 
 Neural CDE is an extension (D1) and not started. A new model follows the interface in
@@ -71,10 +71,12 @@ Neural CDE is an extension (D1) and not started. A new model follows the interfa
 | GRU | done (week 2) | done | done | done | done |
 | GRU-D | done (week 3) | done | done | done | done |
 | ODE-RNN | done (week 3) | done | done | done | done |
-| Transformer | one pilot point | – | – | – | – |
-| TCN | one pilot point | – | – | – | – |
+| Transformer | done (16 Dec, Modal, D31; gate passed) | done | done | done | done |
+| TCN | done (16 Dec, Modal, D31; gate passed) | done | done | done | done |
 
-Scores of every run: `results/runs.csv`; measures: `results/measures.csv`.
+Scores of every run: `results/runs.csv`; measures: `results/measures.csv`. Transformer and TCN
+(D31, still proposed): `results/extension_models/runs.csv` and `measures.csv`, on branch
+`matteo/rq2-architectures`.
 
 ## 5. Standard evaluation of every run (D23)
 
@@ -116,7 +118,8 @@ Primary measures, fixed before any run (study plan, section 4):
 | Planted whole-lab-draw habit: does M2, Δmask or the odds-shift lead see it? | plan `2026-12-02/11-00-CalibrateRemovalCheck` | done (Luca) | `results/rq2_redesign/`, main |
 | Planted busy-hour habit; risk readout (change of predicted log-odds, `all` − reference); readout in the channel arm; sepsis risk and calibration under thinning | plans `2026-11-28/17-16-RemovalCheckCalibration`, `2026-12-07/14-21-RiskReadoutPatternFree` | done (Matteo), no D-number yet | `results/removal_calibration/`, branch `matteo/removal-calibration` (PR pending) |
 | Transformer, TCN, LSTM pilot | D30 | done (Giulio) | `results/validation_models.csv` |
-| Transformer and TCN through sections 3–5 | D31 | proposed, not started | PR #12 |
+| Transformer and TCN through sections 3–5 | D31 | proposed; run by Matteo 16 Dec, H1–H4 answered | `results/extension_models/`, branch `matteo/rq2-architectures`; plan in PR #12 |
+| Group thinning, training with random removal (E8), planted sepsis ruler, the risk readouts on Transformer and TCN (E7) | plan `2026-12-15/16-47-ConsolidateRq2Architectures` | done (Matteo), no D-number yet | `results/removal_calibration/`, `results/extension_models/`, branch `matteo/rq2-architectures` |
 
 ## 8. Rules for runs (study plan, section 7)
 

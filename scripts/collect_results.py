@@ -97,7 +97,7 @@ def collect(outputs: Path, models: list[str] | None = None) -> pd.DataFrame:
         for f in sorted((run_dir / "perturbed").glob("*.json")):
             res = json.loads(f.read_text())
             tag = res.get("perturb", "?")
-            if tag not in ("thin", "planted_off", "planted_timing_off"):
+            if not tag.startswith("thin") and tag not in ("planted_off", "planted_timing_off"):
                 tag = f"{tag}_p{res.get('p')}"
             if res.get("channel"):  # channel intervention (D29)
                 tag = f"{tag}_ch{res['channel']}"
