@@ -16,7 +16,7 @@ Why two tasks and how to read the results: `docs/reference/study_design.md`.
 - **Tasks:** causal hourly sepsis prediction (PhysioNet 2019, two hospital systems) and
   in-hospital mortality from the first 48 h (PhysioNet 2012).
 - **Core models:** GRU (forward-filled inputs), GRU-D, ODE-RNN. **Extensions:** Transformer,
-  TCN and LSTM are implemented and piloted (D30, PR #11); Transformer and TCN through the full
+  TCN and LSTM are implemented and piloted (D30); Transformer and TCN through the full
   protocol is proposed (D31, PR #12). Neural CDE: extension, not started (D1). eICU and MIMIC
   need credentialed access, so they fail Sarah's rule that the data be public (26 Nov). Do not
   grow the core scope without a decision in `docs/log/decisions.md`.

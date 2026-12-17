@@ -37,8 +37,8 @@ Run counts and commands per experiment: `docs/current/experiments.md`. Why two t
 | GRU | core | forward-filled x | m, log gap | x, m, log gap |
 | GRU-D (D25) | core | plain GRU on x (say so wherever reported) | decay from the gaps, values constant | the original model |
 | ODE-RNN (D26) | core | update every hour with x, no mask | update with m only | x and m |
-| Transformer | extension: pilot (D30, PR #11); full protocol proposed (D31, PR #12) | as GRU | as GRU | as GRU; adds a sinusoidal encoding of the ICU hour in every variant |
-| TCN | extension: pilot (D30, PR #11); full protocol proposed (D31, PR #12) | as GRU | as GRU | as GRU |
+| Transformer | extension: pilot (D30); full protocol proposed (D31, PR #12) | as GRU | as GRU | as GRU; adds a sinusoidal encoding of the ICU hour in every variant |
+| TCN | extension: pilot (D30); full protocol proposed (D31, PR #12) | as GRU | as GRU | as GRU |
 | LSTM | pilot only (D30) | as GRU | as GRU | as GRU |
 
 Neural CDE is an extension (D1) and not started. A new model follows the interface in
@@ -115,7 +115,7 @@ Primary measures, fixed before any run (study plan, section 4):
 | Pattern-free reference: leak audit, snapshot and add-back views, channel arm (only m and δ perturbed, values clean) | D29 | proposed; results in | `results/leak_audit/`, `results/rq2_redesign/`, main |
 | Planted whole-lab-draw habit: does M2, Δmask or the odds-shift lead see it? | plan `2026-12-02/11-00-CalibrateRemovalCheck` | done (Luca) | `results/rq2_redesign/`, main |
 | Planted busy-hour habit; risk readout (change of predicted log-odds, `all` − reference); readout in the channel arm; sepsis risk and calibration under thinning | plans `2026-11-28/17-16-RemovalCheckCalibration`, `2026-12-07/14-21-RiskReadoutPatternFree` | done (Matteo), no D-number yet | `results/removal_calibration/`, branch `matteo/removal-calibration` (PR pending) |
-| Transformer, TCN, LSTM pilot | D30 | done (Giulio) | `results/validation_models.csv`, PR #11 |
+| Transformer, TCN, LSTM pilot | D30 | done (Giulio) | `results/validation_models.csv` |
 | Transformer and TCN through sections 3–5 | D31 | proposed, not started | PR #12 |
 
 ## 8. Rules for runs (study plan, section 7)
