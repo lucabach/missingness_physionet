@@ -1041,3 +1041,27 @@ def e10(models: str = "gru grud odernn"):
     ]
     print(f"{len(jobs)} runs")
     _show(batch.remote("e10_" + "_".join(models.split()), "sepsis", jobs))
+
+
+@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=8, memory=16384, timeout=3600)
+def e10_table(models: list[str]) -> dict[str, bytes]:
+    """E10: scripts/invariance_training.py on this workspace's runs."""
+    import sys
+    import tempfile
+
+    volume.reload()
+    tmp = Path(tempfile.mkdtemp())
+    _run([sys.executable, "scripts/invariance_training.py", "--outputs", SEPSIS_OUT,
+          "--models", *models, "--out", str(tmp)], _env(SEPSIS_OUT, ""))  # fmt: skip
+    return {f.name: f.read_bytes() for f in tmp.iterdir()}
+
+
+@app.local_entrypoint()
+def e10_results(part: str, models: str, out: str = "results/invariance_training"):
+    """E10 table of one workspace -> <out>/parts/<part>/; then
+    ``python scripts/invariance_training.py --merge <out>``."""
+    folder = REPO / out / "parts" / part
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, data in e10_table.remote(models.split()).items():
+        (folder / name).write_bytes(data)
+        print(f"-> {folder / name}")

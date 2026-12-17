@@ -203,3 +203,29 @@ def test_risk_checks_script_writes_every_table_and_merges(tmp_path, monkeypatch)
     rc.main()
     v = json.loads((tmp_path / "out" / "e9_verdict.json").read_text())
     assert v["E9.1_every_seed_below_zero"] and "E9.3_auroc_change" in v
+
+
+def test_invariance_summary_reads_weights_and_the_verdict_needs_all_three_rules(tmp_path):
+    import invariance_training as it
+
+    _fake_runs(tmp_path)
+    for k in (0, 1, 2):  # a weight-10 run whose thinning moves the risk less
+        src = tmp_path / f"physionet2019_gru_all_seed{k}"
+        dst = it.run_dir(tmp_path, "gru", 10.0, k)
+        for f in src.rglob("*.parquet"):
+            frame = pd.read_parquet(f)
+            if "thin" in f.parent.name:
+                clean = pd.read_parquet(src / "predictions" / "test_hospital1.parquet")
+                frame["score"] = clean["score"] * 0.95
+            out = dst / f.relative_to(src)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            frame.to_parquet(out, index=False)
+    it.N_BOOT = 50
+    table = pd.DataFrame(it.summary_rows(tmp_path, ["gru"]))
+    assert list(table["weight"]) == [0.0, 10.0]
+    assert abs(table.loc[1, "c_ff"]) < 0.5 * abs(table.loc[0, "c_ff"])
+    assert "auroc_h2" in table
+    v = it.verdict(table)
+    assert v["w=10"]["E10.1_shift_halved"] and v["works"] == (
+        v["w=10"]["E10.2_little_cost"] and v["w=10"]["E10.3_gain_kept"]
+    )
