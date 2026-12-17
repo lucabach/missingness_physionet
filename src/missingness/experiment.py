@@ -15,14 +15,15 @@ from missingness.data.splits import load_splits, make_splits, select
 from missingness.data.synthetic import make_synthetic
 from missingness.eval.metrics import bootstrap_ci, pre_onset_mask
 from missingness.perturb.invariants import check_only_removed
-from missingness.perturb.planted import planted_index, planted_removal
+from missingness.perturb.planted import apply_rule
 
 
 def load_data(cfg: dict, apply_planted: bool = True) -> dict[str, list[PatientRecord]]:
     """Return named record sets: train, val, and one or more test sets.
 
-    If the config has a ``planted`` block (experiment E5: variable, q1, q0), the planted rule
-    is applied to every set, train, validation and test alike.
+    If the config has a ``planted`` block (experiment E5: variable, q1, q0; or a busy-hour
+    rule, ``planted.rule``, for the L3 calibration), the planted rule is applied to every set,
+    train, validation and test alike.
 
     PhysioNet 2019: train/val come from ``data.train_source``; test sets are
     ``test_hospital1`` and ``test_hospital2`` (the test split of each hospital).
@@ -61,11 +62,11 @@ def with_planted(cfg: dict, sets: dict[str, list[PatientRecord]]) -> dict[str, l
     planted = cfg.get("planted")
     if not planted:
         return sets
-    d = planted_index(planted, cfg["data"].get("variables", []))
+    variables = cfg["data"].get("variables", [])
     seed = planted.get("seed", 0)
     out = {}
     for k, (name, recs) in enumerate(sets.items()):
-        out[name] = planted_removal(recs, d, planted["q1"], planted["q0"], seed=seed + k)
+        out[name] = apply_rule(planted, recs, variables, seed=seed + k)
         check_only_removed(recs, out[name])
     return out
 

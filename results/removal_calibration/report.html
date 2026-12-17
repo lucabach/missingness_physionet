@@ -1,0 +1,390 @@
+<title>Removal Check and Risk Readout</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: Swiss grid, a narrow left column for the step and the words it uses, the argument and its figure on the right.
+   One red for what the habit does, black for what the check reports. Same tokens as the project's other explainers. */
+:root{--bg:#fff;--ink:#000;--muted:#5f5f5f;--line:#d6d6d6;--red:#e30613;--wash:rgba(227,6,19,.12);--inkwash:rgba(0,0,0,.12);--font:"Helvetica Neue",Helvetica,Arial,"Nimbus Sans","Liberation Sans",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111;--ink:#f4f4f4;--muted:#a6a6a6;--line:#3a3a3a;--red:#ff3946;--wash:rgba(255,57,70,.2);--inkwash:rgba(244,244,244,.16);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111;--ink:#f4f4f4;--muted:#a6a6a6;--line:#3a3a3a;--red:#ff3946;--wash:rgba(255,57,70,.2);--inkwash:rgba(244,244,244,.16);color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--font);font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+@media (min-width:720px){.wrap{padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px))}}
+header{padding-block:44px 36px}
+h1{font-size:clamp(40px,7.6vw,88px);line-height:.96;letter-spacing:-.035em;font-weight:700;margin:0 0 24px;max-width:13ch;text-wrap:balance}
+.lede{font-size:clamp(19px,2.1vw,23px);line-height:1.35;margin:0 0 36px;max-width:46ch}
+h3{font-size:21px;line-height:1.2;letter-spacing:-.015em;font-weight:700;margin:0 0 8px;max-width:34ch;text-wrap:balance}
+p{margin:0 0 16px;max-width:62ch}
+section{display:grid;grid-template-columns:minmax(0,1fr);gap:24px 40px;padding-block:40px 48px;border-top:2px solid var(--ink)}
+@media (min-width:900px){section{grid-template-columns:240px minmax(0,1fr)}}
+.num{font-size:64px;font-weight:700;line-height:1;color:var(--red);letter-spacing:-.04em}
+h2{font-size:28px;line-height:1.1;letter-spacing:-.02em;font-weight:700;margin:12px 0 0;text-wrap:balance}
+.body{min-width:0;display:grid;gap:40px}
+.part{min-width:0}
+dl{margin:24px 0 0;font-size:15px;line-height:1.4;max-width:44ch}
+dt{font-weight:700}
+dd{margin:0 0 12px;color:var(--muted)}
+figure{margin:0;min-width:0}
+figure+p{margin-top:20px}
+figcaption{font-size:15px;line-height:1.4;color:var(--muted);max-width:66ch;margin-top:12px}
+.key{display:flex;flex-wrap:wrap;gap:6px 24px;list-style:none;margin:0 0 14px;padding:0;font-size:15px}
+.key li{display:flex;align-items:center;gap:8px}
+.key i{flex:none;width:20px;height:12px;background:var(--ink)}
+.key i.r{background:var(--red)}.key i.g{background:var(--line)}
+.key i.dot{width:10px;height:10px;border-radius:50%}
+.key i.ring{width:11px;height:11px;border-radius:50%;background:none;border:2px solid var(--red)}
+.key i.ringk{width:11px;height:11px;border-radius:50%;background:none;border:2px solid var(--ink)}
+.key i.band{width:14px;height:14px;background:var(--line);opacity:.75}
+.two,.three{display:grid;gap:28px 32px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:720px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.panel{min-width:0}
+.panel b{display:block;font-size:17px;margin-bottom:2px}
+.panel small{display:block;font-size:14px;color:var(--muted);margin-bottom:8px}
+svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--font)}
+svg text{fill:var(--ink);font-size:13px}svg .m{fill:var(--muted)}svg .b{font-weight:700}
+.hit{fill:transparent;outline-offset:2px}
+.hit:focus-visible,summary:focus-visible{outline:2px solid var(--red)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:20px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.steps li{border-top:2px solid var(--ink);padding-top:10px;font-size:16px}
+.steps b{display:block}
+ul.plain{margin:0;padding-left:1.1em;max-width:62ch}ul.plain li{margin-bottom:8px}
+details{border-top:1px solid var(--line)}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700;padding-block:14px;min-height:44px}
+.inside{padding-bottom:24px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;min-width:600px}
+th,td{text-align:left;padding:5px 18px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+footer{padding-block:0 64px;font-size:14px;color:var(--muted)}
+footer div{border-top:2px solid var(--ink);padding-top:24px}
+footer p{max-width:80ch;margin:0 0 8px}
+#tip{position:fixed;z-index:5;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;padding:7px 10px;max-width:250px}
+</style>
+
+<header class="wrap">
+<h1>The removal check misses the habit</h1>
+<p class="lede"><span id="lede"></span> Reading how far the predicted risk moves under random removal does notice it.</p>
+<figure>
+<ul class="key"><li><i class="r"></i>What the habit is worth to the model</li><li><i></i>What the check reports</li></ul>
+<div id="hero"></div>
+<figcaption>The strongest habit we planted, in AUROC, all bars on one scale. If the check worked, its bars would grow with the red ones. Mean of three training runs per model.</figcaption>
+</figure>
+</header>
+
+<main class="wrap">
+
+<section>
+<div><div class="num">1</div><h2>What the check does</h2>
+<dl>
+<dt>Draw</dt><dd>Blood tests taken together: every non-routine test in one busy hour.</dd>
+<dt>Busy hour</dt><dd>An hour with more tests than this patient’s median hour.</dd>
+<dt>AUROC</dt><dd>How often a patient who died gets a higher predicted risk than one who survived. 0.5 is guessing, 1 is perfect.</dd>
+</dl></div>
+<div class="body">
+<div class="part">
+<p>Sicker patients are tested more often. A model can learn from how often a patient is tested, besides the test results. The removal check looks for that by taking 10% of each patient’s values away in two ways.</p>
+<figure>
+<ul class="key"><li><i class="dot"></i>test</li><li><i class="ring"></i>removed test</li><li><i class="band"></i>busy hour</li></ul>
+<div class="two"><div class="panel"><b>Busy-hour removal</b><small id="cap1"></small><div id="pat1"></div></div><div class="panel"><b>Random removal</b><small id="cap2"></small><div id="pat2"></div></div></div>
+<figcaption>A made-up patient over 24 hours. Random removal takes the same number of each test, at any hour. If busy-hour removal hurts a model more, the model is sensitive to busy hours. We subtract the same difference for a model that sees only the values.</figcaption>
+</figure>
+</div>
+<div class="part">
+<h3>On our real models the check says: about zero</h3>
+<p>That can mean two things. Either the models are not sensitive to busy hours, or the check cannot notice. To find out, we gave it a habit that we know is there.</p>
+</div>
+</div></section>
+
+<section>
+<div><div class="num">2</div><h2>The habit we planted</h2>
+<dl>
+<dt>Habit strength</dt><dd>How much more often a draw is kept for patients who died. At 2, twice as often. At 1 there is no habit.</dd>
+<dt>What a habit is worth</dt><dd>The AUROC a model loses when we switch the habit off in the test data, minus the same loss of the values-only model.</dd>
+</dl></div>
+<div class="body">
+<div class="part">
+<p>We deleted whole draws from the records, more of them for patients who survived. Many draws now point to death.</p>
+<figure>
+<ul class="key"><li><i class="r"></i>draw kept</li><li><i class="g"></i>draw deleted</li></ul>
+<div id="plant"></div>
+<figcaption>Of 20 draws, how many are kept on average (rounded). Patients who died always keep 80%.</figcaption>
+</figure>
+</div>
+<div class="part">
+<ol class="steps">
+<li><b>Plant</b>Delete draws, in training and test data, at five strengths.</li>
+<li><b>Train</b>3 models, with and without the test pattern, 5 strengths, 3 seeds: 90 runs.</li>
+<li><b>Switch off</b>Delete draws equally for everyone. The loss is what the habit was worth.</li>
+<li><b>Check</b>Run the removal check on the same models. It should notice.</li>
+</ol>
+</div>
+</div></section>
+
+<section>
+<div><div class="num">3</div><h2>The habit grows, the check stays at zero</h2>
+<dl>
+<dt>Shaded</dt><dd>95% interval over test patients.</dd>
+<dt>Real model</dt><dd>Trained on the records without a planted habit.</dd>
+</dl></div>
+<div class="body">
+<div class="part">
+<figure>
+<ul class="key"><li><i class="r"></i>What the habit is worth</li><li><i></i>What the check reports</li></ul>
+<div class="three" id="grow"></div>
+<figcaption>AUROC against habit strength. Both lines use the same scale.</figcaption>
+</figure>
+</div>
+<div class="part">
+<h3>It gives the same answer with and without a habit</h3>
+<figure>
+<div id="same"></div>
+<figcaption>What the check reports, in AUROC, with its 95% interval. Every interval includes zero. The strongest habit is worth 0.17 to 0.18, about 15 times the width of this chart’s right half.</figcaption>
+</figure>
+</div>
+</div></section>
+
+<section>
+<div><div class="num">4</div><h2>Two likely reasons it misses</h2>
+<dl>
+<dt>Predicted odds</dt><dd>The model’s risk written as odds: a risk of 20% is odds of 1 to 4. “33%” means the odds fall to a third of what they were.</dd>
+</dl></div>
+<div class="body">
+<div class="part">
+<h3>Both removals do the same to the model</h3>
+<p>The habit is mostly how many draws a patient has. Both removals take away the same number of each test, so the model sees almost the same drop. Its predicted odds of death fall to about a third either way. The check compares the two, and the difference is gone.</p>
+<figure>
+<ul class="key"><li><i class="r"></i>Model with the strong habit</li><li><i class="g"></i>Model without a habit</li></ul>
+<div class="three" id="arms"></div>
+<figcaption>Predicted odds of death after removing 10% of values, in percent of the odds before. Models that see values and test pattern, mean over test patients (geometric) and three runs.</figcaption>
+</figure>
+</div>
+<div class="part">
+<h3>Removing the same share from everyone keeps the order</h3>
+<p>AUROC only asks who ranks higher. Even after half of each patient’s draws are gone, patients who died still have more draws left than patients who survived.</p>
+<figure>
+<div id="order"></div>
+<figcaption>How well the number of draws alone tells who died, without any neural network. Strong habit, test patients.</figcaption>
+</figure>
+<p style="margin-top:16px">We found both reasons after the result, and did not separate them. Random removal also takes about 70% of its values from busy hours, which makes the two removals more alike.</p>
+</div>
+</div></section>
+
+<section>
+<div><div class="num">5</div><h2>A check that works</h2>
+<dl>
+<dt>Fixed rule</dt><dd>We wrote down what counts as a pass before computing anything.</dd>
+<dt>Values only</dt><dd>The same model without the test pattern. For GRU-D this is a plain GRU.</dd>
+<dt>Training run</dt><dd>One model trained from scratch with one random seed. Each result uses three.</dd>
+</dl></div>
+<div class="body">
+<div class="part">
+<h3>It failed its rule</h3>
+<p>On 1 December we compared the predicted risk after the two removals instead of the AUROC. No model passed, so we do not use it. Step 4 shows why: the two removals move the risk by almost the same amount.</p>
+</div>
+<div class="part">
+<h3>A lead: look at random removal alone</h3>
+<p>Here the habit shows. The stronger it is, the further the predicted odds fall. The real GRU barely moves, like the GRU without a habit.</p>
+<figure>
+<ul class="key"><li><i class="dot" style="background:var(--red)"></i>Sees values and test pattern</li><li><i class="ringk"></i>Sees values only</li></ul>
+<div class="three" id="lead"></div>
+<figcaption>Predicted odds of death after removing 10% of values at random, in percent of the odds before. Log scale; the point next to 1 is strength 1.1. Shaded: 95% interval over test patients. Real GRU-D and ODE-RNN predictions were not available.</figcaption>
+</figure>
+</div>
+<div class="part">
+<h3>Tested again on 72 new runs, with the rule written down first</h3>
+<p>We found the lead by looking, so we tested it on runs nobody had seen: new training runs, newly deleted draws, a new random removal. The test patients stay the same. Before the runs we fixed what counts:</p>
+<ol class="steps">
+<li><b>Found</b>At strength 1.25, every training run moves further than every run without a habit, and the 95% interval agrees. In all three models.</li>
+<li><b>Quiet</b>Models without a habit move the odds by less than about 10%.</li>
+<li><b>Compare</b>Only if both hold: does a real model move less than a model with a planted habit?</li>
+</ol>
+</div>
+<div class="part">
+<h3>It passed. The real models move a little</h3>
+<figure>
+<ul class="key"><li><i class="dot" style="background:var(--red)"></i>Planted habit</li><li><i class="ringk"></i>No habit</li><li><i class="dot"></i>Real model</li><li><i class="band"></i>Quiet zone</li></ul>
+<div class="three" id="confirm"></div>
+<figcaption>Extra change in the predicted odds of death when 10% of values are removed at random, compared with the values-only model; 100% is no extra change. Large mark: mean of three training runs, with its 95% interval over test patients. Small grey dots: each training run. Grey band: the quiet zone, ±10% in odds.</figcaption>
+</figure>
+<p>All three models find the habit at strength 1.25. At 1.1, the GRU and GRU-D find it and the ODE-RNN misses it, although that model had learned it. The real models move the odds by 6% (GRU) and 7% (GRU-D) down and 3.5% (ODE-RNN) up, with the same sign in every training run. That is less than a planted habit of strength 1.1 (GRU, GRU-D) or 1.25 (ODE-RNN).</p>
+</div>
+<div class="part">
+<h3>What these numbers do not say</h3>
+<ul class="plain">
+<li>That the models ignore the test pattern. The real models do move, and they move more when more is removed.</li>
+<li>That the effect is negligible. The planted habits they stay below are worth 0.010, 0.005 and 0.017 AUROC, about as much as the whole test pattern adds to the real models (0.005 to 0.010).</li>
+<li>Anything about busy hours: this reacts to any habit in how often tests are done.</li>
+<li>Anything about accuracy: it is a change of predicted risk.</li>
+</ul>
+</div>
+</div></section>
+
+<section>
+<div><div class="num">6</div><h2>What follows</h2></div>
+<div class="body">
+<div class="two">
+<div class="part"><h3>We can say</h3><ul class="plain">
+<li id="can"></li>
+<li>Reading the change of predicted risk under random removal finds such a habit when it is worth 0.005 to 0.017 AUROC.</li>
+<li>The real models react weakly to losing 10% of their tests: less than with a planted habit worth 0.005 to 0.017 AUROC.</li></ul></div>
+<div class="part"><h3>We cannot say</h3><ul class="plain">
+<li>That the models are insensitive to busy hours. There is no X for “any real effect is smaller than X”.</li>
+<li>That the models ignore the test pattern. They react a little, and the bound is about the size of what the whole pattern adds.</li></ul></div>
+</div>
+<div class="part"><h3>Limits</h3><ul class="plain">
+<li>One kind of habit, mostly a count of draws. Mortality only. Each result uses one planting seed and one random removal.</li>
+<li>The values-only models learn part of the habit, because carried-forward values show when a test was done. The check subtracts that part.</li>
+<li id="chance"></li></ul></div>
+<div class="part"><h3>For the group to decide</h3><ul class="plain">
+<li>Write “the removal check cannot decide” for the busy-hour comparison, and report the change of predicted risk under random removal for RQ2. That needs a decision entry.</li>
+<li>Keep thinning and the pattern-only test as the main evidence; the new readout adds how strongly the models react.</li>
+<li>Not worth trying: removing whole draws (the order stays, step 4), and busy against calm hours (calm hours hold only 29% of the non-routine tests needed for a fair comparison).</li></ul></div>
+<div>
+<details id="fair"><summary>Was the planted habit fair?</summary><div class="inside">
+<p>Deleting tests leaves damage, such as half-empty draws. If the damage alone gave the outcome away, the models would not need the habit. Deleting whole draws leaves little, so the 90 runs use it.</p>
+<figure>
+<ul class="key"><li><i class="r dot"></i>the habit</li><li><i class="ringk"></i>the damage left behind</li></ul>
+<div id="fairplot"></div>
+<figcaption>How well each tells who died, strength 2, without a neural network. 0.5 is guessing, so the damage should be close to 0.5. An early pilot deleted single tests; we withdrew its reading.</figcaption></figure></div></details>
+<details><summary>All 90 check results</summary><div class="inside scroll"><table id="tab"></table></div></details>
+</div>
+</div></section>
+</main>
+
+<footer class="wrap"><div>
+<p>Preview, not yet agreed by the group. First version 30 November 2026, reason corrected 1 December, redrawn and 72 new runs added 2 December.</p>
+<p>Task: predict in-hospital death from the first 48 hours, PhysioNet 2012 (Silva et al. 2012; Goldberger et al. 2000). Check setting unless stated: single extra tests, 10% of values removed. “Busy-hour removal” is the project’s state-dependent removal, and the check’s number is M2.</p>
+</div></footer>
+<div id="tip" hidden></div>
+<script id="data" type="application/json">/*DATA*/{"confirm": [{"model": "gru", "strength": "1", "t": -0.0322, "lo": -0.0425, "hi": -0.0224, "seed3": -0.0436, "seed4": -0.0242, "seed5": -0.0288}, {"model": "gru", "strength": "1.1", "t": -0.2352, "lo": -0.2477, "hi": -0.2233, "seed3": -0.2647, "seed4": -0.2206, "seed5": -0.2203}, {"model": "gru", "strength": "1.25", "t": -0.4629, "lo": -0.4796, "hi": -0.4462, "seed3": -0.518, "seed4": -0.4632, "seed5": -0.4075}, {"model": "gru", "strength": "real", "t": -0.0601, "lo": -0.0703, "hi": -0.0497, "seed3": -0.0577, "seed4": -0.0604, "seed5": -0.0622}, {"model": "grud", "strength": "1", "t": 0.0209, "lo": 0.0081, "hi": 0.0329, "seed3": -0.0032, "seed4": 0.0574, "seed5": 0.0085}, {"model": "grud", "strength": "1.1", "t": -0.1255, "lo": -0.141, "hi": -0.1114, "seed3": -0.1211, "seed4": -0.1404, "seed5": -0.1148}, {"model": "grud", "strength": "1.25", "t": -0.267, "lo": -0.2835, "hi": -0.251, "seed3": -0.2957, "seed4": -0.2756, "seed5": -0.2297}, {"model": "grud", "strength": "real", "t": -0.069, "lo": -0.0836, "hi": -0.0555, "seed3": -0.0568, "seed4": -0.0857, "seed5": -0.0644}, {"model": "odernn", "strength": "1", "t": 0.0068, "lo": -0.0022, "hi": 0.0144, "seed3": 0.0286, "seed4": -0.0068, "seed5": -0.0013}, {"model": "odernn", "strength": "1.1", "t": 0.0067, "lo": -0.0028, "hi": 0.016, "seed3": 0.0385, "seed4": 0.001, "seed5": -0.0194}, {"model": "odernn", "strength": "1.25", "t": -0.1043, "lo": -0.117, "hi": -0.093, "seed3": -0.1115, "seed4": -0.1346, "seed5": -0.0669}, {"model": "odernn", "strength": "real", "t": 0.0338, "lo": 0.0265, "hi": 0.0403, "seed3": 0.0376, "seed4": 0.0292, "seed5": 0.0345}], "verdict": {"models": {"gru": {"detected": {"1.1": {"excess": -0.20299739044563414, "lo": -0.21756874473662957, "hi": -0.18877198726080366, "seeds_separate": true, "detected": true}, "1.25": {"excess": -0.4307286107730082, "lo": -0.4485364466042356, "hi": -0.4134838958521352, "seeds_separate": true, "detected": true}}, "quiet": true, "B": 0.07026535161599856, "L": {"1.1": 0.22028930212147727, "1.25": 0.40746737775427405}, "s_star": 1.1, "worth": {"value": 0.010243786431347268, "lo": 0.004319403631572397, "hi": 0.016246781453086275}}, "grud": {"detected": {"1.1": {"excess": -0.14636115702236624, "lo": -0.16364985099859233, "hi": -0.12926013736784564, "seeds_separate": true, "detected": true}, "1.25": {"excess": -0.28789874393452713, "lo": -0.30477614645793516, "hi": -0.2693890677312982, "seeds_separate": true, "detected": true}}, "quiet": true, "B": 0.08574441410898626, "L": {"1.1": 0.11144972551743641, "1.25": 0.2297320510505031}, "s_star": 1.1, "worth": {"value": 0.0051020752374784095, "lo": -0.0009682066600769213, "hi": 0.011200281419316541}}, "odernn": {"detected": {"1.1": {"excess": -0.0001110810721135448, "lo": -0.011306231163292524, "hi": 0.012375549873666706, "seeds_separate": false, "detected": false}, "1.25": {"excess": -0.11115806504725428, "lo": -0.12619280432364485, "hi": -0.09743596841189756, "seeds_separate": true, "detected": true}}, "quiet": true, "B": 0.04028632967917796, "L": {"1.1": 0.0, "1.25": 0.06692060085426998}, "s_star": 1.25, "worth": {"value": 0.017263567303540672, "lo": 0.010423446954916156, "hi": 0.025076275377040616}}}, "confirmed": true}, "cal": [{"model": "gru", "removal": "extras", "p": 0.05, "s": 1.0, "m2": -0.0003, "lo": -0.0025, "hi": 0.0019, "x": -0.0012, "xlo": -0.0045, "xhi": 0.0024, "r": 0.0, "rlo": -0.0026, "rhi": 0.0028}, {"model": "gru", "removal": "extras", "p": 0.05, "s": 1.1, "m2": -0.0019, "lo": -0.0044, "hi": 0.0005, "x": 0.0023, "xlo": -0.0029, "xhi": 0.0078, "r": 0.0, "rlo": -0.0026, "rhi": 0.0028}, {"model": "gru", "removal": "extras", "p": 0.05, "s": 1.25, "m2": 0.0008, "lo": -0.002, "hi": 0.0034, "x": 0.0346, "xlo": 0.024, "xhi": 0.0454, "r": 0.0, "rlo": -0.0026, "rhi": 0.0028}, {"model": "gru", "removal": "extras", "p": 0.05, "s": 1.5, "m2": 0.0011, "lo": -0.0027, "hi": 0.0049, "x": 0.1071, "xlo": 0.0892, "xhi": 0.126, "r": 0.0, "rlo": -0.0026, "rhi": 0.0028}, {"model": "gru", "removal": "extras", "p": 0.05, "s": 2.0, "m2": 0.0047, "lo": 0.0005, "hi": 0.0091, "x": 0.1781, "xlo": 0.1563, "xhi": 0.204, "r": 0.0, "rlo": -0.0026, "rhi": 0.0028}, {"model": "gru", "removal": "extras", "p": 0.1, "s": 1.0, "m2": -0.0008, "lo": -0.0044, "hi": 0.0028, "x": -0.0012, "xlo": -0.0045, "xhi": 0.0024, "r": -0.0019, "rlo": -0.0056, "rhi": 0.002}, {"model": "gru", "removal": "extras", "p": 0.1, "s": 1.1, "m2": 0.0028, "lo": -0.0006, "hi": 0.0063, "x": 0.0023, "xlo": -0.0029, "xhi": 0.0078, "r": -0.0019, "rlo": -0.0056, "rhi": 0.002}, {"model": "gru", "removal": "extras", "p": 0.1, "s": 1.25, "m2": 0.0017, "lo": -0.0024, "hi": 0.0057, "x": 0.0346, "xlo": 0.024, "xhi": 0.0454, "r": -0.0019, "rlo": -0.0056, "rhi": 0.002}, {"model": "gru", "removal": "extras", "p": 0.1, "s": 1.5, "m2": 0.0021, "lo": -0.0035, "hi": 0.0078, "x": 0.1071, "xlo": 0.0892, "xhi": 0.126, "r": -0.0019, "rlo": -0.0056, "rhi": 0.002}, {"model": "gru", "removal": "extras", "p": 0.1, "s": 2.0, "m2": 0.0036, "lo": -0.0015, "hi": 0.0092, "x": 0.1781, "xlo": 0.1563, "xhi": 0.204, "r": -0.0019, "rlo": -0.0056, "rhi": 0.002}, {"model": "gru", "removal": "extras", "p": 0.15, "s": 1.0, "m2": 0.0007, "lo": -0.003, "hi": 0.0047, "x": -0.0012, "xlo": -0.0045, "xhi": 0.0024, "r": -0.0004, "rlo": -0.0055, "rhi": 0.0045}, {"model": "gru", "removal": "extras", "p": 0.15, "s": 1.1, "m2": -0.0014, "lo": -0.0055, "hi": 0.0028, "x": 0.0023, "xlo": -0.0029, "xhi": 0.0078, "r": -0.0004, "rlo": -0.0055, "rhi": 0.0045}, {"model": "gru", "removal": "extras", "p": 0.15, "s": 1.25, "m2": -0.0005, "lo": -0.0053, "hi": 0.0044, "x": 0.0346, "xlo": 0.024, "xhi": 0.0454, "r": -0.0004, "rlo": -0.0055, "rhi": 0.0045}, {"model": "gru", "removal": "extras", "p": 0.15, "s": 1.5, "m2": 0.0022, "lo": -0.0039, "hi": 0.0088, "x": 0.1071, "xlo": 0.0892, "xhi": 0.126, "r": -0.0004, "rlo": -0.0055, "rhi": 0.0045}, {"model": "gru", "removal": "extras", "p": 0.15, "s": 2.0, "m2": 0.0033, "lo": -0.0038, "hi": 0.011, "x": 0.1781, "xlo": 0.1563, "xhi": 0.204, "r": -0.0004, "rlo": -0.0055, "rhi": 0.0045}, {"model": "gru", "removal": "whole_hours", "p": 0.2, "s": 1.0, "m2": -0.0017, "lo": -0.0066, "hi": 0.0029, "x": -0.0012, "xlo": -0.0045, "xhi": 0.0024, "r": 0.0004, "rlo": -0.0039, "rhi": 0.0044}, {"model": "gru", "removal": "whole_hours", "p": 0.2, "s": 1.1, "m2": 0.0007, "lo": -0.0033, "hi": 0.005, "x": 0.0023, "xlo": -0.0029, "xhi": 0.0078, "r": 0.0004, "rlo": -0.0039, "rhi": 0.0044}, {"model": "gru", "removal": "whole_hours", "p": 0.2, "s": 1.25, "m2": 0.0001, "lo": -0.0055, "hi": 0.0059, "x": 0.0346, "xlo": 0.024, "xhi": 0.0454, "r": 0.0004, "rlo": -0.0039, "rhi": 0.0044}, {"model": "gru", "removal": "whole_hours", "p": 0.2, "s": 1.5, "m2": -0.0022, "lo": -0.0091, "hi": 0.0047, "x": 0.1071, "xlo": 0.0892, "xhi": 0.126, "r": 0.0004, "rlo": -0.0039, "rhi": 0.0044}, {"model": "gru", "removal": "whole_hours", "p": 0.2, "s": 2.0, "m2": -0.0033, "lo": -0.0111, "hi": 0.0053, "x": 0.1781, "xlo": 0.1563, "xhi": 0.204, "r": 0.0004, "rlo": -0.0039, "rhi": 0.0044}, {"model": "gru", "removal": "whole_hours", "p": 0.25, "s": 1.0, "m2": -0.0006, "lo": -0.0058, "hi": 0.0042, "x": -0.0012, "xlo": -0.0045, "xhi": 0.0024, "r": -0.0022, "rlo": -0.0069, "rhi": 0.003}, {"model": "gru", "removal": "whole_hours", "p": 0.25, "s": 1.1, "m2": -0.0013, "lo": -0.007, "hi": 0.0044, "x": 0.0023, "xlo": -0.0029, "xhi": 0.0078, "r": -0.0022, "rlo": -0.0069, "rhi": 0.003}, {"model": "gru", "removal": "whole_hours", "p": 0.25, "s": 1.25, "m2": -0.0025, "lo": -0.008, "hi": 0.0037, "x": 0.0346, "xlo": 0.024, "xhi": 0.0454, "r": -0.0022, "rlo": -0.0069, "rhi": 0.003}, {"model": "gru", "removal": "whole_hours", "p": 0.25, "s": 1.5, "m2": 0.0049, "lo": -0.0037, "hi": 0.0133, "x": 0.1071, "xlo": 0.0892, "xhi": 0.126, "r": -0.0022, "rlo": -0.0069, "rhi": 0.003}, {"model": "gru", "removal": "whole_hours", "p": 0.25, "s": 2.0, "m2": 0.0003, "lo": -0.0075, "hi": 0.0091, "x": 0.1781, "xlo": 0.1563, "xhi": 0.204, "r": -0.0022, "rlo": -0.0069, "rhi": 0.003}, {"model": "gru", "removal": "whole_hours", "p": 0.3, "s": 1.0, "m2": 0.0004, "lo": -0.0047, "hi": 0.006, "x": -0.0012, "xlo": -0.0045, "xhi": 0.0024, "r": 0.0014, "rlo": -0.004, "rhi": 0.0059}, {"model": "gru", "removal": "whole_hours", "p": 0.3, "s": 1.1, "m2": -0.0061, "lo": -0.0118, "hi": 0.0002, "x": 0.0023, "xlo": -0.0029, "xhi": 0.0078, "r": 0.0014, "rlo": -0.004, "rhi": 0.0059}, {"model": "gru", "removal": "whole_hours", "p": 0.3, "s": 1.25, "m2": -0.0089, "lo": -0.0156, "hi": -0.0014, "x": 0.0346, "xlo": 0.024, "xhi": 0.0454, "r": 0.0014, "rlo": -0.004, "rhi": 0.0059}, {"model": "gru", "removal": "whole_hours", "p": 0.3, "s": 1.5, "m2": -0.0047, "lo": -0.0142, "hi": 0.0052, "x": 0.1071, "xlo": 0.0892, "xhi": 0.126, "r": 0.0014, "rlo": -0.004, "rhi": 0.0059}, {"model": "gru", "removal": "whole_hours", "p": 0.3, "s": 2.0, "m2": 0.0007, "lo": -0.0084, "hi": 0.0096, "x": 0.1781, "xlo": 0.1563, "xhi": 0.204, "r": 0.0014, "rlo": -0.004, "rhi": 0.0059}, {"model": "grud", "removal": "extras", "p": 0.05, "s": 1.0, "m2": 0.0007, "lo": -0.0019, "hi": 0.0035, "x": -0.0035, "xlo": -0.0084, "xhi": 0.0017, "r": 0.0001, "rlo": -0.0034, "rhi": 0.0034}, {"model": "grud", "removal": "extras", "p": 0.05, "s": 1.1, "m2": -0.0002, "lo": -0.0044, "hi": 0.0041, "x": 0.0002, "xlo": -0.009, "xhi": 0.0089, "r": 0.0001, "rlo": -0.0034, "rhi": 0.0034}, {"model": "grud", "removal": "extras", "p": 0.05, "s": 1.25, "m2": 0.001, "lo": -0.0029, "hi": 0.0044, "x": 0.0216, "xlo": 0.0087, "xhi": 0.0335, "r": 0.0001, "rlo": -0.0034, "rhi": 0.0034}, {"model": "grud", "removal": "extras", "p": 0.05, "s": 1.5, "m2": -0.0013, "lo": -0.0047, "hi": 0.0022, "x": 0.084, "xlo": 0.0661, "xhi": 0.1013, "r": 0.0001, "rlo": -0.0034, "rhi": 0.0034}, {"model": "grud", "removal": "extras", "p": 0.05, "s": 2.0, "m2": 0.0042, "lo": -0.0003, "hi": 0.0091, "x": 0.1698, "xlo": 0.1464, "xhi": 0.195, "r": 0.0001, "rlo": -0.0034, "rhi": 0.0034}, {"model": "grud", "removal": "extras", "p": 0.1, "s": 1.0, "m2": -0.0025, "lo": -0.0071, "hi": 0.0021, "x": -0.0035, "xlo": -0.0084, "xhi": 0.0017, "r": 0.0026, "rlo": -0.0024, "rhi": 0.0076}, {"model": "grud", "removal": "extras", "p": 0.1, "s": 1.1, "m2": 0.0014, "lo": -0.0037, "hi": 0.0067, "x": 0.0002, "xlo": -0.009, "xhi": 0.0089, "r": 0.0026, "rlo": -0.0024, "rhi": 0.0076}, {"model": "grud", "removal": "extras", "p": 0.1, "s": 1.25, "m2": 0.0007, "lo": -0.0046, "hi": 0.0062, "x": 0.0216, "xlo": 0.0087, "xhi": 0.0335, "r": 0.0026, "rlo": -0.0024, "rhi": 0.0076}, {"model": "grud", "removal": "extras", "p": 0.1, "s": 1.5, "m2": 0.0059, "lo": 0.0006, "hi": 0.0112, "x": 0.084, "xlo": 0.0661, "xhi": 0.1013, "r": 0.0026, "rlo": -0.0024, "rhi": 0.0076}, {"model": "grud", "removal": "extras", "p": 0.1, "s": 2.0, "m2": 0.0048, "lo": -0.0002, "hi": 0.01, "x": 0.1698, "xlo": 0.1464, "xhi": 0.195, "r": 0.0026, "rlo": -0.0024, "rhi": 0.0076}, {"model": "grud", "removal": "extras", "p": 0.15, "s": 1.0, "m2": -0.0001, "lo": -0.0054, "hi": 0.0053, "x": -0.0035, "xlo": -0.0084, "xhi": 0.0017, "r": 0.0011, "rlo": -0.0052, "rhi": 0.0066}, {"model": "grud", "removal": "extras", "p": 0.15, "s": 1.1, "m2": -0.0052, "lo": -0.0107, "hi": 0.0005, "x": 0.0002, "xlo": -0.009, "xhi": 0.0089, "r": 0.0011, "rlo": -0.0052, "rhi": 0.0066}, {"model": "grud", "removal": "extras", "p": 0.15, "s": 1.25, "m2": -0.0032, "lo": -0.0091, "hi": 0.003, "x": 0.0216, "xlo": 0.0087, "xhi": 0.0335, "r": 0.0011, "rlo": -0.0052, "rhi": 0.0066}, {"model": "grud", "removal": "extras", "p": 0.15, "s": 1.5, "m2": -0.0023, "lo": -0.0097, "hi": 0.0046, "x": 0.084, "xlo": 0.0661, "xhi": 0.1013, "r": 0.0011, "rlo": -0.0052, "rhi": 0.0066}, {"model": "grud", "removal": "extras", "p": 0.15, "s": 2.0, "m2": 0.0027, "lo": -0.0037, "hi": 0.0091, "x": 0.1698, "xlo": 0.1464, "xhi": 0.195, "r": 0.0011, "rlo": -0.0052, "rhi": 0.0066}, {"model": "grud", "removal": "whole_hours", "p": 0.2, "s": 1.0, "m2": 0.0006, "lo": -0.0052, "hi": 0.0063, "x": -0.0035, "xlo": -0.0084, "xhi": 0.0017, "r": -0.0005, "rlo": -0.0068, "rhi": 0.0057}, {"model": "grud", "removal": "whole_hours", "p": 0.2, "s": 1.1, "m2": -0.0005, "lo": -0.0062, "hi": 0.0064, "x": 0.0002, "xlo": -0.009, "xhi": 0.0089, "r": -0.0005, "rlo": -0.0068, "rhi": 0.0057}, {"model": "grud", "removal": "whole_hours", "p": 0.2, "s": 1.25, "m2": -0.0006, "lo": -0.0085, "hi": 0.0078, "x": 0.0216, "xlo": 0.0087, "xhi": 0.0335, "r": -0.0005, "rlo": -0.0068, "rhi": 0.0057}, {"model": "grud", "removal": "whole_hours", "p": 0.2, "s": 1.5, "m2": 0.0007, "lo": -0.0072, "hi": 0.0081, "x": 0.084, "xlo": 0.0661, "xhi": 0.1013, "r": -0.0005, "rlo": -0.0068, "rhi": 0.0057}, {"model": "grud", "removal": "whole_hours", "p": 0.2, "s": 2.0, "m2": -0.0076, "lo": -0.0162, "hi": 0.0008, "x": 0.1698, "xlo": 0.1464, "xhi": 0.195, "r": -0.0005, "rlo": -0.0068, "rhi": 0.0057}, {"model": "grud", "removal": "whole_hours", "p": 0.25, "s": 1.0, "m2": -0.0033, "lo": -0.0098, "hi": 0.0025, "x": -0.0035, "xlo": -0.0084, "xhi": 0.0017, "r": 0.0021, "rlo": -0.0038, "rhi": 0.0084}, {"model": "grud", "removal": "whole_hours", "p": 0.25, "s": 1.1, "m2": -0.0013, "lo": -0.0093, "hi": 0.0076, "x": 0.0002, "xlo": -0.009, "xhi": 0.0089, "r": 0.0021, "rlo": -0.0038, "rhi": 0.0084}, {"model": "grud", "removal": "whole_hours", "p": 0.25, "s": 1.25, "m2": -0.0002, "lo": -0.0089, "hi": 0.0085, "x": 0.0216, "xlo": 0.0087, "xhi": 0.0335, "r": 0.0021, "rlo": -0.0038, "rhi": 0.0084}, {"model": "grud", "removal": "whole_hours", "p": 0.25, "s": 1.5, "m2": 0.0041, "lo": -0.005, "hi": 0.0139, "x": 0.084, "xlo": 0.0661, "xhi": 0.1013, "r": 0.0021, "rlo": -0.0038, "rhi": 0.0084}, {"model": "grud", "removal": "whole_hours", "p": 0.25, "s": 2.0, "m2": -0.0021, "lo": -0.0108, "hi": 0.0073, "x": 0.1698, "xlo": 0.1464, "xhi": 0.195, "r": 0.0021, "rlo": -0.0038, "rhi": 0.0084}, {"model": "grud", "removal": "whole_hours", "p": 0.3, "s": 1.0, "m2": 0.0008, "lo": -0.0057, "hi": 0.0074, "x": -0.0035, "xlo": -0.0084, "xhi": 0.0017, "r": 0.0043, "rlo": -0.0038, "rhi": 0.0115}, {"model": "grud", "removal": "whole_hours", "p": 0.3, "s": 1.1, "m2": -0.0037, "lo": -0.0125, "hi": 0.0055, "x": 0.0002, "xlo": -0.009, "xhi": 0.0089, "r": 0.0043, "rlo": -0.0038, "rhi": 0.0115}, {"model": "grud", "removal": "whole_hours", "p": 0.3, "s": 1.25, "m2": -0.0115, "lo": -0.0216, "hi": -0.0013, "x": 0.0216, "xlo": 0.0087, "xhi": 0.0335, "r": 0.0043, "rlo": -0.0038, "rhi": 0.0115}, {"model": "grud", "removal": "whole_hours", "p": 0.3, "s": 1.5, "m2": -0.0041, "lo": -0.0138, "hi": 0.0054, "x": 0.084, "xlo": 0.0661, "xhi": 0.1013, "r": 0.0043, "rlo": -0.0038, "rhi": 0.0115}, {"model": "grud", "removal": "whole_hours", "p": 0.3, "s": 2.0, "m2": -0.0011, "lo": -0.0109, "hi": 0.0081, "x": 0.1698, "xlo": 0.1464, "xhi": 0.195, "r": 0.0043, "rlo": -0.0038, "rhi": 0.0115}, {"model": "odernn", "removal": "extras", "p": 0.05, "s": 1.0, "m2": 0.0003, "lo": -0.0012, "hi": 0.0018, "x": -0.0004, "xlo": -0.0035, "xhi": 0.0036, "r": 0.0007, "rlo": -0.0009, "rhi": 0.0023}, {"model": "odernn", "removal": "extras", "p": 0.05, "s": 1.1, "m2": -0.0036, "lo": -0.0066, "hi": -0.001, "x": 0.0019, "xlo": -0.0019, "xhi": 0.0058, "r": 0.0007, "rlo": -0.0009, "rhi": 0.0023}, {"model": "odernn", "removal": "extras", "p": 0.05, "s": 1.25, "m2": 0.0014, "lo": -0.0011, "hi": 0.0038, "x": 0.0135, "xlo": 0.0077, "xhi": 0.0194, "r": 0.0007, "rlo": -0.0009, "rhi": 0.0023}, {"model": "odernn", "removal": "extras", "p": 0.05, "s": 1.5, "m2": 0.0031, "lo": -0.0004, "hi": 0.0071, "x": 0.0741, "xlo": 0.0579, "xhi": 0.09, "r": 0.0007, "rlo": -0.0009, "rhi": 0.0023}, {"model": "odernn", "removal": "extras", "p": 0.05, "s": 2.0, "m2": 0.0037, "lo": -0.0007, "hi": 0.0079, "x": 0.1803, "xlo": 0.1553, "xhi": 0.2069, "r": 0.0007, "rlo": -0.0009, "rhi": 0.0023}, {"model": "odernn", "removal": "extras", "p": 0.1, "s": 1.0, "m2": 0.0017, "lo": -0.001, "hi": 0.0044, "x": -0.0004, "xlo": -0.0035, "xhi": 0.0036, "r": -0.001, "rlo": -0.0039, "rhi": 0.0017}, {"model": "odernn", "removal": "extras", "p": 0.1, "s": 1.1, "m2": -0.0016, "lo": -0.0055, "hi": 0.0018, "x": 0.0019, "xlo": -0.0019, "xhi": 0.0058, "r": -0.001, "rlo": -0.0039, "rhi": 0.0017}, {"model": "odernn", "removal": "extras", "p": 0.1, "s": 1.25, "m2": 0.0029, "lo": -0.0013, "hi": 0.007, "x": 0.0135, "xlo": 0.0077, "xhi": 0.0194, "r": -0.001, "rlo": -0.0039, "rhi": 0.0017}, {"model": "odernn", "removal": "extras", "p": 0.1, "s": 1.5, "m2": -0.0007, "lo": -0.0082, "hi": 0.0067, "x": 0.0741, "xlo": 0.0579, "xhi": 0.09, "r": -0.001, "rlo": -0.0039, "rhi": 0.0017}, {"model": "odernn", "removal": "extras", "p": 0.1, "s": 2.0, "m2": 0.0036, "lo": -0.0024, "hi": 0.0102, "x": 0.1803, "xlo": 0.1553, "xhi": 0.2069, "r": -0.001, "rlo": -0.0039, "rhi": 0.0017}, {"model": "odernn", "removal": "extras", "p": 0.15, "s": 1.0, "m2": -0.0011, "lo": -0.0046, "hi": 0.0026, "x": -0.0004, "xlo": -0.0035, "xhi": 0.0036, "r": -0.0012, "rlo": -0.0044, "rhi": 0.0022}, {"model": "odernn", "removal": "extras", "p": 0.15, "s": 1.1, "m2": 0.0012, "lo": -0.0022, "hi": 0.0047, "x": 0.0019, "xlo": -0.0019, "xhi": 0.0058, "r": -0.0012, "rlo": -0.0044, "rhi": 0.0022}, {"model": "odernn", "removal": "extras", "p": 0.15, "s": 1.25, "m2": -0.0021, "lo": -0.0068, "hi": 0.0027, "x": 0.0135, "xlo": 0.0077, "xhi": 0.0194, "r": -0.0012, "rlo": -0.0044, "rhi": 0.0022}, {"model": "odernn", "removal": "extras", "p": 0.15, "s": 1.5, "m2": -0.0039, "lo": -0.0098, "hi": 0.0019, "x": 0.0741, "xlo": 0.0579, "xhi": 0.09, "r": -0.0012, "rlo": -0.0044, "rhi": 0.0022}, {"model": "odernn", "removal": "extras", "p": 0.15, "s": 2.0, "m2": -0.0009, "lo": -0.007, "hi": 0.0054, "x": 0.1803, "xlo": 0.1553, "xhi": 0.2069, "r": -0.0012, "rlo": -0.0044, "rhi": 0.0022}, {"model": "odernn", "removal": "whole_hours", "p": 0.2, "s": 1.0, "m2": 0.0005, "lo": -0.003, "hi": 0.0039, "x": -0.0004, "xlo": -0.0035, "xhi": 0.0036, "r": 0.0034, "rlo": -0.0006, "rhi": 0.0075}, {"model": "odernn", "removal": "whole_hours", "p": 0.2, "s": 1.1, "m2": 0.0011, "lo": -0.003, "hi": 0.0048, "x": 0.0019, "xlo": -0.0019, "xhi": 0.0058, "r": 0.0034, "rlo": -0.0006, "rhi": 0.0075}, {"model": "odernn", "removal": "whole_hours", "p": 0.2, "s": 1.25, "m2": 0.0021, "lo": -0.0024, "hi": 0.0069, "x": 0.0135, "xlo": 0.0077, "xhi": 0.0194, "r": 0.0034, "rlo": -0.0006, "rhi": 0.0075}, {"model": "odernn", "removal": "whole_hours", "p": 0.2, "s": 1.5, "m2": -0.0027, "lo": -0.0114, "hi": 0.0048, "x": 0.0741, "xlo": 0.0579, "xhi": 0.09, "r": 0.0034, "rlo": -0.0006, "rhi": 0.0075}, {"model": "odernn", "removal": "whole_hours", "p": 0.2, "s": 2.0, "m2": -0.0009, "lo": -0.0096, "hi": 0.0074, "x": 0.1803, "xlo": 0.1553, "xhi": 0.2069, "r": 0.0034, "rlo": -0.0006, "rhi": 0.0075}, {"model": "odernn", "removal": "whole_hours", "p": 0.25, "s": 1.0, "m2": -0.0013, "lo": -0.0053, "hi": 0.0029, "x": -0.0004, "xlo": -0.0035, "xhi": 0.0036, "r": 0.0004, "rlo": -0.0032, "rhi": 0.0039}, {"model": "odernn", "removal": "whole_hours", "p": 0.25, "s": 1.1, "m2": -0.001, "lo": -0.0054, "hi": 0.0034, "x": 0.0019, "xlo": -0.0019, "xhi": 0.0058, "r": 0.0004, "rlo": -0.0032, "rhi": 0.0039}, {"model": "odernn", "removal": "whole_hours", "p": 0.25, "s": 1.25, "m2": 0.0018, "lo": -0.0032, "hi": 0.007, "x": 0.0135, "xlo": 0.0077, "xhi": 0.0194, "r": 0.0004, "rlo": -0.0032, "rhi": 0.0039}, {"model": "odernn", "removal": "whole_hours", "p": 0.25, "s": 1.5, "m2": 0.0024, "lo": -0.005, "hi": 0.0094, "x": 0.0741, "xlo": 0.0579, "xhi": 0.09, "r": 0.0004, "rlo": -0.0032, "rhi": 0.0039}, {"model": "odernn", "removal": "whole_hours", "p": 0.25, "s": 2.0, "m2": 0.0061, "lo": -0.0027, "hi": 0.0145, "x": 0.1803, "xlo": 0.1553, "xhi": 0.2069, "r": 0.0004, "rlo": -0.0032, "rhi": 0.0039}, {"model": "odernn", "removal": "whole_hours", "p": 0.3, "s": 1.0, "m2": -0.0005, "lo": -0.0054, "hi": 0.0046, "x": -0.0004, "xlo": -0.0035, "xhi": 0.0036, "r": -0.0003, "rlo": -0.0057, "rhi": 0.006}, {"model": "odernn", "removal": "whole_hours", "p": 0.3, "s": 1.1, "m2": 0.0021, "lo": -0.0023, "hi": 0.0067, "x": 0.0019, "xlo": -0.0019, "xhi": 0.0058, "r": -0.0003, "rlo": -0.0057, "rhi": 0.006}, {"model": "odernn", "removal": "whole_hours", "p": 0.3, "s": 1.25, "m2": -0.007, "lo": -0.0136, "hi": -0.0004, "x": 0.0135, "xlo": 0.0077, "xhi": 0.0194, "r": -0.0003, "rlo": -0.0057, "rhi": 0.006}, {"model": "odernn", "removal": "whole_hours", "p": 0.3, "s": 1.5, "m2": 0.0022, "lo": -0.0071, "hi": 0.0126, "x": 0.0741, "xlo": 0.0579, "xhi": 0.09, "r": -0.0003, "rlo": -0.0057, "rhi": 0.006}, {"model": "odernn", "removal": "whole_hours", "p": 0.3, "s": 2.0, "m2": 0.0086, "lo": -0.0012, "hi": 0.0182, "x": 0.1803, "xlo": 0.1553, "xhi": 0.2069, "r": -0.0003, "rlo": -0.0057, "rhi": 0.006}], "shift": [{"model": "gru", "rule": "busy_draws", "s": 1.0, "i": "all", "arm": "state", "r": 0.0125, "lo": -0.0043, "hi": 0.0279}, {"model": "gru", "rule": "busy_draws", "s": 1.0, "i": "values", "arm": "state", "r": 0.0358, "lo": 0.0209, "hi": 0.0506}, {"model": "gru", "rule": "busy_draws", "s": 1.0, "i": "all", "arm": "random", "r": 0.0117, "lo": -0.0036, "hi": 0.0277}, {"model": "gru", "rule": "busy_draws", "s": 1.0, "i": "values", "arm": "random", "r": 0.0357, "lo": 0.0217, "hi": 0.0503}, {"model": "gru", "rule": "busy_draws", "s": 1.1, "i": "all", "arm": "state", "r": -0.1906, "lo": -0.2082, "hi": -0.1744}, {"model": "gru", "rule": "busy_draws", "s": 1.1, "i": "values", "arm": "state", "r": 0.0108, "lo": -0.005, "hi": 0.0259}, {"model": "gru", "rule": "busy_draws", "s": 1.1, "i": "all", "arm": "random", "r": -0.1836, "lo": -0.202, "hi": -0.1664}, {"model": "gru", "rule": "busy_draws", "s": 1.1, "i": "values", "arm": "random", "r": 0.0148, "lo": -0.0013, "hi": 0.0294}, {"model": "gru", "rule": "busy_draws", "s": 1.25, "i": "all", "arm": "state", "r": -0.4946, "lo": -0.5175, "hi": -0.4727}, {"model": "gru", "rule": "busy_draws", "s": 1.25, "i": "values", "arm": "state", "r": -0.0262, "lo": -0.0416, "hi": -0.0108}, {"model": "gru", "rule": "busy_draws", "s": 1.25, "i": "all", "arm": "random", "r": -0.4794, "lo": -0.5017, "hi": -0.4581}, {"model": "gru", "rule": "busy_draws", "s": 1.25, "i": "values", "arm": "random", "r": -0.0107, "lo": -0.0264, "hi": 0.0047}, {"model": "gru", "rule": "busy_draws", "s": 1.5, "i": "all", "arm": "state", "r": -0.8347, "lo": -0.8707, "hi": -0.7969}, {"model": "gru", "rule": "busy_draws", "s": 1.5, "i": "values", "arm": "state", "r": -0.0694, "lo": -0.0858, "hi": -0.0504}, {"model": "gru", "rule": "busy_draws", "s": 1.5, "i": "all", "arm": "random", "r": -0.8456, "lo": -0.882, "hi": -0.8091}, {"model": "gru", "rule": "busy_draws", "s": 1.5, "i": "values", "arm": "random", "r": -0.0661, "lo": -0.0832, "hi": -0.048}, {"model": "gru", "rule": "busy_draws", "s": 2.0, "i": "all", "arm": "state", "r": -1.0995, "lo": -1.1554, "hi": -1.0476}, {"model": "gru", "rule": "busy_draws", "s": 2.0, "i": "values", "arm": "state", "r": -0.1892, "lo": -0.2105, "hi": -0.1679}, {"model": "gru", "rule": "busy_draws", "s": 2.0, "i": "all", "arm": "random", "r": -1.0849, "lo": -1.1401, "hi": -1.0328}, {"model": "gru", "rule": "busy_draws", "s": 2.0, "i": "values", "arm": "random", "r": -0.1704, "lo": -0.1918, "hi": -0.1487}, {"model": "gru", "rule": "none", "s": 0.0, "i": "all", "arm": "state", "r": 0.0058, "lo": -0.0085, "hi": 0.0202}, {"model": "gru", "rule": "none", "s": 0.0, "i": "values", "arm": "state", "r": 0.0442, "lo": 0.0312, "hi": 0.0583}, {"model": "gru", "rule": "none", "s": 0.0, "i": "all", "arm": "random", "r": 0.0102, "lo": -0.0024, "hi": 0.0254}, {"model": "gru", "rule": "none", "s": 0.0, "i": "values", "arm": "random", "r": 0.0461, "lo": 0.0327, "hi": 0.06}, {"model": "grud", "rule": "busy_draws", "s": 1.0, "i": "all", "arm": "state", "r": 0.0203, "lo": 0.0035, "hi": 0.0355}, {"model": "grud", "rule": "busy_draws", "s": 1.0, "i": "values", "arm": "state", "r": 0.0502, "lo": 0.0345, "hi": 0.0649}, {"model": "grud", "rule": "busy_draws", "s": 1.0, "i": "all", "arm": "random", "r": 0.0389, "lo": 0.0239, "hi": 0.0536}, {"model": "grud", "rule": "busy_draws", "s": 1.0, "i": "values", "arm": "random", "r": 0.0484, "lo": 0.0342, "hi": 0.0624}, {"model": "grud", "rule": "busy_draws", "s": 1.1, "i": "all", "arm": "state", "r": -0.1461, "lo": -0.1622, "hi": -0.1306}, {"model": "grud", "rule": "busy_draws", "s": 1.1, "i": "values", "arm": "state", "r": 0.0314, "lo": 0.015, "hi": 0.0461}, {"model": "grud", "rule": "busy_draws", "s": 1.1, "i": "all", "arm": "random", "r": -0.1345, "lo": -0.1512, "hi": -0.1193}, {"model": "grud", "rule": "busy_draws", "s": 1.1, "i": "values", "arm": "random", "r": 0.0355, "lo": 0.0194, "hi": 0.0511}, {"model": "grud", "rule": "busy_draws", "s": 1.25, "i": "all", "arm": "state", "r": -0.3504, "lo": -0.3726, "hi": -0.3284}, {"model": "grud", "rule": "busy_draws", "s": 1.25, "i": "values", "arm": "state", "r": -0.0143, "lo": -0.0308, "hi": 0.0016}, {"model": "grud", "rule": "busy_draws", "s": 1.25, "i": "all", "arm": "random", "r": -0.3536, "lo": -0.376, "hi": -0.3343}, {"model": "grud", "rule": "busy_draws", "s": 1.25, "i": "values", "arm": "random", "r": 0.0006, "lo": -0.0156, "hi": 0.0169}, {"model": "grud", "rule": "busy_draws", "s": 1.5, "i": "all", "arm": "state", "r": -0.5674, "lo": -0.5909, "hi": -0.5433}, {"model": "grud", "rule": "busy_draws", "s": 1.5, "i": "values", "arm": "state", "r": -0.0596, "lo": -0.0762, "hi": -0.0418}, {"model": "grud", "rule": "busy_draws", "s": 1.5, "i": "all", "arm": "random", "r": -0.5905, "lo": -0.6133, "hi": -0.5668}, {"model": "grud", "rule": "busy_draws", "s": 1.5, "i": "values", "arm": "random", "r": -0.0558, "lo": -0.0729, "hi": -0.0387}, {"model": "grud", "rule": "busy_draws", "s": 2.0, "i": "all", "arm": "state", "r": -1.0219, "lo": -1.0712, "hi": -0.9768}, {"model": "grud", "rule": "busy_draws", "s": 2.0, "i": "values", "arm": "state", "r": -0.1755, "lo": -0.1969, "hi": -0.1552}, {"model": "grud", "rule": "busy_draws", "s": 2.0, "i": "all", "arm": "random", "r": -1.0384, "lo": -1.0853, "hi": -0.9925}, {"model": "grud", "rule": "busy_draws", "s": 2.0, "i": "values", "arm": "random", "r": -0.154, "lo": -0.175, "hi": -0.1318}, {"model": "odernn", "rule": "busy_draws", "s": 1.0, "i": "all", "arm": "state", "r": 0.0562, "lo": 0.042, "hi": 0.071}, {"model": "odernn", "rule": "busy_draws", "s": 1.0, "i": "values", "arm": "state", "r": 0.0308, "lo": 0.015, "hi": 0.0469}, {"model": "odernn", "rule": "busy_draws", "s": 1.0, "i": "all", "arm": "random", "r": 0.0627, "lo": 0.0482, "hi": 0.0769}, {"model": "odernn", "rule": "busy_draws", "s": 1.0, "i": "values", "arm": "random", "r": 0.0381, "lo": 0.0237, "hi": 0.0526}, {"model": "odernn", "rule": "busy_draws", "s": 1.1, "i": "all", "arm": "state", "r": 0.024, "lo": 0.0069, "hi": 0.0397}, {"model": "odernn", "rule": "busy_draws", "s": 1.1, "i": "values", "arm": "state", "r": 0.0394, "lo": 0.0182, "hi": 0.0579}, {"model": "odernn", "rule": "busy_draws", "s": 1.1, "i": "all", "arm": "random", "r": 0.0342, "lo": 0.0168, "hi": 0.0506}, {"model": "odernn", "rule": "busy_draws", "s": 1.1, "i": "values", "arm": "random", "r": 0.055, "lo": 0.033, "hi": 0.0749}, {"model": "odernn", "rule": "busy_draws", "s": 1.25, "i": "all", "arm": "state", "r": -0.0937, "lo": -0.1137, "hi": -0.0729}, {"model": "odernn", "rule": "busy_draws", "s": 1.25, "i": "values", "arm": "state", "r": 0.0092, "lo": -0.0061, "hi": 0.0238}, {"model": "odernn", "rule": "busy_draws", "s": 1.25, "i": "all", "arm": "random", "r": -0.0793, "lo": -0.0992, "hi": -0.0594}, {"model": "odernn", "rule": "busy_draws", "s": 1.25, "i": "values", "arm": "random", "r": 0.016, "lo": 0.0024, "hi": 0.0307}, {"model": "odernn", "rule": "busy_draws", "s": 1.5, "i": "all", "arm": "state", "r": -0.56, "lo": -0.586, "hi": -0.5295}, {"model": "odernn", "rule": "busy_draws", "s": 1.5, "i": "values", "arm": "state", "r": 0.0008, "lo": -0.0162, "hi": 0.0173}, {"model": "odernn", "rule": "busy_draws", "s": 1.5, "i": "all", "arm": "random", "r": -0.5612, "lo": -0.5862, "hi": -0.5328}, {"model": "odernn", "rule": "busy_draws", "s": 1.5, "i": "values", "arm": "random", "r": 0.0125, "lo": -0.0038, "hi": 0.0288}, {"model": "odernn", "rule": "busy_draws", "s": 2.0, "i": "all", "arm": "state", "r": -1.0292, "lo": -1.0785, "hi": -0.9778}, {"model": "odernn", "rule": "busy_draws", "s": 2.0, "i": "values", "arm": "state", "r": -0.0855, "lo": -0.102, "hi": -0.067}, {"model": "odernn", "rule": "busy_draws", "s": 2.0, "i": "all", "arm": "random", "r": -1.0425, "lo": -1.0955, "hi": -0.9902}, {"model": "odernn", "rule": "busy_draws", "s": 2.0, "i": "values", "arm": "random", "r": -0.061, "lo": -0.0788, "hi": -0.0431}], "draws": [{"c": "habit on, nothing removed", "a": 0.794}, {"c": "habit switched off", "a": 0.567}, {"c": "10% of each patient's draws removed", "a": 0.793}, {"c": "25% of each patient's draws removed", "a": 0.794}, {"c": "50% of each patient's draws removed", "a": 0.791}, {"c": "75% of each patient's draws removed", "a": 0.782}, {"c": "90% of each patient's draws removed", "a": 0.728}, {"c": "at most 3 draws kept per patient", "a": 0.507}, {"c": "at most 6 draws kept per patient", "a": 0.55}, {"c": "at most 10 draws kept per patient", "a": 0.679}], "overlap": [{"rule": "extras", "p": 0.05, "removed": 0.05, "state": 1.0, "random": 0.707}, {"rule": "extras", "p": 0.1, "removed": 0.1, "state": 1.0, "random": 0.705}, {"rule": "extras", "p": 0.15, "removed": 0.146, "state": 1.0, "random": 0.709}, {"rule": "whole_hours", "p": 0.2, "removed": 0.2, "state": 1.0, "random": 0.657}, {"rule": "whole_hours", "p": 0.25, "removed": 0.25, "state": 1.0, "random": 0.656}, {"rule": "whole_hours", "p": 0.3, "removed": 0.3, "state": 1.0, "random": 0.657}], "trace": [{"rule": "busy_extras", "s": 1.0, "trace": 0.54, "habit": 0.594}, {"rule": "busy_extras", "s": 1.1, "trace": 0.684, "habit": 0.676}, {"rule": "busy_extras", "s": 1.25, "trace": 0.816, "habit": 0.774}, {"rule": "busy_extras", "s": 1.5, "trace": 0.904, "habit": 0.876}, {"rule": "busy_extras", "s": 2.0, "trace": 0.952, "habit": 0.958}, {"rule": "busy_hours", "s": 1.0, "trace": 0.462, "habit": 0.593}, {"rule": "busy_hours", "s": 1.1, "trace": 0.589, "habit": 0.637}, {"rule": "busy_hours", "s": 1.25, "trace": 0.731, "habit": 0.732}, {"rule": "busy_hours", "s": 1.5, "trace": 0.85, "habit": 0.834}, {"rule": "busy_hours", "s": 2.0, "trace": 0.923, "habit": 0.915}, {"rule": "busy_draws", "s": 1.0, "trace": 0.47, "habit": 0.591}, {"rule": "busy_draws", "s": 1.1, "trace": 0.49, "habit": 0.636}, {"rule": "busy_draws", "s": 1.25, "trace": 0.511, "habit": 0.696}, {"rule": "busy_draws", "s": 1.5, "trace": 0.544, "habit": 0.769}, {"rule": "busy_draws", "s": 2.0, "trace": 0.585, "habit": 0.851}], "arms": {"gru": {"on": 0.9586, "off": 0.7252, "rand": 0.9531, "state": 0.952}, "grud": {"on": 0.9523, "off": 0.7262, "rand": 0.9472, "state": 0.947}, "odernn": {"on": 0.9433, "off": 0.7311, "rand": 0.9382, "state": 0.9413}}}/*END*/</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent.replace('/*DATA*/','').replace('/*END*/',''));
+const N={gru:'GRU',grud:'GRU-D',odernn:'ODE-RNN'},M=Object.keys(N),S=[1,1.1,1.25,1.5,2];
+const f=(v,d=3)=>(v<0?'−':'')+Math.abs(v).toFixed(d),sg=(v,d=3)=>(v<0?'−':'+')+Math.abs(v).toFixed(d),pc=r=>Math.round(Math.exp(r)*100)+'%';
+const $=id=>document.getElementById(id),v=n=>`var(--${n})`,NS='http://www.w3.org/2000/svg';
+function el(p,t,a={},txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
+function svg(host,w,h,label){return el(host,'svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':label})}
+const tip=$('tip');
+function hit(s,x,y,w,h,text){const c=el(s,'rect',{x,y,width:w,height:h,class:'hit',tabindex:0,'aria-label':text});
+ const show=()=>{tip.textContent=text;tip.hidden=false;const b=c.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,b.left))+'px';tip.style.top=(b.top>70?b.top-tip.offsetHeight-6:b.bottom+6)+'px'};
+ c.addEventListener('pointerenter',show);c.addEventListener('focus',show);for(const k of['pointerleave','blur'])c.addEventListener(k,()=>tip.hidden=true)}
+const at=(m,s)=>D.cal.find(r=>r.model===m&&r.removal==='extras'&&r.p===.1&&r.s===s);
+const sh=(m,rule,s,i,arm)=>D.shift.find(r=>r.model===m&&r.rule===rule&&r.s===s&&r.i===i&&r.arm===arm);
+const strong=M.map(m=>at(m,2)),lo=k=>Math.min(...strong.map(r=>r[k])),hi=k=>Math.max(...strong.map(r=>r[k]));
+$('lede').textContent=`We taught three models a testing habit on purpose. It is worth ${f(lo('x'),2)} to ${f(hi('x'),2)} AUROC to them. The check that should notice it reports ${f(lo('m2'))} to ${f(hi('m2'))}.`;
+$('can').textContent=`The check would miss a habit of this kind even when it is worth ${f(lo('x'),2)} AUROC.`;
+const cells=D.cal.filter(r=>r.s>1);
+$('chance').textContent=`Over all ${cells.length} checks with a planted habit, ${cells.filter(r=>r.lo>0).length} intervals lie above zero and ${cells.filter(r=>r.hi<0).length} below, about what chance gives.`;
+const fresh=id=>{const h=$(id);h.textContent='';return[h,Math.max(280,h.clientWidth)]};
+const panels=id=>{const h=$(id);h.textContent='';return M.map(m=>{const d=document.createElement('div');d.className='panel';const b=document.createElement('b');b.textContent=N[m];d.append(b);h.append(d);return[m,d]}).map(([m,d])=>[m,d,Math.max(240,d.clientWidth)])};
+
+/* figure: hero bars */
+function hero(){const[h,W]=fresh('hero'),R=58,x=q=>(W-R)*q/.185,row=82,s=svg(h,W,row*3,'Habit worth and check result for the three models at the strongest habit');
+ M.forEach((m,i)=>{const q=at(m,2),y=i*row;el(s,'text',{x:0,y:y+16,class:'b',style:'font-size:17px'},N[m]);
+  [[q.x,q.xlo,q.xhi,'red','habit worth',26],[q.m2,q.lo,q.hi,'ink','check reports',48]].forEach(([a,b,c,col,t,dy])=>{
+   el(s,'rect',{x:0,y:y+dy,width:x(a),height:20,fill:v(col)});el(s,'text',{x:x(a)+8,y:y+dy+15,class:'b',style:'font-size:16px'},f(a));
+   hit(s,0,y+dy,W,20,`${N[m]}, ${t}: ${f(a)} AUROC, 95% interval ${f(b)} to ${f(c)}`)})})}
+
+/* figure: one made-up patient, two removals */
+const ROWS=['Heart rate','Blood pressure','Breathing','Sodium','Potassium','Creatinine','White cells','Platelets'],BUSY=[4,9,14,20];
+const CUT={1:[[0,9],[1,20],[3,4],[3,14],[4,9],[5,4],[5,20],[6,14],[7,20]],2:[[0,2],[1,17],[3,9],[3,20],[4,14],[5,9],[5,14],[6,4],[7,9]]};
+const inBusy=k=>CUT[k].filter(c=>BUSY.includes(c[1])).length;
+const total=3*24+5*BUSY.length;
+$('cap1').textContent=`${CUT[1].length} of ${total} values, ${inBusy(1)} of them from busy hours`;
+$('cap2').textContent=`The same ${CUT[2].length} tests, still ${inBusy(2)} from busy hours`;
+function patient(k){const[h,W]=fresh('pat'+k),L=96,row=23,T=6,cw=(W-L)/24,H=T+row*8+24,s=svg(h,W,H,`Made-up patient, ${k===1?'busy-hour':'random'} removal: ${CUT[k].length} of ${total} values removed, ${inBusy(k)} from busy hours`);
+ BUSY.forEach(t=>el(s,'rect',{x:L+t*cw,y:T-4,width:cw,height:row*8+4,fill:v('line'),'fill-opacity':.55}));
+ ROWS.forEach((n,i)=>{const y=T+row*i+row/2;el(s,'text',{x:0,y:y+4},n);
+  for(let t=0;t<24;t++){if(i>2&&!BUSY.includes(t))continue;const gone=CUT[k].some(c=>c[0]===i&&c[1]===t),r=Math.min(4.5,cw*.4);
+   el(s,'circle',{cx:L+(t+.5)*cw,cy:y,r:gone?r+.5:r,fill:gone?v('bg'):v('ink'),stroke:gone?v('red'):'none','stroke-width':2})}});
+ [0,6,12,18].forEach(t=>el(s,'text',{x:L+(t+.5)*cw,y:H-4,'text-anchor':'middle',class:'m'},t));el(s,'text',{x:W,y:H-4,'text-anchor':'end',class:'m'},'hour')}
+
+/* figure: draws kept */
+function plant(){const[h,W]=fresh('plant'),L=W<520?52:120,gap=W<520?18:40,pw=(W-L-gap)/2,nw=W<520?36:46,T=28,row=34,s=svg(h,W,T+row*5,'Share of draws kept at each habit strength, for patients who died and who survived');
+ ['died','survived'].forEach((t,j)=>el(s,'text',{x:L+j*(pw+gap),y:14,class:'b'},W<520?t[0].toUpperCase()+t.slice(1):'Patients who '+t));
+ if(W>=520)el(s,'text',{x:0,y:14,class:'m'},'Strength');
+ S.forEach((k,i)=>{const y=T+row*i;el(s,'text',{x:0,y:y+16,class:'b',style:'font-size:16px'},k);if(i===0)el(s,'text',{x:W<520?14:16,y:y+16,class:'m'},W<520?'none':'no habit');
+  [.8,.8/k].forEach((q,j)=>{const x0=L+j*(pw+gap),n=Math.round(q*20),cw=(pw-nw)/20;
+   for(let t=0;t<20;t++)el(s,'rect',{x:x0+t*cw,y,width:Math.max(2,cw-2),height:22,fill:t<n?v('red'):v('line')});
+   el(s,'text',{x:x0+pw-nw+6,y:y+16},Math.round(q*100)+'%')})})}
+
+/* figure: habit against check, per model */
+function grow(){for(const[m,d,W]of panels('grow')){const H=250,L=34,R=10,T=14,B=42,x=k=>L+(W-L-R)*(k-1),y=q=>T+(H-T-B)*(1-(q+.015)/.235),s=svg(d,W,H,`${N[m]}: the habit is worth up to ${f(at(m,2).x)}, the check reports ${f(at(m,2).m2)}`);
+ for(const g of[0,.05,.1,.15,.2]){el(s,'line',{x1:L,x2:W-R,y1:y(g),y2:y(g),stroke:v(g?'line':'muted')});el(s,'text',{x:L-6,y:y(g)+4,'text-anchor':'end',class:'m'},g.toFixed(2))}
+ S.forEach(k=>el(s,'text',{x:x(k),y:H-B+20,'text-anchor':'middle',class:'m'},k));
+ el(s,'text',{x:(L+W-R)/2,y:H-4,'text-anchor':'middle',class:'m'},'habit strength (1 = none)');
+ const P=S.map(k=>at(m,k));
+ for(const[key,a,b,col,w,t]of[['x','xlo','xhi','red','wash','habit worth'],['m2','lo','hi','ink','inkwash','check reports']]){
+  el(s,'path',{d:'M'+P.map(p=>`${x(p.s)} ${y(p[b])}`).join('L')+'L'+[...P].reverse().map(p=>`${x(p.s)} ${y(p[a])}`).join('L')+'Z',fill:v(w)});
+  el(s,'path',{d:'M'+P.map(p=>`${x(p.s)} ${y(p[key])}`).join('L'),fill:'none',stroke:v(col),'stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'});
+  P.forEach(p=>{el(s,'circle',{cx:x(p.s),cy:y(p[key]),r:4.5,fill:v(col),stroke:v('bg'),'stroke-width':2});hit(s,x(p.s)-11,y(p[key])-11,22,22,`${N[m]}, strength ${p.s}, ${t}: ${f(p[key])} (${f(p[a])} to ${f(p[b])})`)});
+  el(s,'text',{x:x(2)-10,y:y(P[4][key])-(key==='x'?6:12),'text-anchor':'end',class:'b'},f(P[4][key]))}}}
+
+/* figure: same answer */
+function same(){const[h,W]=fresh('same'),nar=W<520,L=nar?98:150,R=60,g=96,T=4,x=q=>L+(W-L-R)*(q+.012)/.024,H=T+g*3+26,s=svg(h,W,H,'Check result for the strong habit, no habit and the real model, for each model');
+ for(const q of[-.01,0,.01]){el(s,'line',{x1:x(q),x2:x(q),y1:T,y2:H-24,stroke:v(q?'line':'ink')});el(s,'text',{x:x(q),y:H-6,'text-anchor':'middle',class:'m'},q?sg(q,2):'0')}
+ M.forEach((m,i)=>{const y0=T+i*g,a=at(m,2),b=at(m,1);el(s,'text',{x:0,y:y0+16,class:'b',style:'font-size:16px'},N[m]);
+  [['strong habit',a.m2,a.lo,a.hi,'red'],['no habit',b.m2,b.lo,b.hi,'ink'],['real model',a.r,a.rlo,a.rhi,'ink']].forEach((r,k)=>{const y=y0+32+k*21;
+   el(s,'text',{x:0,y:y+4,class:'m'},r[0]);el(s,'line',{x1:x(r[2]),x2:x(r[3]),y1:y,y2:y,stroke:v(r[4]),'stroke-width':2.5});
+   el(s,'circle',{cx:x(r[1]),cy:y,r:5.5,fill:k===1?v('bg'):v(r[4]),stroke:k===1?v('ink'):v('bg'),'stroke-width':2});
+   el(s,'text',{x:W,y:y+4,'text-anchor':'end'},sg(r[1]));hit(s,0,y-10,W,20,`${N[m]}, ${r[0]}: ${sg(r[1])} (${sg(r[2])} to ${sg(r[3])})`)})})}
+
+/* figure: both arms */
+function arms(){for(const[m,d,W]of panels('arms')){const L=76,R=44,x=q=>L+(W-L-R)*q/1.06,H=178,s=svg(d,W,H,`${N[m]}: predicted odds after busy-hour and random removal`);
+ [0,.5,1].forEach(q=>{el(s,'line',{x1:x(q),x2:x(q),y1:6,y2:H-24,stroke:v(q===1?'ink':'line')});el(s,'text',{x:x(q),y:H-6,'text-anchor':'middle',class:'m'},q*100+'%')});
+ [[2,'red',10],[1,'line',84]].forEach(([k,col,y0])=>[['state','Busy hours'],['random','Random']].forEach(([arm,t],j)=>{const r=sh(m,'busy_draws',k,'all',arm),y=y0+j*30;
+  el(s,'text',{x:0,y:y+16},t);el(s,'rect',{x:x(0),y,width:x(Math.min(1.06,Math.exp(r.r)))-x(0),height:22,fill:v(col)});el(s,'text',{x:x(Math.exp(r.r))+7,y:y+16,class:'b'},pc(r.r));
+  hit(s,0,y,W,22,`${N[m]}, ${k===2?'strong habit':'no habit'}, ${t.toLowerCase()} removal: odds ${pc(r.r)} of before (${pc(r.lo)} to ${pc(r.hi)})`)}))}}
+
+/* figure: order survives */
+function order(){const[h,W]=fresh('order'),L=40,R=W<520?18:30,T=16,B=44,H=270,y=q=>T+(H-T-B)*(1-(q-.5)/.35),x=q=>L+(W-L-R)*q,s=svg(h,W,H,'AUROC of the draw count after removing a share of every patient’s draws');
+ for(const g of[.5,.6,.7,.8]){el(s,'line',{x1:L,x2:W-R,y1:y(g),y2:y(g),stroke:v('line')});el(s,'text',{x:L-6,y:y(g)+4,'text-anchor':'end',class:'m'},g.toFixed(1))}
+ const get=c=>D.draws.find(r=>r.c.startsWith(c)).a,P=[[0,get('habit on')],...[10,25,50,75,90].map(k=>[k/100,get(k+'% of')])],off=get('habit switched off');
+ el(s,'line',{x1:L,x2:W-R,y1:y(off),y2:y(off),stroke:v('red'),'stroke-width':2.5});el(s,'text',{x:L+4,y:y(off)-8,class:'b'},`Habit switched off: ${f(off,2)}`);
+ el(s,'path',{d:'M'+P.map(p=>`${x(p[0])} ${y(p[1])}`).join('L'),fill:'none',stroke:v('ink'),'stroke-width':2.5,'stroke-linejoin':'round'});
+ P.forEach((p,i)=>{el(s,'circle',{cx:x(p[0]),cy:y(p[1]),r:5,fill:v('ink'),stroke:v('bg'),'stroke-width':2});hit(s,x(p[0])-12,y(p[1])-12,24,24,`${Math.round(p[0]*100)}% of each patient’s draws removed: AUROC ${f(p[1])}`);
+  el(s,'text',{x:x(p[0]),y:H-B+20,'text-anchor':'middle',class:'m'},Math.round(p[0]*100)+'%');if([0,3,5].includes(i))el(s,'text',{x:x(p[0])+(i?0:4),y:y(p[1])-12,'text-anchor':i?'middle':'start',class:'b'},f(p[1],2))});
+ el(s,'text',{x:(L+W-R)/2,y:H-4,'text-anchor':'middle',class:'m'},'share of every patient’s draws removed')}
+
+/* figure: the lead */
+function lead(){for(const[m,d,W]of panels('lead')){const H=270,L=42,R=42,T=14,B=42,real=L+16,x0=L+52,x=k=>x0+(W-x0-R)*(k-1),y=r=>T+(H-T-B)*(1-(r+1.25)/1.42),s=svg(d,W,H,`${N[m]}: predicted odds after random removal, by habit strength`);
+ for(const g of[1,.75,.5,.33]){el(s,'line',{x1:L,x2:W-R,y1:y(Math.log(g)),y2:y(Math.log(g)),stroke:v(g===1?'muted':'line')});el(s,'text',{x:L-6,y:y(Math.log(g))+4,'text-anchor':'end',class:'m'},Math.round(g*100)+'%')}
+ el(s,'line',{x1:L+34,x2:L+34,y1:T,y2:H-B,stroke:v('line')});
+ S.forEach(k=>{if(k!==1.1)el(s,'text',{x:x(k),y:H-B+20,'text-anchor':'middle',class:'m'},k)});el(s,'text',{x:real,y:H-B+20,'text-anchor':'middle',class:'m'},'real');el(s,'text',{x:(x0+W-R)/2,y:H-4,'text-anchor':'middle',class:'m'},'habit strength');
+ for(const[i,col,w,t]of[['values','ink','inkwash','values only'],['all','red','wash','values and pattern']]){const P=S.map(k=>sh(m,'busy_draws',k,i,'random'));
+  el(s,'path',{d:'M'+P.map(p=>`${x(p.s)} ${y(p.hi)}`).join('L')+'L'+[...P].reverse().map(p=>`${x(p.s)} ${y(p.lo)}`).join('L')+'Z',fill:v(w)});
+  el(s,'path',{d:'M'+P.map(p=>`${x(p.s)} ${y(p.r)}`).join('L'),fill:'none',stroke:v(col),'stroke-width':2.5,'stroke-linejoin':'round'});
+  const R0=D.shift.find(r=>r.model===m&&r.rule==='none'&&r.i===i&&r.arm==='random'),dot=(px,r,txt)=>{el(s,'circle',{cx:px,cy:y(r.r),r:i==='all'?5:4.5,fill:i==='all'?v('red'):v('bg'),stroke:i==='all'?v('bg'):v('ink'),'stroke-width':2});hit(s,px-11,y(r.r)-11,22,22,`${N[m]}, ${t}, ${txt}: odds ${pc(r.r)} of before (${pc(r.lo)} to ${pc(r.hi)})`)};
+  P.forEach(p=>dot(x(p.s),p,'strength '+p.s));if(R0)dot(real,R0,'real model');
+  el(s,'text',{x:x(2)+9,y:y(P[4].r)+4,class:'b'},pc(P[4].r))}
+ if(!D.shift.some(r=>r.model===m&&r.rule==='none'))el(s,'text',{x:real,y:y(-.55),'text-anchor':'middle',class:'m'},'n/a')}}
+
+/* figure: fair habit */
+function fair(){if(!$('fair').open)return;const[h,W]=fresh('fairplot'),L=W<520?96:130,R=30,x=q=>L+(W-L-R)*(q-.5)/.5,H=170,s=svg(h,W,H,'Damage and habit AUROC for each way of planting');
+ for(const g of[.5,.6,.7,.8,.9,1]){el(s,'line',{x1:x(g),x2:x(g),y1:4,y2:H-24,stroke:v('line')});el(s,'text',{x:x(g),y:H-6,'text-anchor':'middle',class:'m'},g.toFixed(1))}
+ [['busy_extras','Single tests'],['busy_hours','Whole hours'],['busy_draws','Whole draws']].forEach(([k,n],i)=>{const r=D.trace.find(t=>t.rule===k&&t.s===2),y=28+i*46,near=Math.abs(r.trace-r.habit)<.04?8:0;
+  el(s,'text',{x:0,y:y+4,class:i===2?'b':''},n);el(s,'line',{x1:x(r.trace),x2:x(r.habit),y1:y,y2:y,stroke:v('line'),'stroke-width':2});
+  el(s,'circle',{cx:x(r.trace),cy:y-near,r:5.5,fill:v('bg'),stroke:v('ink'),'stroke-width':2});el(s,'circle',{cx:x(r.habit),cy:y+near,r:6,fill:v('red'),stroke:v('bg'),'stroke-width':2});
+  hit(s,L,y-16,W-L,32,`${n}: damage ${f(r.trace)}, habit ${f(r.habit)}`)})}
+
+/* figure: the test on new runs */
+function confirm(){const SL=[['1','none'],['1.1','1.1'],['1.25','1.25'],['real','real']];
+ for(const[m,d,W]of panels('confirm')){const H=262,L=42,R=10,T=10,B=52,sx=(W-L-R)/4,x=i=>L+sx*(i+.5),y=r=>T+(H-T-B)*(1-(r+.56)/.72),s=svg(d,W,H,`${N[m]}: extra change of predicted odds after random removal`);
+ el(s,'rect',{x:L,y:y(.1),width:W-L-R,height:y(-.1)-y(.1),fill:v('line'),'fill-opacity':.45});
+ for(const g of[1.1,1,.9,.75,.6]){el(s,'line',{x1:L,x2:W-R,y1:y(Math.log(g)),y2:y(Math.log(g)),stroke:v(g===1?'muted':'line')});el(s,'text',{x:L-6,y:y(Math.log(g))+4,'text-anchor':'end',class:'m'},Math.round(g*100)+'%')}
+ const V=D.verdict.models[m];
+ SL.forEach(([k,lab],i)=>{const r=D.confirm.find(q=>q.model===m&&q.strength===k),cx=x(i),planted=k==='1.1'||k==='1.25';
+  el(s,'text',{x:cx,y:H-B+18,'text-anchor':'middle',class:'m'},lab);
+  if(planted)el(s,'text',{x:cx,y:H-B+34,'text-anchor':'middle',class:'b'},V.detected[k].detected?'found':'missed');
+  [r.seed3,r.seed4,r.seed5].forEach(q=>el(s,'circle',{cx:cx+15,cy:y(q),r:3,fill:v('muted')}));
+  el(s,'line',{x1:cx,x2:cx,y1:y(r.lo),y2:y(r.hi),stroke:v(planted?'red':'ink'),'stroke-width':2.5});
+  el(s,'circle',{cx,cy:y(r.t),r:6,fill:planted?v('red'):k==='real'?v('ink'):v('bg'),stroke:planted||k==='real'?v('bg'):v('ink'),'stroke-width':2});
+  el(s,'text',{x:cx,y:Math.min(y(r.hi),y(r.t)-6)-8,'text-anchor':'middle',class:'b'},pc(r.t));
+  hit(s,cx-sx/2,T,sx,H-T-B,`${N[m]}, ${k==='real'?'real model':k==='1'?'no habit':'habit strength '+k}: odds ${pc(r.t)} of the values-only change (${pc(r.lo)} to ${pc(r.hi)}); training runs ${[r.seed3,r.seed4,r.seed5].map(pc).join(', ')}`)})}}
+
+function draw(){hero();patient(1);patient(2);plant();grow();same();arms();order();lead();confirm();fair()}
+draw();let last=innerWidth;addEventListener('resize',()=>{if(innerWidth!==last){last=innerWidth;draw()}});$('fair').addEventListener('toggle',fair);
+{const h=['Model','Removal','Share','Strength','Habit worth','Check reports (M2)','95% interval'];
+ $('tab').innerHTML='<thead><tr>'+h.map(a=>`<th scope="col">${a}</th>`).join('')+'</tr></thead><tbody>'+D.cal.map(r=>`<tr><td>${N[r.model]}</td><td>${r.removal==='extras'?'extra tests':'whole hours'}</td><td>${Math.round(r.p*100)}%</td><td>${r.s}</td><td>${f(r.x)}</td><td>${sg(r.m2)}</td><td>${sg(r.lo)} to ${sg(r.hi)}</td></tr>`).join('')+'</tbody>'}
+</script>

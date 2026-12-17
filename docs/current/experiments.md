@@ -86,6 +86,30 @@ Run names carry the view: `physionet2012_gru_values_snapshot_seed0`,
 `M2_ref_snapshot`, `M4_thinning_ref_snapshot`, `M2_channel_pattern|values`,
 `M4_thinning_channel_pattern|values`; the snapshot check is M1 with `view = snapshot`.
 
+## E7 Calibration of the removal check (L3, proposed)
+
+How large a busy-hour sensitivity M2 can detect. Plan:
+`docs/plans/2026-11-28/17-16-RemovalCheckCalibration/`. Mortality only, on Modal CPU
+containers (`scripts/modal_runs.py`, run folders in the volume `missingness-runs`).
+
+- Planted rule `planted.rule=busy_draws`: in each busy hour (D5), everything not routine for the
+  patient is kept together with probability q1 = 0.8 if the patient died and q0 = 0.8/strength
+  otherwise. `busy_extras` and `busy_hours` leave a deletion trace (`scripts/planted_trace.py`)
+  and are not used. Run names: `physionet2012_gru_all_plantedBusyDraws-q0.8-s1.5_seed0`.
+- Test conditions: rule off (`planted_off`), timing off (`planted_timing_off`: the same
+  per-variable counts deleted at random hours) and, with `evaluate_runs.py --calibration`, the
+  removal check on the planted test sets (D5 at 5–15%, D27 at 20–30%).
+- Measures: `M3_timing_off` and M2 per strength (setting `s=<s> p=<p>`), column `planted_rule`.
+
+```bash
+modal run scripts/modal_runs.py::smoke                 # one 1-epoch run, end to end
+python scripts/planted_trace.py                        # trace check, no model
+modal run --detach scripts/modal_runs.py::pilot        # 8 GRU runs, s 1.1-2, no M2
+modal run --detach scripts/modal_runs.py::grid --strengths "1 1.25 1.5 2"
+modal run --detach scripts/modal_runs.py::specificity  # removal on the 24 planted-HR GRU runs
+modal run scripts/modal_runs.py::measures              # -> results/removal_calibration/
+```
+
 ## Standard evaluation and measures (D23)
 
 ```bash

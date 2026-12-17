@@ -6,7 +6,16 @@ should be called in every experiment script.
 """
 
 from missingness.perturb.invariants import check_only_removed
-from missingness.perturb.planted import planted_keep_rate, planted_off, planted_removal
+from missingness.perturb.planted import (
+    apply_rule,
+    apply_rule_off,
+    planted_busy_off,
+    planted_busy_removal,
+    planted_keep_rate,
+    planted_off,
+    planted_removal,
+    planted_timing_off,
+)
 from missingness.perturb.removal import (
     matched_random_removal,
     paired_removal,
@@ -16,13 +25,18 @@ from missingness.perturb.removal import (
 from missingness.perturb.thinning import measurement_rates, thin_to_rates
 
 __all__ = [
+    "apply_rule",
+    "apply_rule_off",
     "check_only_removed",
     "matched_random_removal",
     "measurement_rates",
     "paired_removal",
+    "planted_busy_off",
+    "planted_busy_removal",
     "planted_keep_rate",
     "planted_off",
     "planted_removal",
+    "planted_timing_off",
     "random_removal",
     "state_dependent_removal",
     "thin_to_rates",
