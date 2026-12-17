@@ -154,3 +154,52 @@ def test_verdict_reads_the_order_the_gaps_check_and_the_etco2_change():
     assert v["E9.3_etco2_moves_auroc"] and v["E9.3_auroc_change"]["tcn ff_values"] == 0.13
     swapped = seeds.assign(t=np.where(seeds["model"] == "gru", -0.05, seeds["t"]))
     assert not rc.verdict(swapped, channels, h2)["E9.1_order_holds_in_every_seed"]
+
+
+def _fake_runs(root, model="gru"):
+    """Part-D style run folders with predictions: thinning lowers the `all` model's scores."""
+    rng = np.random.default_rng(1)
+    n_pat, hours = 60, 5
+    labels = np.zeros(n_pat * hours, dtype=int)
+    labels[np.arange(0, n_pat * hours, hours)[:15] + 4] = 1
+    for part, shift in (("all", -0.3), ("values", 0.0)):
+        for k in (0, 1, 2):
+            run = root / f"physionet2019_{model}_{part}_seed{k}"
+            base = rng.random(len(labels)) * 0.3 + labels * 0.4
+            frames = {("predictions", "test_hospital1"): base,
+                      ("predictions", "test_hospital2"): base * 0.9,
+                      ("perturbed/drop_unseen_seed0", "test_hospital2"): base * 0.95}  # fmt: skip
+            for t in (0, 1, 2):
+                for ch in ("", "_chpattern", "_chmask", "_chgaps"):
+                    frames[(f"perturbed/thin{ch}_seed{t}", "test_hospital1_thinned")] = (
+                        base * np.exp(shift) + rng.random(len(labels)) * 0.01
+                    )
+            for (folder, name), score in frames.items():
+                d = run / folder
+                d.mkdir(parents=True, exist_ok=True)
+                _frame(np.clip(score, 1e-4, 1 - 1e-4), labels, n_pat, hours).to_parquet(
+                    d / f"{name}.parquet", index=False
+                )
+
+
+def test_risk_checks_script_writes_every_table_and_merges(tmp_path, monkeypatch):
+    _fake_runs(tmp_path / "runs")
+    out = tmp_path / "out" / "parts" / "core"
+    argv = ["risk_checks.py", "--outputs", str(tmp_path / "runs"), "--models", "gru",
+            "--out", str(out)]  # fmt: skip
+    monkeypatch.setattr(sys, "argv", argv)
+    monkeypatch.setattr(rc, "N_BOOT", 50)
+    monkeypatch.setattr(rc.sr, "N_BOOT", 50)
+    rc.main()
+    for name in rc.TABLES:
+        assert (out / f"{name}.csv").exists(), name
+    rank = pd.read_csv(out / "e9_ranking.csv")
+    assert set(rank["setting"]) == {"thinned_pattern", "thinned_all"}
+    seeds = pd.read_csv(out / "e9_seeds.csv")
+    assert (seeds.query("readout == 'C_ff'")["t"] < 0).all()
+    alarms = pd.read_csv(out / "e9_alarms.csv").set_index(["variant", "setting"])
+    assert alarms.loc[("ff_all", "thinned_pattern"), "d_sens"] < 0
+    monkeypatch.setattr(sys, "argv", ["risk_checks.py", "--merge", str(tmp_path / "out")])
+    rc.main()
+    v = json.loads((tmp_path / "out" / "e9_verdict.json").read_text())
+    assert v["E9.1_every_seed_below_zero"] and "E9.3_auroc_change" in v

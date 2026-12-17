@@ -19,7 +19,8 @@ The runs are those of part D of plan 2026-12-07 (forward fill `all` and `values`
 - E9.4 alarms: per run, the threshold that flags 80% of the positive pre-onset hours of the
   clean hospital-1 test set; the share still flagged (sensitivity) and the share of all
   pre-onset hours flagged (alarm rate) under thinning (only m and delta; everything) and at
-  hospital 2.
+  hospital 2. Next to it (``e9_ranking``): the AUROC change under the same thinnings, paired over
+  patients, so the risk shift and the ranking are read on one perturbation.
 """
 
 from __future__ import annotations
@@ -46,7 +47,7 @@ DROP = "drop_unseen_seed0"
 SENSITIVITY = 0.80
 N_BOOT = 1000
 OUT = REPO_ROOT / "results" / "risk_checks"
-TABLES = ("e9_seeds", "e9_channels", "e9_h2", "e9_transfer", "e9_alarms")
+TABLES = ("e9_seeds", "e9_channels", "e9_h2", "e9_transfer", "e9_alarms", "e9_ranking")
 
 
 def subset_mask(frame: pd.DataFrame, subset: str) -> np.ndarray:
@@ -213,6 +214,25 @@ def alarm_rows(outputs: Path, models: list[str]) -> list[dict]:
     return rows
 
 
+def ranking_rows(outputs: Path, models: list[str]) -> list[dict]:
+    """AUROC change (thinned - clean), forward-fill `all`, mean of training and thinning seeds,
+    paired patient bootstrap: only m and delta thinned, and everything thinned."""
+    rows = []
+    n = len(SEEDS) * len(THIN_SEEDS)
+    for m in models:
+        runs = [sr.run_dir(outputs, m, "ff_all", k) for k in SEEDS]
+        clean = [load_pred(r, H1) for r in runs]
+        for name, tag in (("thinned_pattern", "thin_chpattern"), ("thinned_all", "thin")):
+            thin = [load_pred(r, H1_THIN, f"{tag}_seed{t}") for r in runs for t in THIN_SEEDS]
+            if any(f is None for f in thin):
+                continue
+            w = [1 / n] * n + [-1 / len(SEEDS)] * len(SEEDS)
+            for subset, _, res, _ in contrast(thin + clean, w, "hourly", ["auroc"], N_BOOT, 0):
+                cell = {"d_auroc": res["value"], "lo": res["lo"], "hi": res["hi"]}
+                rows.append({"model": m, "setting": name, "subset": subset} | cell)
+    return rows
+
+
 # ---- verdict -------------------------------------------------------------------------------
 
 
@@ -272,6 +292,7 @@ def main() -> None:
         "e9_seeds": seed_rows(args.outputs, models),
         "e9_channels": channel_rows(args.outputs, models),
         "e9_alarms": alarm_rows(args.outputs, models),
+        "e9_ranking": ranking_rows(args.outputs, models),
     }
     variants = {"ff_all": "all", "ff_values": "values", "snap_values": "values_snapshot",
                 "addback_all": "all_snapshot-addback"}  # fmt: skip
