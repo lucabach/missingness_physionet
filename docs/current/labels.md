@@ -1,7 +1,7 @@
 # Labels: every short name, where it is defined, what is free
 
 *Kind: living (add a row in the same commit that introduces a label). Map of all docs:
-[docs/README.md](../README.md). Last update: 2026-12-16.*
+[docs/README.md](../README.md). Last update: 2026-12-17.*
 
 People and agents make up short names as they go (D24, E5, H3, C_ff, part D). This file is the
 one place that lists them, so a new name never means two things (CLAUDE.md: "Never reuse a letter
@@ -19,17 +19,17 @@ or label for two different things").
 | Label | What it is | Defined in | Next free / note |
 | --- | --- | --- | --- |
 | RQ1–RQ3 | research questions | proposal; `docs/current/research_questions.md` (D32 rewording, proposed) | – |
-| D1–D32 | decisions that change results | `docs/log/decisions.md` (D30 is in PR #11, D31 in PR #12, not yet on `main`) | **D33** |
-| Q1–Q10 | open questions to the group | `docs/log/decisions.md`, "Open questions" (Q10 in PR #9) | **Q11** |
+| D1–D32 | decisions that change results | `docs/log/decisions.md` (D31 is in PR #12, not yet on `main`) | **D33** |
+| Q1–Q10 | open questions to the group | `docs/log/decisions.md`, "Open questions" | **Q11** |
 | E1–E6 | experiment families: E1 week-1 check, E2 information ablation, E3 removal, E4 thinning and transfer, E5 planted pattern, E6 pattern-blind reference (D29, Luca) | `docs/current/experiments.md`; E5 also in the study plan (`docs/plans/2026-11-13/17-03-StudyPlanTwoTasks/`) | – |
 | E7 | calibration of the removal check and the risk readout with its planted ruler (Matteo): mortality, sepsis, and since 16 Dec on Transformer and TCN | `docs/current/experiments.md` (branch `matteo/removal-calibration`); plans `2026-11-28/17-16-RemovalCheckCalibration`, `2026-12-07/14-21-RiskReadoutPatternFree`, `2026-12-15/16-47-ConsolidateRq2Architectures` | – |
 | E8 | training with random removal (augmentation): rules E8.1–E8.3, targeted variant E8b (proposed) | plan `2026-12-15/16-47-ConsolidateRq2Architectures`, branch `matteo/rq2-architectures` | **E9**. On 15-16 Dec first called E2, then E7 (both clashed); the work ledger and commit messages keep those names |
 | M1–M4 | the four measures (Δmask, removal, planted, thinning/transfer) | `docs/current/protocol.md`, section 6 | – |
 | S, Δmask | information scores: pattern share, AUROC gain from adding mask and gaps | `CLAUDE.md`, `docs/current/protocol.md` | not to be confused with the readout S_ff below |
 | plan P1–P9 | problems found in the data checks, with their fixes | study plan `2026-11-13/17-03-StudyPlanTwoTasks`, section 1 | **clashes** with Parthiv's P1–P4: write "plan P2" |
-| Parthiv's P1–P4 | open items from the 26 Nov meeting (P2: train on thinned data; P3: better thinning plots) | `docs/log/ta_feedback.md`, "Results meeting" (PR #9) | write "Parthiv's P2" |
-| L1–L3 | Luca's open items from 26 Nov (L1 pattern-free reference, L2 removal above 30%, L3 the "no effect" margin) | `docs/log/ta_feedback.md` (PR #9) | L3 still open |
-| T1–T4 | group items from 26 Nov (slides, expectations per model, RQ reframing, ...) | `docs/log/ta_feedback.md` (PR #9) | **clashes** with Luca's week-2 tasks T1–T4 (`docs/log/handoff_week_02_phase0_luca.md`) and with the readout T: qualify |
+| Parthiv's P1–P4 | open items from the 26 Nov meeting (P2: train on thinned data; P3: better thinning plots) | `docs/log/ta_feedback.md`, "Results meeting" | write "Parthiv's P2" |
+| L1–L3 | Luca's open items from 26 Nov (L1 pattern-free reference, L2 removal above 30%, L3 the "no effect" margin) | `docs/log/ta_feedback.md` | L3 still open |
+| T1–T4 | group items from 26 Nov (slides, expectations per model, RQ reframing, ...) | `docs/log/ta_feedback.md` | **clashes** with Luca's week-2 tasks T1–T4 (`docs/log/handoff_week_02_phase0_luca.md`) and with the readout T: qualify |
 | H1–H4 | predictions for Transformer and TCN, written before the runs | plan `2026-12-05/14-30-ExtensionModels` (PR #12) | answered 16 Dec: `results/extension_models/README.md` |
 | T, C_ff, V_ff, S_ff, C_ab, T_ab | risk readouts: change of predicted log-odds when part of the inputs is removed (T `all` − reference; C only m and δ perturbed; V only the values; S `all` − `values` under full thinning; `_ff` forward fill, `_ab` add-back) | `results/removal_calibration/README.md` (branch `matteo/removal-calibration`) | say "readout T"; S_ff is not the share S |
 | K_thin, K_h2 | calibration contrasts: extra change of mean predicted risk of `all` over `values` (thinned; hospital 2) | `results/removal_calibration/README.md`, part D | – |

@@ -1,7 +1,7 @@
 # Findings: everything the group ran, what it found, what goes in the report
 
 *Kind: living (update the row of an experiment in the same commit as its results). Map of all
-docs: [docs/README.md](../README.md). Last update: 2026-12-16 (Matteo). Replaces the version of
+docs: [docs/README.md](../README.md). Last update: 2026-12-17 (Matteo). Replaces the version of
 19 Nov (GRU only): `git show a195285:docs/current/conclusions.md` for its text.*
 
 This is the one overview of the project's results. One row per experiment, grouped by research
@@ -74,7 +74,7 @@ noise.
 
 | Exp | What | Who | Status | Result | Where |
 | --- | --- | --- | --- | --- | --- |
-| D30 | Transformer, TCN, LSTM pilot | Giulio | support | test AUROC close to the core models (mortality 0.862-0.875, sepsis 0.715-0.736 for all six) | `results/validation_models.csv`, PR #11 |
+| D30 | Transformer, TCN, LSTM pilot | Giulio | support | test AUROC close to the core models (mortality 0.862-0.875, sepsis 0.715-0.736 for all six) | `results/validation_models.csv` |
 | D31 | Transformer and TCN through the full protocol (64 runs each), predictions H1-H4 | plan Luca, runs Matteo | report | H4 holds; H1-H3 do not: the architectures differ less than their intervals | `results/extension_models/` |
 | – | LSTM beyond the pilot | – | dropped | D31 takes only Transformer and TCN further | |
 | D1 | Neural CDE | – | dropped | not started | |
@@ -87,6 +87,6 @@ noise.
 3. **L3, the "no effect" margin:** set it, or replace "no effect" by the ruler's bound
    ("at most a habit worth X AUROC").
 4. **Open runs:** E8b and Parthiv's P2: run them (about a day each on Modal) or drop them.
-5. **Pull requests:** review and merge #9 and #11; Luca closes or updates #12 (D31 is run);
-   ours in this order: `matteo/labels`, `matteo/removal-calibration`, `matteo/rq2-architectures`.
+5. **Pull requests:** #9 and #11 are merged (17 Dec). Luca closes or updates #12 (D31 is run).
+   Ours: `matteo/removal-calibration`, then `matteo/rq2-architectures`.
 6. **Report:** who writes which section, from this file.

@@ -6,7 +6,7 @@ below). Map of all docs: [docs/README.md](../README.md). Last update: 2026-12-15
 The wording in force is the proposal's. A rewording is **proposed** (D32, Matteo, 15 Dec) and
 needs the group's OK, then Sarah's. Sarah said on 26 Nov that we may adapt the research questions
 to what we found, and asked us to call the pattern "usable" rather than "redundant" (meeting
-notes in PR #9, `docs/log/ta_feedback.md` on that branch).
+notes in `docs/log/ta_feedback.md`).
 
 ## In force and proposed
 
