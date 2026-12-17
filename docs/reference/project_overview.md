@@ -43,6 +43,9 @@ We use only real patients. We never invent data; we only *remove* existing measu
 
 ## Research questions
 
+> **Note, 15 Dec 2026:** a rewording of RQ1–RQ3 is proposed (D32, Matteo); the wording in force,
+> the proposal and the reasons are side by side in `docs/current/research_questions.md`.
+
 - **RQ1** How much predictive information do measurement patterns carry beyond the values,
   and how sensitive is each trained model to changes in them?
 - **RQ2** How does each model's performance change when only the measurement process
