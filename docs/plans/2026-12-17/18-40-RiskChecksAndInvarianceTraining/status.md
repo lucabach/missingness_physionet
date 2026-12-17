@@ -14,6 +14,13 @@ Status: active
 - 17 Dec, 19:15: E10 launched, detached: 27 runs in andreasback2390 and 18 in blackdollar23
   (apps in the launch logs: ap-pvNZMnwbahlW5QZGnPirsC, ap-zXChm2mEl5VqNNkFy8poca).
 
+- 17 Dec, 19:55: E9 tables merged (`results/risk_checks/`, README with the readings of rules 1-4):
+  rule 1 holds only for the Transformer (least in every seed); rule 2 check passed (ODE-RNN gaps
+  part 0; the gaps carry the fall in the other four); rule 3 met (EtCO2 moves TCN and ODE-RNN
+  hospital-2 AUROC by more than 0.01: group decision 7 in conclusions.md); E9.4 alarms 67-73%.
+- 17 Dec, 20:00: contributions page created, https://claude.ai/artifact/DM7VxPihSNPnZCeywcGYuZ
+  (`results/contributions/`, private).
+
 ## Pending check (E10)
 
 - Expected end about 20:30. Check: batch summaries `batches/e10_gru_grud_odernn.json`
@@ -27,7 +34,7 @@ Status: active
 
 ## Next
 
-- E9 tables (step 3), E10 tables (step 4), contributions page (step 5).
+- E10 tables (step 4), then the page again (E10 card) and conclusions rows.
 
 ## Blockers
 

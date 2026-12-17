@@ -56,7 +56,7 @@ The standard removal check (M2) cannot see this; the risk readout can.
 | E8 | training with random removal (augmentation), 3 models | Matteo | report, as a negative (deep-learning angle) | does not remove the shift, at no AUROC cost | same |
 | E8b | augmentation targeted at the 9 rate-different variables | – | open | | |
 | Parthiv's P2 | train on records thinned to hospital-2 rates | Parthiv | open | not started | |
-| E9 | checks without training: C_ff per seed (is the architecture order stable?), the mask and the gaps apart, missed alarms at a fixed threshold | Matteo | open | running since 17 Dec (plan 2026-12-17) | `results/risk_checks/` (branch `matteo/risk-checks`) |
+| E9 | checks without training: C_ff per seed, the mask and the gaps apart, alarms at a fixed threshold | Matteo | support (proposed: E9.4 into the report) | an alarm set at 80% flags 67-73% of pre-sepsis hours after thinning of m and δ only, AUROC -0.020 to -0.027; the gaps δ carry the fall (mask alone -7% to +4% odds); the Transformer shifts least in every seed (-5% to -12%, others -15% or more), which model shifts most changes with the seed | `results/risk_checks/` (branch `matteo/risk-checks`) |
 | E10 | invariance training: a loss that asks for the same risk when only m and δ are thinned, 5 models x 3 weights (deep-learning angle) | Matteo | open | running since 17 Dec; rules E10.1-E10.3 fixed before the runs | `results/invariance_training/` (branch `matteo/risk-checks`) |
 
 ## RQ3 (exploratory): do models that gain more from the pattern shift more, also at the other hospital?
@@ -70,7 +70,7 @@ noise.
 | E4 | M4 transfer: the same gap, hospital 1 against hospital 2 | same | report | +0.007 to +0.043, most intervals include 0; TCN -0.051 because its `values` model collapses at hospital 2 (AUROC 0.713 to 0.565) | same |
 | D22 | M4 on the 25 variables both hospitals measure alike | Matteo, Giulio | support | smaller (+0.007 to +0.010) | `results/measures.csv` |
 | – | gain against shift: Δmask against C_ff, one point per model | Matteo | report (exploratory) | Spearman rho -0.50, n = 5: no clear link; the Transformer gains as much as the ODE-RNN but shifts a quarter as much | `results/extension_models/gain_vs_shift.png` |
-| E9.3 | hospital 2 with EtCO2 removed: hospital 1 never measures it, so it reached the models raw (normaliser mean 0, std 1) in 16% of hospital-2 test patients | Matteo | open | running since 17 Dec; may change every hospital-2 number above, and the TCN collapse | `results/risk_checks/` |
+| E9.3 | hospital 2 with EtCO2 removed: hospital 1 never measures it, so it reached the models raw (normaliser mean 0, std 1) in 16% of hospital-2 test patients | Matteo | support | TCN `values` 0.565 -> 0.626 (about 40% of its collapse), ODE-RNN `values` +0.011, others within 0.004; the GRU `values` over-prediction at hospital 2 was EtCO2 (0.041 -> 0.011). By rule 3 every hospital-2 number is re-stated without EtCO2: decision for the group | `results/risk_checks/` |
 | – | sepsis trained at hospital 2 (work plan, week 5) | – | dropped | not run; no time | |
 
 ## Architectures (the deep-learning angle)
@@ -93,3 +93,5 @@ noise.
 5. **Pull requests:** #9 and #11 are merged (17 Dec). Luca closes or updates #12 (D31 is run).
    Ours: `matteo/removal-calibration`, then `matteo/rq2-architectures`.
 6. **Report:** who writes which section, from this file.
+7. **Hospital 2 without EtCO2 (E9.3):** report the hospital-2 numbers with EtCO2 removed (it reached
+   the models raw), or as recorded with a note. Needs a D-number.

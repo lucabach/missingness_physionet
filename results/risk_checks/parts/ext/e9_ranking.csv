@@ -1,0 +1,13 @@
+model,setting,subset,d_auroc,lo,hi
+transformer,thinned_pattern,all,-0.02022,-0.03109,-0.00964
+transformer,thinned_pattern,pre_onset,-0.01682,-0.02863,-0.00575
+transformer,thinned_pattern,pre_onset_excl_positive_at_start,-0.02478,-0.03704,-0.01225
+transformer,thinned_all,all,-0.01989,-0.03343,-0.00796
+transformer,thinned_all,pre_onset,-0.01547,-0.02982,-0.00356
+transformer,thinned_all,pre_onset_excl_positive_at_start,-0.02299,-0.03852,-0.00822
+tcn,thinned_pattern,all,-0.02453,-0.03628,-0.01353
+tcn,thinned_pattern,pre_onset,-0.01964,-0.03209,-0.00805
+tcn,thinned_pattern,pre_onset_excl_positive_at_start,-0.02989,-0.04254,-0.01772
+tcn,thinned_all,all,-0.02357,-0.03629,-0.01207
+tcn,thinned_all,pre_onset,-0.01785,-0.03225,-0.00556
+tcn,thinned_all,pre_onset_excl_positive_at_start,-0.02821,-0.04205,-0.01418
