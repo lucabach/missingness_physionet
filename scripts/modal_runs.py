@@ -420,9 +420,44 @@ def collect_and_measure() -> dict[str, bytes]:
     return {f.name: f.read_bytes() for f in tmp.iterdir()}
 
 
-@app.function(image=image, volumes={VOLUME_DIR: volume}, cpu=0.25, memory=512, timeout=6 * 3600)
+def notify(text: str, title: str = "Modal job failed", priority: str = "high") -> None:
+    """Phone message on ntfy topic claude-jobs (secret ntfy-claude-jobs). Never raises."""
+    import os
+    import urllib.request
+
+    try:
+        req = urllib.request.Request(
+            os.environ["NTFY_URL"],
+            data=text[-3500:].encode(),
+            headers={"Authorization": f"Bearer {os.environ['NTFY_TOKEN']}", "Title": title,
+                     "Priority": priority, "Tags": "warning"},
+        )  # fmt: skip
+        urllib.request.urlopen(req, timeout=10).close()
+    except Exception as e:  # noqa: BLE001
+        print(f"ntfy: {e}")
+
+
+@app.function(
+    image=image,
+    volumes={VOLUME_DIR: volume},
+    cpu=0.25,
+    memory=512,
+    timeout=6 * 3600,
+    secrets=[modal.Secret.from_name("ntfy-claude-jobs")],
+)
 def batch(label: str, kind: str, jobs: list) -> list[dict]:
-    """Run ``jobs`` in parallel containers and write a summary to /runs/batches/<label>.json."""
+    """Run ``jobs`` in parallel containers and write a summary to /runs/batches/<label>.json.
+    Failed jobs (or a crash of the batch) send a phone message."""
+    import traceback
+
+    try:
+        return _batch(label, kind, jobs)
+    except Exception:
+        notify(f"missingness batch {label}: {traceback.format_exc()}")
+        raise
+
+
+def _batch(label: str, kind: str, jobs: list) -> list[dict]:
     workers = {
         "train": train_and_evaluate,
         "evaluate": evaluate_existing,
@@ -441,6 +476,10 @@ def batch(label: str, kind: str, jobs: list) -> list[dict]:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{label}.json").write_text(json.dumps(results, indent=2))
     volume.commit()
+    failed = [r for r in results if "error" in r]
+    if failed:
+        notify(f"missingness batch {label}: {len(failed)}/{len(results)} jobs failed; first: "
+               f"{failed[0]['error'][:600]}")  # fmt: skip
     return results
 
 
