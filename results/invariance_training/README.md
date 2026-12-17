@@ -59,3 +59,12 @@ MODAL_PROFILE=andreasback2390 modal run scripts/modal_runs.py::e10_results --par
 MODAL_PROFILE=blackdollar23 modal run scripts/modal_runs.py::e10_results --part ext --models "transformer tcn"
 python scripts/invariance_training.py --merge results/invariance_training
 ```
+
+## Explainer page
+
+[Training the testing habit away (E10)](https://claude.ai/artifact/LZpWVuhcAAhRxjqKSsqAVw)
+(slug 9e72b6a0-c7f2-43d3-91a2-c330e8e74692, private until shared): one made-up patient and the
+GRU step by step, the training step as a diagram with a worked example of the extra loss, then all
+five models (the shift, what the pattern adds over the values at hospitals 1 and 2), why, and the
+verdict. Rebuild: `python results/invariance_training/build_page.py` (template.html ->
+index.html; numbers from `e10_summary.csv`, `e10_verdict.json` and `results/risk_checks/`).
