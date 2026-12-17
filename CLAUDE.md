@@ -34,7 +34,7 @@ All documents are in `docs/`, in three folders with one rule each (full map, fil
 | Folder | Kind | Rule |
 | --- | --- | --- |
 | `docs/reference/` | static | proposal, study design, handoff template, bibliography. Do not rewrite; add a dated note if something is wrong |
-| `docs/current/` | living | `protocol.md`, `research_questions.md`, `conclusions.md`, `work_plan.md`, `experiments.md`, `cluster.md`, `pages.md`: always the current state; rewrite in place |
+| `docs/current/` | living | `protocol.md`, `research_questions.md`, `labels.md`, `conclusions.md`, `work_plan.md`, `experiments.md`, `cluster.md`, `pages.md`: always the current state; rewrite in place |
 | `docs/log/` | log | `decisions.md`, `work_ledger.md`, `ta_feedback.md`, `handoff_week_NN.md`: append only, never edit an old entry |
 | `docs/plans/` | plans | one folder per plan, layout below |
 
@@ -42,7 +42,7 @@ All documents are in `docs/`, in three folders with one rule each (full map, fil
 | --- | --- |
 | **How every run is done** (data, models, tuning, the 64 runs per model, evaluation, measures) | `docs/current/protocol.md` |
 | The research questions, and the proposed rewording | `docs/current/research_questions.md` |
-| Where things stand: results, what looks off, the questions for Sarah | `docs/current/conclusions.md`. **Stale:** it is from 19 Nov and covers mostly the GRU. Until it is rewritten, newer results are in `docs/log/handoff_week_03.md` (GRU-D, ODE-RNN), `results/rq2_redesign/README.md`, `results/sofa_check_neural/README.md` and, on branch `matteo/removal-calibration`, `results/removal_calibration/README.md` |
+| **Everything the group ran and found**, per research question, with status (report, support, dropped, open) and where each result is | `docs/current/conclusions.md` (the findings overview; the report is written from it) |
 | What the next person does | the newest `docs/log/handoff_week_NN.md` (the weekly relay stopped after week 3); then the active plans |
 | What to do next, in which order | the active plans: `docs/plans/ledger.md` → their `plan.md` and `status.md` |
 | Why we run sepsis **and** mortality, what each result may be taken to mean | `docs/reference/study_design.md` |
@@ -53,7 +53,7 @@ All documents are in `docs/`, in three folders with one rule each (full map, fil
 
 Start of a session, in this order: `bash scripts/ledger.sh`; `docs/plans/ledger.md` and the
 `status.md` (and `handoff.md`) of each active plan; the newest `docs/log/handoff_week_NN.md`;
-`docs/current/conclusions.md` (stale, see above); before any run, `docs/current/protocol.md`.
+`docs/current/conclusions.md`; before any run, `docs/current/protocol.md`.
 
 Do not confuse `docs/plans/ledger.md` (the **index of plans**: what we intend to do) with
 `docs/log/work_ledger.md` (the **work ledger**: what was done, by whom, one line per piece of
@@ -153,7 +153,9 @@ configs/{data,model,experiment}/   all hyperparameters live here
   (set B); in code `hospital1` / `hospital2`. Never call them A/B.
 - Never reuse a letter or label for two different things (the draft proposal used "B" twice).
   Keep names unique: RQ1–RQ3, D1… for decisions, hospital 1/2, input variants
-  `values` / `pattern` / `all`.
+  `values` / `pattern` / `all`. **Every label in use (D, E, M, H, P, L, T, Q, the readouts, rules,
+  plan parts) and the next free number: `docs/current/labels.md`.** Look there before you name
+  anything, and add the new label in the same commit.
 - Removal methods are **random** and **state-dependent**; the rate-matched one is **thinning**.
 - Information scores: **S** (pattern share) and **Δmask** (gain from adding mask and gaps).
 
@@ -192,6 +194,13 @@ configs/{data,model,experiment}/   all hyperparameters live here
   trailers or "Generated with ..." lines to commits or PR descriptions.
 - **Decisions.** Any choice that changes results (preprocessing, label, split, metric,
   removal definition, model scope) gets an entry in `docs/log/decisions.md`.
+- **Experiments and results.** Every experiment has a name from `docs/current/labels.md` (an
+  E-number, or a D-number for a decision) **before** it runs, and a row in
+  `docs/current/conclusions.md` (status report, support, dropped or open). Results go in one
+  folder under `results/` with a `README.md` that starts with the experiment's name, its research
+  question, its status and the headline number; the folder is listed in `results/README.md`. The
+  row in `conclusions.md` and the folder's README are updated in the same commit as the results.
+  A result that is not in `conclusions.md` does not exist for the report.
 - **Work ledger.** Before starting, run `bash scripts/ledger.sh` to see what the others
   are working on, on every branch. Before pushing, add your line at the bottom of
   `docs/log/work_ledger.md` (one line per piece of work, append only; rules at the top of the file).
