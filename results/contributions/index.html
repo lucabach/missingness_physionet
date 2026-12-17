@@ -98,8 +98,9 @@ footer p{margin:0 0 6px;max-width:100ch}
       <li><a href="#why"><i>2</i><b>Why it happens</b><span>models read a long wait since the last test as good health</span></a></li>
       <li><a href="#c2"><i>3</i><b>The usual check is blind</b><span>it misses even a strong testing habit we planted on purpose</span></a></li>
       <li><a href="#c3"><i>4</i><b>Using is not depending</b><span>the Transformer gains from the habit but depends on it least, in every seed</span></a></li>
-      <li><a href="#no"><i>5</i><b>What did not work, what we found on the way</b><span>said plainly, so nobody oversells</span></a></li>
-      <li><a href="#next"><i>6</i><b>What is still running</b><span>a training fix, and one decision for the group</span></a></li>
+      <li><a href="#fix"><i>5</i><b>Training it away</b><span>possible, but the pattern's useful information goes with it</span></a></li>
+      <li><a href="#no"><i>6</i><b>What did not work, what we found on the way</b><span>said plainly, so nobody oversells</span></a></li>
+      <li><a href="#next"><i>7</i><b>Decisions for the group</b><span>before the report</span></a></li>
     </ol>
   </div>
 </header>
@@ -203,9 +204,29 @@ footer p{margin:0 0 6px;max-width:100ch}
   </div>
 </section>
 
+<section class="band" id="fix">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">5 · A deep-learning fix (E10)</p>
+      <h2>The habit can be trained away, but the useful information goes with it</h2>
+      <p class="how">Each model retrained with an extra loss that asks for the same risk on a record and on a thinned copy of it (values kept), at strength w = 0 (normal training), 1, 10, 100. One panel per model; one dot per strength, joined in order. Right: smaller fall of the odds under thinning (section 1). Down: hospital-1 AUROC lost against normal training.</p>
+      <ul class="say">
+        <li id="s5a"></li>
+        <li id="s5b"></li>
+        <li id="s5c"></li>
+        <li id="s5d"></li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="lg"><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--ink);stroke-width:2"/><circle cx="13" cy="6" r="4" style="fill:var(--ink)"/></svg>one strength w of the extra loss</span><span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" style="fill:var(--bg);stroke:var(--ink);stroke-width:2"/></svg>w = 0, normal training</span></div>
+      <div class="multi" id="f_fix"></div>
+    </div>
+  </div>
+</section>
+
 <section class="band" id="no">
   <div class="wrap sec one">
-    <p class="no">5</p>
+    <p class="no">6</p>
     <h2>What did not work, and what we found on the way</h2>
     <div class="cards" id="cards"></div>
   </div>
@@ -213,8 +234,8 @@ footer p{margin:0 0 6px;max-width:100ch}
 
 <section class="band" id="next">
   <div class="wrap sec one">
-    <p class="no">6</p>
-    <h2>What is still running (plan of 17 Dec)</h2>
+    <p class="no">7</p>
+    <h2>Decisions for the group</h2>
     <div class="cards" id="next_cards"></div>
   </div>
 </section>
@@ -233,7 +254,7 @@ footer p{margin:0 0 6px;max-width:100ch}
       <li><b>Hospital 1, 2:</b> the two hospital systems of PhysioNet 2019 sepsis (Reyna et al. 2020). Mortality: PhysioNet 2012 (Silva et al. 2012).</li>
       <li><b>95% interval:</b> from 1000 resamples of the test patients; numbers are means of 3 training seeds.</li>
       <li><b>Alarm at a fixed threshold:</b> the score above which 80% of the clean hospital-1 hours in the 6 h before sepsis lie; set once per model, then kept.</li>
-      <li><b>E9, E10:</b> the checks of 17 Dec and the training fix of section 6 (names in <code>docs/current/labels.md</code>).</li>
+      <li><b>E9, E10:</b> the checks of 17 Dec and the training fix of section 5 (names in <code>docs/current/labels.md</code>).</li>
     </ul>
   </div>
 </section>
@@ -249,11 +270,12 @@ footer p{margin:0 0 6px;max-width:100ch}
 2. The usual removal check (M2) cannot see a testing habit: a planted habit worth about 0.18 AUROC leaves M2 at 0. Our risk readout sees it.
 3. Gaining from the testing habit does not have to mean depending on it: the Transformer gains as much from the pattern as the others but its risk falls least, in every training seed and in mortality too.
 Found on the way: EtCO2, never measured at hospital 1, reached the models raw at hospital 2; it explains part of the TCN's collapse there.
-Running: invariance training E10 (plan 2026-12-17). Every experiment: docs/current/conclusions.md</template>
+A deep-learning fix (E10): a loss asking for the same risk on a thinned copy removes the shift, but costs 0.009-0.033 hospital-1 AUROC, most of the pattern's gain, and hospital-2 AUROC in every model.
+Every experiment: docs/current/conclusions.md</template>
 
 <script>
 {
-  const D = {"names":{"gru":"GRU","grud":"GRU-D","odernn":"ODE-RNN","transformer":"Transformer","tcn":"TCN"},"models":["gru","grud","odernn","transformer","tcn"],"rq2":[{"model":"gru","odds":[-16.0291,-17.0241,-15.0596],"auroc":-0.0191},{"model":"grud","odds":[-18.6476,-19.7409,-17.5304],"auroc":-0.0292},{"model":"odernn","odds":[-30.3133,-31.0253,-29.6087],"auroc":-0.0243},{"model":"transformer","odds":[-9.1091,-9.836,-8.368],"auroc":-0.0199},{"model":"tcn","odds":[-22.7227,-23.5444,-21.8594],"auroc":-0.0236}],"m2":[{"model":"gru","off":[[1.0,0.0012,-0.0024,0.0045],[1.1,-0.0023,-0.0078,0.0029],[1.25,-0.0346,-0.0454,-0.024],[1.5,-0.1071,-0.126,-0.0892],[2.0,-0.1781,-0.204,-0.1563]],"m2":[[1.0,0.0008,-0.0028,0.0044],[1.1,-0.0028,-0.0063,0.0006],[1.25,-0.0017,-0.0057,0.0024],[1.5,-0.0021,-0.0078,0.0035],[2.0,-0.0036,-0.0092,0.0015]]},{"model":"grud","off":[[1.0,0.0035,-0.0017,0.0084],[1.1,-0.0002,-0.0089,0.009],[1.25,-0.0216,-0.0335,-0.0087],[1.5,-0.084,-0.1013,-0.0661],[2.0,-0.1698,-0.195,-0.1464]],"m2":[[1.0,0.0025,-0.0021,0.0071],[1.1,-0.0014,-0.0067,0.0037],[1.25,-0.0007,-0.0062,0.0046],[1.5,-0.0059,-0.0112,-0.0006],[2.0,-0.0048,-0.01,0.0002]]},{"model":"odernn","off":[[1.0,0.0004,-0.0036,0.0035],[1.1,-0.0019,-0.0058,0.0019],[1.25,-0.0135,-0.0194,-0.0077],[1.5,-0.0741,-0.09,-0.0579],[2.0,-0.1803,-0.2069,-0.1553]],"m2":[[1.0,-0.0017,-0.0044,0.001],[1.1,0.0016,-0.0018,0.0055],[1.25,-0.0029,-0.007,0.0013],[1.5,0.0007,-0.0067,0.0082],[2.0,-0.0036,-0.0102,0.0024]]}],"scatter":[{"model":"gru","x":[0.0289,0.0052,0.0546],"y":[-0.1734,-0.1851,-0.1619]},{"model":"grud","x":[0.0262,0.0033,0.0513],"y":[-0.205,-0.2185,-0.1915]},{"model":"odernn","x":[0.0426,0.022,0.0637],"y":[-0.3594,-0.3698,-0.3494]},{"model":"transformer","x":[0.0358,0.0133,0.0589],"y":[-0.0943,-0.1023,-0.0862]},{"model":"tcn","x":[0.047,0.022,0.0721],"y":[-0.2558,-0.2662,-0.2448]}],"rho":-0.5,"mort":{"gru":[-0.0642,-0.0715,-0.0571],"grud":[-0.0532,-0.0662,-0.0416],"odernn":[0.0283,0.0242,0.0323],"transformer":[-0.0267,-0.0344,-0.0189],"tcn":[-0.092,-0.1001,-0.0838]},"bg":{"gain":{"mortality":[-0.0005,0.0124],"sepsis":[0.0262,0.047]},"h2_loss":{"values":[0.0319,0.0378],"all":[0.041,0.0612]}},"holds":{"H1":false,"H2":false,"H3":false,"H4":true},"augment":[{"model":"gru","none":{"cff":[-0.1747,-0.1866,-0.1632],"auroc":0.7581},"aug":{"cff":[-0.1843,-0.1962,-0.173],"auroc":0.7628}},{"model":"grud","none":{"cff":[-0.2064,-0.2199,-0.1927],"auroc":0.7543},"aug":{"cff":[-0.1883,-0.1999,-0.1769],"auroc":0.7619}},{"model":"odernn","none":{"cff":[-0.3612,-0.3714,-0.3511],"auroc":0.7524},"aug":{"cff":[-0.2796,-0.2883,-0.2707],"auroc":0.7494}}],"ranking":[{"model":"gru","auroc":[-0.0231,-0.0356,-0.0114]},{"model":"grud","auroc":[-0.0269,-0.0406,-0.014]},{"model":"odernn","auroc":[-0.0209,-0.0335,-0.0088]},{"model":"transformer","auroc":[-0.0202,-0.0311,-0.0096]},{"model":"tcn","auroc":[-0.0245,-0.0363,-0.0135]}],"alarms":[{"model":"gru","base":0.7994,"thin":0.6924,"d":[-0.107,-0.1388,-0.0771],"d_values":-0.0132,"h2_all":[0.6219,0.5544,0.6866],"h2_values":[0.731,0.6705,0.789]},{"model":"grud","base":0.7994,"thin":0.6723,"d":[-0.1272,-0.1587,-0.0996],"d_values":-0.0197,"h2_all":[0.565,0.502,0.6284],"h2_values":[0.7431,0.6826,0.8021]},{"model":"odernn","base":0.7994,"thin":0.6774,"d":[-0.122,-0.1503,-0.0953],"d_values":-0.0038,"h2_all":[0.6667,0.6051,0.7268],"h2_values":[0.7357,0.6762,0.7904]},{"model":"transformer","base":0.7994,"thin":0.7316,"d":[-0.0678,-0.0947,-0.0428],"d_values":-0.024,"h2_all":[0.6746,0.6085,0.733],"h2_values":[0.7226,0.6576,0.7816]},{"model":"tcn","base":0.7994,"thin":0.6682,"d":[-0.1312,-0.1608,-0.1031],"d_values":0.0098,"h2_all":[0.5538,0.4873,0.6212],"h2_values":[0.6536,0.5904,0.717]}],"seeds":{"gru":[-18.4562,-14.8171,-14.7592],"grud":[-22.3703,-18.6281,-14.766],"odernn":[-31.863,-35.49,-23.0081],"transformer":[-12.1298,-5.4054,-9.6645],"tcn":[-15.7844,-22.3765,-29.4071]},"channels":[{"model":"gru","C_ff":[-16.0291,-17.0241,-15.0596],"Cm_ff":[2.3185,1.8367,2.783],"Cg_ff":[-16.8946,-17.5823,-16.1743]},{"model":"grud","C_ff":[-18.6476,-19.7409,-17.5304],"Cm_ff":[-6.5833,-7.0446,-6.1357],"Cg_ff":[-12.3492,-13.1545,-11.5312]},{"model":"odernn","C_ff":[-30.3133,-31.0253,-29.6087],"Cm_ff":[-30.3133,-31.0253,-29.6087],"Cg_ff":[0.0,0.0,0.0]},{"model":"transformer","C_ff":[-9.1091,-9.836,-8.368],"Cm_ff":[4.4805,4.1227,4.8143],"Cg_ff":[-12.7637,-13.3697,-12.1474]},{"model":"tcn","C_ff":[-22.7227,-23.5444,-21.8594],"Cm_ff":[-1.3459,-1.543,-1.1484],"Cg_ff":[-20.8891,-21.6371,-20.1276]}],"etco2":{"rows":[{"model":"gru","variant":"ff_all","auc":[0.6984,0.7006],"citl":[0.0054,0.0037]},{"model":"gru","variant":"ff_values","auc":[0.6914,0.6921],"citl":[0.0409,0.0113]},{"model":"grud","variant":"ff_all","auc":[0.6974,0.6972],"citl":[0.0054,0.0053]},{"model":"grud","variant":"ff_values","auc":[0.6945,0.6945],"citl":[0.0122,0.0122]},{"model":"odernn","variant":"ff_all","auc":[0.7111,0.7047],"citl":[0.015,0.0075]},{"model":"odernn","variant":"ff_values","auc":[0.6791,0.6901],"citl":[0.0184,0.0098]},{"model":"transformer","variant":"ff_all","auc":[0.726,0.7258],"citl":[0.0044,0.0043]},{"model":"transformer","variant":"ff_values","auc":[0.6993,0.6993],"citl":[0.0071,0.0071]},{"model":"tcn","variant":"ff_all","auc":[0.6493,0.6814],"citl":[0.0008,0.0013]},{"model":"tcn","variant":"ff_values","auc":[0.5654,0.6264],"citl":[0.0051,0.0074]}],"verdict":{"E9.1_order_holds_in_every_seed":false,"E9.1_every_seed_below_zero":true,"E9.2_odernn_gaps_zero":true,"E9.2_larger_part":{"gru":"gaps","grud":"gaps","odernn":"mask","tcn":"gaps","transformer":"gaps"},"E9.3_etco2_moves_auroc":true,"E9.3_auroc_change":{"gru addback_all":0.003,"gru ff_all":0.002,"gru ff_values":0.001,"gru snap_values":0.0,"grud addback_all":0.004,"grud ff_all":-0.0,"grud ff_values":0.0,"grud snap_values":0.0,"odernn addback_all":-0.001,"odernn ff_all":-0.006,"odernn ff_values":0.011,"odernn snap_values":0.0,"tcn addback_all":-0.003,"tcn all":0.032,"tcn ff_all":0.032,"tcn ff_values":0.061,"tcn pattern":-0.002,"tcn snap_values":0.0,"tcn values":0.061,"transformer addback_all":-0.002,"transformer all":-0.0,"transformer ff_all":-0.0,"transformer ff_values":0.0,"transformer pattern":0.003,"transformer snap_values":0.0,"transformer values":0.0}},"transfer":{"gru":[0.022,0.0204],"grud":[0.0229,0.0231],"odernn":[0.0062,0.0236],"transformer":[0.0091,0.0093],"tcn":[-0.037,-0.0081]}},"e10":null,"date":"2026-12-17"};
+  const D = {"names":{"gru":"GRU","grud":"GRU-D","odernn":"ODE-RNN","transformer":"Transformer","tcn":"TCN"},"models":["gru","grud","odernn","transformer","tcn"],"rq2":[{"model":"gru","odds":[-16.0291,-17.0241,-15.0596],"auroc":-0.0191},{"model":"grud","odds":[-18.6476,-19.7409,-17.5304],"auroc":-0.0292},{"model":"odernn","odds":[-30.3133,-31.0253,-29.6087],"auroc":-0.0243},{"model":"transformer","odds":[-9.1091,-9.836,-8.368],"auroc":-0.0199},{"model":"tcn","odds":[-22.7227,-23.5444,-21.8594],"auroc":-0.0236}],"m2":[{"model":"gru","off":[[1.0,0.0012,-0.0024,0.0045],[1.1,-0.0023,-0.0078,0.0029],[1.25,-0.0346,-0.0454,-0.024],[1.5,-0.1071,-0.126,-0.0892],[2.0,-0.1781,-0.204,-0.1563]],"m2":[[1.0,0.0008,-0.0028,0.0044],[1.1,-0.0028,-0.0063,0.0006],[1.25,-0.0017,-0.0057,0.0024],[1.5,-0.0021,-0.0078,0.0035],[2.0,-0.0036,-0.0092,0.0015]]},{"model":"grud","off":[[1.0,0.0035,-0.0017,0.0084],[1.1,-0.0002,-0.0089,0.009],[1.25,-0.0216,-0.0335,-0.0087],[1.5,-0.084,-0.1013,-0.0661],[2.0,-0.1698,-0.195,-0.1464]],"m2":[[1.0,0.0025,-0.0021,0.0071],[1.1,-0.0014,-0.0067,0.0037],[1.25,-0.0007,-0.0062,0.0046],[1.5,-0.0059,-0.0112,-0.0006],[2.0,-0.0048,-0.01,0.0002]]},{"model":"odernn","off":[[1.0,0.0004,-0.0036,0.0035],[1.1,-0.0019,-0.0058,0.0019],[1.25,-0.0135,-0.0194,-0.0077],[1.5,-0.0741,-0.09,-0.0579],[2.0,-0.1803,-0.2069,-0.1553]],"m2":[[1.0,-0.0017,-0.0044,0.001],[1.1,0.0016,-0.0018,0.0055],[1.25,-0.0029,-0.007,0.0013],[1.5,0.0007,-0.0067,0.0082],[2.0,-0.0036,-0.0102,0.0024]]}],"scatter":[{"model":"gru","x":[0.0289,0.0052,0.0546],"y":[-0.1734,-0.1851,-0.1619]},{"model":"grud","x":[0.0262,0.0033,0.0513],"y":[-0.205,-0.2185,-0.1915]},{"model":"odernn","x":[0.0426,0.022,0.0637],"y":[-0.3594,-0.3698,-0.3494]},{"model":"transformer","x":[0.0358,0.0133,0.0589],"y":[-0.0943,-0.1023,-0.0862]},{"model":"tcn","x":[0.047,0.022,0.0721],"y":[-0.2558,-0.2662,-0.2448]}],"rho":-0.5,"mort":{"gru":[-0.0642,-0.0715,-0.0571],"grud":[-0.0532,-0.0662,-0.0416],"odernn":[0.0283,0.0242,0.0323],"transformer":[-0.0267,-0.0344,-0.0189],"tcn":[-0.092,-0.1001,-0.0838]},"bg":{"gain":{"mortality":[-0.0005,0.0124],"sepsis":[0.0262,0.047]},"h2_loss":{"values":[0.0319,0.0378],"all":[0.041,0.0612]}},"holds":{"H1":false,"H2":false,"H3":false,"H4":true},"augment":[{"model":"gru","none":{"cff":[-0.1747,-0.1866,-0.1632],"auroc":0.7581},"aug":{"cff":[-0.1843,-0.1962,-0.173],"auroc":0.7628}},{"model":"grud","none":{"cff":[-0.2064,-0.2199,-0.1927],"auroc":0.7543},"aug":{"cff":[-0.1883,-0.1999,-0.1769],"auroc":0.7619}},{"model":"odernn","none":{"cff":[-0.3612,-0.3714,-0.3511],"auroc":0.7524},"aug":{"cff":[-0.2796,-0.2883,-0.2707],"auroc":0.7494}}],"ranking":[{"model":"gru","auroc":[-0.0231,-0.0356,-0.0114]},{"model":"grud","auroc":[-0.0269,-0.0406,-0.014]},{"model":"odernn","auroc":[-0.0209,-0.0335,-0.0088]},{"model":"transformer","auroc":[-0.0202,-0.0311,-0.0096]},{"model":"tcn","auroc":[-0.0245,-0.0363,-0.0135]}],"alarms":[{"model":"gru","base":0.7994,"thin":0.6924,"d":[-0.107,-0.1388,-0.0771],"d_values":-0.0132,"h2_all":[0.6219,0.5544,0.6866],"h2_values":[0.731,0.6705,0.789]},{"model":"grud","base":0.7994,"thin":0.6723,"d":[-0.1272,-0.1587,-0.0996],"d_values":-0.0197,"h2_all":[0.565,0.502,0.6284],"h2_values":[0.7431,0.6826,0.8021]},{"model":"odernn","base":0.7994,"thin":0.6774,"d":[-0.122,-0.1503,-0.0953],"d_values":-0.0038,"h2_all":[0.6667,0.6051,0.7268],"h2_values":[0.7357,0.6762,0.7904]},{"model":"transformer","base":0.7994,"thin":0.7316,"d":[-0.0678,-0.0947,-0.0428],"d_values":-0.024,"h2_all":[0.6746,0.6085,0.733],"h2_values":[0.7226,0.6576,0.7816]},{"model":"tcn","base":0.7994,"thin":0.6682,"d":[-0.1312,-0.1608,-0.1031],"d_values":0.0098,"h2_all":[0.5538,0.4873,0.6212],"h2_values":[0.6536,0.5904,0.717]}],"seeds":{"gru":[-18.4562,-14.8171,-14.7592],"grud":[-22.3703,-18.6281,-14.766],"odernn":[-31.863,-35.49,-23.0081],"transformer":[-12.1298,-5.4054,-9.6645],"tcn":[-15.7844,-22.3765,-29.4071]},"channels":[{"model":"gru","C_ff":[-16.0291,-17.0241,-15.0596],"Cm_ff":[2.3185,1.8367,2.783],"Cg_ff":[-16.8946,-17.5823,-16.1743]},{"model":"grud","C_ff":[-18.6476,-19.7409,-17.5304],"Cm_ff":[-6.5833,-7.0446,-6.1357],"Cg_ff":[-12.3492,-13.1545,-11.5312]},{"model":"odernn","C_ff":[-30.3133,-31.0253,-29.6087],"Cm_ff":[-30.3133,-31.0253,-29.6087],"Cg_ff":[0.0,0.0,0.0]},{"model":"transformer","C_ff":[-9.1091,-9.836,-8.368],"Cm_ff":[4.4805,4.1227,4.8143],"Cg_ff":[-12.7637,-13.3697,-12.1474]},{"model":"tcn","C_ff":[-22.7227,-23.5444,-21.8594],"Cm_ff":[-1.3459,-1.543,-1.1484],"Cg_ff":[-20.8891,-21.6371,-20.1276]}],"etco2":{"rows":[{"model":"gru","variant":"ff_all","auc":[0.6984,0.7006],"citl":[0.0054,0.0037]},{"model":"gru","variant":"ff_values","auc":[0.6914,0.6921],"citl":[0.0409,0.0113]},{"model":"grud","variant":"ff_all","auc":[0.6974,0.6972],"citl":[0.0054,0.0053]},{"model":"grud","variant":"ff_values","auc":[0.6945,0.6945],"citl":[0.0122,0.0122]},{"model":"odernn","variant":"ff_all","auc":[0.7111,0.7047],"citl":[0.015,0.0075]},{"model":"odernn","variant":"ff_values","auc":[0.6791,0.6901],"citl":[0.0184,0.0098]},{"model":"transformer","variant":"ff_all","auc":[0.726,0.7258],"citl":[0.0044,0.0043]},{"model":"transformer","variant":"ff_values","auc":[0.6993,0.6993],"citl":[0.0071,0.0071]},{"model":"tcn","variant":"ff_all","auc":[0.6493,0.6814],"citl":[0.0008,0.0013]},{"model":"tcn","variant":"ff_values","auc":[0.5654,0.6264],"citl":[0.0051,0.0074]}],"verdict":{"E9.1_order_holds_in_every_seed":false,"E9.1_every_seed_below_zero":true,"E9.2_odernn_gaps_zero":true,"E9.2_larger_part":{"gru":"gaps","grud":"gaps","odernn":"mask","tcn":"gaps","transformer":"gaps"},"E9.3_etco2_moves_auroc":true,"E9.3_auroc_change":{"gru addback_all":0.003,"gru ff_all":0.002,"gru ff_values":0.001,"gru snap_values":0.0,"grud addback_all":0.004,"grud ff_all":-0.0,"grud ff_values":0.0,"grud snap_values":0.0,"odernn addback_all":-0.001,"odernn ff_all":-0.006,"odernn ff_values":0.011,"odernn snap_values":0.0,"tcn addback_all":-0.003,"tcn all":0.032,"tcn ff_all":0.032,"tcn ff_values":0.061,"tcn pattern":-0.002,"tcn snap_values":0.0,"tcn values":0.061,"transformer addback_all":-0.002,"transformer all":-0.0,"transformer ff_all":-0.0,"transformer ff_values":0.0,"transformer pattern":0.003,"transformer snap_values":0.0,"transformer values":0.0}},"transfer":{"gru":[0.022,0.0204],"grud":[0.0229,0.0231],"odernn":[0.0062,0.0236],"transformer":[0.0091,0.0093],"tcn":[-0.037,-0.0081]}},"e10":{"rows":[{"model":"gru","w":0.0,"odds":-16.0291,"c":-0.1747,"h1":0.7581,"h2":0.7006,"gain":0.0289},{"model":"gru","w":1.0,"odds":-6.3335,"c":-0.0654,"h1":0.7494,"h2":0.6864,"gain":0.0202},{"model":"gru","w":10.0,"odds":-0.6499,"c":-0.0065,"h1":0.7324,"h2":0.6615,"gain":0.0032},{"model":"gru","w":100.0,"odds":-0.1659,"c":-0.0017,"h1":0.7246,"h2":0.6567,"gain":-0.0046},{"model":"grud","w":0.0,"odds":-18.6476,"c":-0.2064,"h1":0.7543,"h2":0.6972,"gain":0.0259},{"model":"grud","w":1.0,"odds":-4.0584,"c":-0.0414,"h1":0.7429,"h2":0.6903,"gain":0.0144},{"model":"grud","w":10.0,"odds":-0.6042,"c":-0.0061,"h1":0.7353,"h2":0.6816,"gain":0.0069},{"model":"grud","w":100.0,"odds":-0.078,"c":-0.0008,"h1":0.7322,"h2":0.6871,"gain":0.0038},{"model":"odernn","w":0.0,"odds":-30.3133,"c":-0.3612,"h1":0.7524,"h2":0.7047,"gain":0.0382},{"model":"odernn","w":1.0,"odds":-2.1417,"c":-0.0216,"h1":0.7192,"h2":0.6889,"gain":0.005},{"model":"odernn","w":10.0,"odds":-0.1679,"c":-0.0017,"h1":0.7189,"h2":0.6892,"gain":0.0046},{"model":"odernn","w":100.0,"odds":0.026,"c":0.0003,"h1":0.7282,"h2":0.7007,"gain":0.0139},{"model":"transformer","w":0.0,"odds":-9.1091,"c":-0.0955,"h1":0.767,"h2":0.7258,"gain":0.0357},{"model":"transformer","w":1.0,"odds":-4.5435,"c":-0.0465,"h1":0.7453,"h2":0.6957,"gain":0.0141},{"model":"transformer","w":10.0,"odds":-0.7303,"c":-0.0073,"h1":0.7402,"h2":0.6859,"gain":0.009},{"model":"transformer","w":100.0,"odds":0.006,"c":0.0001,"h1":0.7309,"h2":0.6672,"gain":-0.0003},{"model":"tcn","w":0.0,"odds":-22.7227,"c":-0.2578,"h1":0.7595,"h2":0.6815,"gain":0.047},{"model":"tcn","w":1.0,"odds":-7.8654,"c":-0.0819,"h1":0.7426,"h2":0.643,"gain":0.03},{"model":"tcn","w":10.0,"odds":-0.4888,"c":-0.0049,"h1":0.7198,"h2":0.6446,"gain":0.0072},{"model":"tcn","w":100.0,"odds":-0.2307,"c":-0.0023,"h1":0.7073,"h2":0.6362,"gain":-0.0053}],"verdict":{"w=1":{"E10.1_shift_halved":true,"E10.2_little_cost":false,"E10.3_gain_kept":false,"models":["gru","grud","odernn","transformer","tcn"]},"w=10":{"E10.1_shift_halved":true,"E10.2_little_cost":false,"E10.3_gain_kept":false,"models":["gru","grud","odernn","transformer","tcn"]},"w=100":{"E10.1_shift_halved":true,"E10.2_little_cost":false,"E10.3_gain_kept":false,"models":["gru","grud","odernn","transformer","tcn"]},"works":false}},"date":"2026-12-17"};
   const N = D.names;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const sg = (v, d = 3) => { const a = Math.abs(v).toFixed(d); return (+a === 0 ? "" : v >= 0 ? "+" : "−") + a; };
@@ -317,13 +339,25 @@ Running: invariance training E10 (plan 2026-12-17). Every experiment: docs/curre
   ];
   document.getElementById("cards").innerHTML = cards.map(([h, p]) => `<div><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("");
 
-  /* section 6 cards */
-  const e10 = D.e10 ? "Results are in: see results/invariance_training/." : "Running since 17 Dec. If one strength halves the fall of section 1, costs under 0.01 AUROC and keeps half the gain from the pattern, in every model, the habit can be trained away cheaply. Otherwise we report the trade-off.";
+  /* section 5 text */
+  const F = D.e10;
+  if (F) {
+    const at = (m, w) => F.rows.find(r => r.model === m && r.w === w), ms = D.models;
+    const left = ms.map(m => at(m, 1).c / at(m, 0).c), d1 = ms.map(m => at(m, 1).h1 - at(m, 0).h1), kept = ms.map(m => at(m, 1).gain / at(m, 0).gain), d2 = ms.map(m => at(m, 1).h2 - at(m, 0).h2);
+    const r10 = ms.map(m => Math.abs(at(m, 10).odds));
+    set("s5a", `It works on the shift: at w = 1 the fall keeps only ${(100 * Math.min(...left)).toFixed(0)}-${(100 * Math.max(...left)).toFixed(0)}% of its size; at w = 10 the odds move by ${Math.max(...r10).toFixed(1)}% at most.`);
+    set("s5b", `But it costs: at w = 1 hospital-1 AUROC drops by ${Math.abs(Math.max(...d1)).toFixed(3)}-${Math.abs(Math.min(...d1)).toFixed(3)} and the gain from the pattern keeps ${(100 * Math.min(...kept)).toFixed(0)}-${(100 * Math.max(...kept)).toFixed(0)}% of its size. The shift and the useful information are the same signal.`);
+    set("s5c", `It does not help at hospital 2 either: AUROC there is lower in every model (${sg(Math.max(...d2))} to ${sg(Math.min(...d2))} at w = 1).`);
+    set("s5d", `By the rules we set before the runs (halve the shift, lose under 0.01 AUROC, keep half the gain, in every model) it does not work; only the GRU meets all three, at w = 1.`);
+  }
+
+  /* section 7 cards */
   const next = [
-    ["E10 Training the habit away", `A deep-learning fix: during training, ask the model for the same risk on a record and on a thinned copy of it (values kept), at three strengths. ${e10}`],
-    ["Decision: hospital 2 without EtCO2", "Removing EtCO2 moves some hospital-2 AUROCs by more than 0.01 (TCN, ODE-RNN values-only), so by our rule every hospital-2 number is re-stated without it. Which version the report uses is for the group (a new D-number)."],
+    ["Hospital 2 without EtCO2", "Removing EtCO2 moves some hospital-2 AUROCs by more than 0.01 (TCN, ODE-RNN values-only), so by our rule every hospital-2 number is re-stated without it. Which version the report uses needs a D-number."],
+    ["The main RQ2 measure", "Report the risk readout and the alarm at a fixed threshold as the main RQ2 measures, and the removal check M2 as the check that cannot see a habit (D33, to agree with Luca)."],
+    ["The deep-learning part of the report", "E10 as the deep-learning experiment: a training fix that works on the shift and shows why it is not free. E8 (random removal) next to it as the fix that did not."],
   ];
-  document.getElementById("next_cards").innerHTML = next.map(([h, p], i) => `<div class="${i === 0 ? "now" : ""}"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("");
+  document.getElementById("next_cards").innerHTML = next.map(([h, p]) => `<div><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("");
 
   /* chart plumbing (as on the overview page) */
   const charts = [];
@@ -440,6 +474,25 @@ Running: invariance training E10 (plan 2026-12-17). Every experiment: docs/curre
     }
     return h;
   });
+
+  /* section 5 chart: per model, AUROC lost (down) against the fall of the odds (right = smaller fall) */
+  if (D.e10) {
+    const R = D.e10.rows, xlo = Math.min(...R.map(r => r.odds)) * 1.08, base = m => R.find(r => r.model === m && r.w === 0);
+    const dh = r => r.h1 - base(r.model).h1, ylo = Math.min(...R.map(dh)) * 1.15;
+    for (const md of D.models) panel(document.getElementById("f_fix"), `${N[md]}: AUROC lost against the fall of the odds`, (W, H) => {
+      const m = {l: 44, r: 12, t: 24, b: 24}, X = v => m.l + (v - xlo) / (0 - xlo) * (W - m.l - m.r), Y = v => m.t + (0 - v) / (0 - ylo) * (H - m.t - m.b);
+      let h = `<text class="t" x="0" y="14">${N[md]}</text>` + yaxis(m, W, Y, ylo, 0, 3, v => v.toFixed(Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 3 : 2));
+      for (const v of ticks(xlo, 0, W < 260 ? 2 : 3)) h += `<text x="${X(v)}" y="${H - 6}" text-anchor="middle">${v.toFixed(0)}%</text>`;
+      const pts = R.filter(r => r.model === md).sort((a, b) => a.w - b.w);
+      h += `<path d="M${pts.map(r => X(r.odds).toFixed(1) + " " + Y(dh(r)).toFixed(1)).join("L")}" fill="none" style="stroke:var(--ink);stroke-width:2"/>`;
+      for (const r of pts) {
+        h += r.w === 0 ? `<circle cx="${X(r.odds)}" cy="${Y(0)}" r="4.5" style="fill:var(--bg);stroke:var(--ink);stroke-width:2"/>` : `<circle cx="${X(r.odds)}" cy="${Y(dh(r))}" r="3.5" style="fill:var(--ink)"/>`;
+        if (r.w === 0 || r.w === 100) h += `<text x="${X(r.odds) + (r.w === 0 ? 8 : -8)}" y="${Y(dh(r)) + (r.w === 0 ? 16 : -8)}" text-anchor="${r.w === 0 ? "start" : "end"}">w ${r.w}</text>`;
+        h += `<circle cx="${X(r.odds)}" cy="${Y(dh(r))}" r="12" fill="transparent" data-tip="<b>${N[md]}, w ${r.w}</b><br>odds ${sg(r.odds, 1)}%<br>hospital-1 AUROC ${r.h1.toFixed(3)} (${sg(dh(r))})<br>gain from the pattern ${sg(r.gain)}<br>hospital-2 AUROC ${r.h2.toFixed(3)}"/>`;
+      }
+      return h;
+    });
+  }
 
   /* draw */
   const draw = () => { for (const c of charts) { const s = c.f.querySelector("svg"), W = s.clientWidth, H = s.clientHeight; if (W && H) s.innerHTML = c.drawer(W, H); } };

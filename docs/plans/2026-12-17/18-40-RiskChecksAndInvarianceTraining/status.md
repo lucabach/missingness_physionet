@@ -21,20 +21,17 @@ Status: active
 - 17 Dec, 20:00: contributions page created, https://claude.ai/artifact/DM7VxPihSNPnZCeywcGYuZ
   (`results/contributions/`, private).
 
-## Pending check (E10)
-
-- Expected end about 20:30. Check: batch summaries `batches/e10_gru_grud_odernn.json`
-  (andreasback2390) and `batches/e10_transformer_tcn.json` (blackdollar23) in volume
-  `missingness-runs` (`modal volume get ...`); `modal app list` per profile.
-- Stop: `MODAL_PROFILE=<profile> modal app stop -y <app id>`. Remote limits: batch 6 h, each run
-  5 h. A failed job sends a phone message (ntfy topic claude-jobs).
-- Then: `modal run scripts/modal_runs.py::e10_results --part core --models "gru grud odernn"`
-  (andreasback2390) and `--part ext --models "transformer tcn"` (blackdollar23);
-  `python scripts/invariance_training.py --merge results/invariance_training`.
+- 17 Dec, 20:20: E10 done, 45 runs, no failure (apps ap-pvNZMnwbahlW5QZGnPirsC,
+  ap-zXChm2mEl5VqNNkFy8poca). Tables merged (`results/invariance_training/`): rule E10.1 holds,
+  E10.2 and E10.3 fail at every weight, so "works" is no (only the GRU meets all three at w = 1);
+  hospital-2 AUROC falls in every model. Page updated (section 5). Modal ledger 12-10 and 12-11
+  closed.
 
 ## Next
 
-- E10 tables (step 4), then the page again (E10 card) and conclusions rows.
+- The group: decisions 2 (RQ2 measure), 7 (hospital 2 without EtCO2) and whether E10 is the
+  report's deep-learning experiment (`docs/current/conclusions.md`).
+- Pull request for `matteo/risk-checks` (stacked on #15), when Matteo says so.
 
 ## Blockers
 

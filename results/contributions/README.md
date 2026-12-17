@@ -11,7 +11,10 @@ claims in plain words, one chart each, then what did not work and what is still 
 3. Gaining from the pattern does not have to mean depending on it: the Transformer gains as much
    as the others but its risk falls least, in every training seed (E9.1) and in mortality.
 
-Found on the way: EtCO2 reached the models raw at hospital 2 (E9.3). Still running: E10.
+A deep-learning fix (E10, section 5): a loss that asks for the same risk on a thinned copy removes
+the shift, but takes the pattern's useful information with it and does not help at hospital 2.
+Found on the way: EtCO2 reached the models raw at hospital 2 (E9.3). Section 7: decisions for the
+group.
 
 The full overview of every result stays `results/overview/` (and `docs/current/conclusions.md`).
 

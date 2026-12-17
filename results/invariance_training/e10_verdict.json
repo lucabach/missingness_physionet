@@ -1,0 +1,39 @@
+{
+  "w=1": {
+    "E10.1_shift_halved": true,
+    "E10.2_little_cost": false,
+    "E10.3_gain_kept": false,
+    "models": [
+      "gru",
+      "grud",
+      "odernn",
+      "transformer",
+      "tcn"
+    ]
+  },
+  "w=10": {
+    "E10.1_shift_halved": true,
+    "E10.2_little_cost": false,
+    "E10.3_gain_kept": false,
+    "models": [
+      "gru",
+      "grud",
+      "odernn",
+      "transformer",
+      "tcn"
+    ]
+  },
+  "w=100": {
+    "E10.1_shift_halved": true,
+    "E10.2_little_cost": false,
+    "E10.3_gain_kept": false,
+    "models": [
+      "gru",
+      "grud",
+      "odernn",
+      "transformer",
+      "tcn"
+    ]
+  },
+  "works": false
+}

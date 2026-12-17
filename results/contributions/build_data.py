@@ -118,15 +118,18 @@ def etco2() -> dict | None:
     return {"rows": out, "verdict": v, "transfer": tr}
 
 
-def invariance() -> list[dict] | None:
-    """E10, when its table exists: per model and weight, C_ff (% odds) and hospital-1 AUROC."""
+def invariance() -> dict | None:
+    """E10: per model and weight, C_ff (% odds), hospital-1 and hospital-2 AUROC before onset,
+    the gain over `values`; and the verdict of rules E10.1-E10.3."""
     f = INV / "e10_summary.csv"
     if not f.exists():
         return None
     d = pd.read_csv(f)
-    return [{"model": r["model"], "w": float(r["weight"]), "odds": pct(r["c_ff"]),
-             "auroc": r4(r["auroc_h1"]), "gain": r4(r["gain"])}
+    rows = [{"model": r["model"], "w": float(r["weight"]), "odds": pct(r["c_ff"]),
+             "c": r4(r["c_ff"]), "h1": r4(r["auroc_h1"]), "h2": r4(r["auroc_h2"]),
+             "gain": r4(r["gain"])}
             for _, r in d.iterrows()]  # fmt: skip
+    return {"rows": rows, "verdict": json.loads((INV / "e10_verdict.json").read_text())}
 
 
 def mortality() -> dict:

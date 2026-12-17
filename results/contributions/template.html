@@ -98,8 +98,9 @@ footer p{margin:0 0 6px;max-width:100ch}
       <li><a href="#why"><i>2</i><b>Why it happens</b><span>models read a long wait since the last test as good health</span></a></li>
       <li><a href="#c2"><i>3</i><b>The usual check is blind</b><span>it misses even a strong testing habit we planted on purpose</span></a></li>
       <li><a href="#c3"><i>4</i><b>Using is not depending</b><span>the Transformer gains from the habit but depends on it least, in every seed</span></a></li>
-      <li><a href="#no"><i>5</i><b>What did not work, what we found on the way</b><span>said plainly, so nobody oversells</span></a></li>
-      <li><a href="#next"><i>6</i><b>What is still running</b><span>a training fix, and one decision for the group</span></a></li>
+      <li><a href="#fix"><i>5</i><b>Training it away</b><span>possible, but the pattern's useful information goes with it</span></a></li>
+      <li><a href="#no"><i>6</i><b>What did not work, what we found on the way</b><span>said plainly, so nobody oversells</span></a></li>
+      <li><a href="#next"><i>7</i><b>Decisions for the group</b><span>before the report</span></a></li>
     </ol>
   </div>
 </header>
@@ -203,9 +204,29 @@ footer p{margin:0 0 6px;max-width:100ch}
   </div>
 </section>
 
+<section class="band" id="fix">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">5 · A deep-learning fix (E10)</p>
+      <h2>The habit can be trained away, but the useful information goes with it</h2>
+      <p class="how">Each model retrained with an extra loss that asks for the same risk on a record and on a thinned copy of it (values kept), at strength w = 0 (normal training), 1, 10, 100. One panel per model; one dot per strength, joined in order. Right: smaller fall of the odds under thinning (section 1). Down: hospital-1 AUROC lost against normal training.</p>
+      <ul class="say">
+        <li id="s5a"></li>
+        <li id="s5b"></li>
+        <li id="s5c"></li>
+        <li id="s5d"></li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="lg"><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--ink);stroke-width:2"/><circle cx="13" cy="6" r="4" style="fill:var(--ink)"/></svg>one strength w of the extra loss</span><span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" style="fill:var(--bg);stroke:var(--ink);stroke-width:2"/></svg>w = 0, normal training</span></div>
+      <div class="multi" id="f_fix"></div>
+    </div>
+  </div>
+</section>
+
 <section class="band" id="no">
   <div class="wrap sec one">
-    <p class="no">5</p>
+    <p class="no">6</p>
     <h2>What did not work, and what we found on the way</h2>
     <div class="cards" id="cards"></div>
   </div>
@@ -213,8 +234,8 @@ footer p{margin:0 0 6px;max-width:100ch}
 
 <section class="band" id="next">
   <div class="wrap sec one">
-    <p class="no">6</p>
-    <h2>What is still running (plan of 17 Dec)</h2>
+    <p class="no">7</p>
+    <h2>Decisions for the group</h2>
     <div class="cards" id="next_cards"></div>
   </div>
 </section>
@@ -233,7 +254,7 @@ footer p{margin:0 0 6px;max-width:100ch}
       <li><b>Hospital 1, 2:</b> the two hospital systems of PhysioNet 2019 sepsis (Reyna et al. 2020). Mortality: PhysioNet 2012 (Silva et al. 2012).</li>
       <li><b>95% interval:</b> from 1000 resamples of the test patients; numbers are means of 3 training seeds.</li>
       <li><b>Alarm at a fixed threshold:</b> the score above which 80% of the clean hospital-1 hours in the 6 h before sepsis lie; set once per model, then kept.</li>
-      <li><b>E9, E10:</b> the checks of 17 Dec and the training fix of section 6 (names in <code>docs/current/labels.md</code>).</li>
+      <li><b>E9, E10:</b> the checks of 17 Dec and the training fix of section 5 (names in <code>docs/current/labels.md</code>).</li>
     </ul>
   </div>
 </section>
@@ -249,7 +270,8 @@ footer p{margin:0 0 6px;max-width:100ch}
 2. The usual removal check (M2) cannot see a testing habit: a planted habit worth about 0.18 AUROC leaves M2 at 0. Our risk readout sees it.
 3. Gaining from the testing habit does not have to mean depending on it: the Transformer gains as much from the pattern as the others but its risk falls least, in every training seed and in mortality too.
 Found on the way: EtCO2, never measured at hospital 1, reached the models raw at hospital 2; it explains part of the TCN's collapse there.
-Running: invariance training E10 (plan 2026-12-17). Every experiment: docs/current/conclusions.md</template>
+A deep-learning fix (E10): a loss asking for the same risk on a thinned copy removes the shift, but costs 0.009-0.033 hospital-1 AUROC, most of the pattern's gain, and hospital-2 AUROC in every model.
+Every experiment: docs/current/conclusions.md</template>
 
 <script>
 {
@@ -317,13 +339,25 @@ Running: invariance training E10 (plan 2026-12-17). Every experiment: docs/curre
   ];
   document.getElementById("cards").innerHTML = cards.map(([h, p]) => `<div><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("");
 
-  /* section 6 cards */
-  const e10 = D.e10 ? "Results are in: see results/invariance_training/." : "Running since 17 Dec. If one strength halves the fall of section 1, costs under 0.01 AUROC and keeps half the gain from the pattern, in every model, the habit can be trained away cheaply. Otherwise we report the trade-off.";
+  /* section 5 text */
+  const F = D.e10;
+  if (F) {
+    const at = (m, w) => F.rows.find(r => r.model === m && r.w === w), ms = D.models;
+    const left = ms.map(m => at(m, 1).c / at(m, 0).c), d1 = ms.map(m => at(m, 1).h1 - at(m, 0).h1), kept = ms.map(m => at(m, 1).gain / at(m, 0).gain), d2 = ms.map(m => at(m, 1).h2 - at(m, 0).h2);
+    const r10 = ms.map(m => Math.abs(at(m, 10).odds));
+    set("s5a", `It works on the shift: at w = 1 the fall keeps only ${(100 * Math.min(...left)).toFixed(0)}-${(100 * Math.max(...left)).toFixed(0)}% of its size; at w = 10 the odds move by ${Math.max(...r10).toFixed(1)}% at most.`);
+    set("s5b", `But it costs: at w = 1 hospital-1 AUROC drops by ${Math.abs(Math.max(...d1)).toFixed(3)}-${Math.abs(Math.min(...d1)).toFixed(3)} and the gain from the pattern keeps ${(100 * Math.min(...kept)).toFixed(0)}-${(100 * Math.max(...kept)).toFixed(0)}% of its size. The shift and the useful information are the same signal.`);
+    set("s5c", `It does not help at hospital 2 either: AUROC there is lower in every model (${sg(Math.max(...d2))} to ${sg(Math.min(...d2))} at w = 1).`);
+    set("s5d", `By the rules we set before the runs (halve the shift, lose under 0.01 AUROC, keep half the gain, in every model) it does not work; only the GRU meets all three, at w = 1.`);
+  }
+
+  /* section 7 cards */
   const next = [
-    ["E10 Training the habit away", `A deep-learning fix: during training, ask the model for the same risk on a record and on a thinned copy of it (values kept), at three strengths. ${e10}`],
-    ["Decision: hospital 2 without EtCO2", "Removing EtCO2 moves some hospital-2 AUROCs by more than 0.01 (TCN, ODE-RNN values-only), so by our rule every hospital-2 number is re-stated without it. Which version the report uses is for the group (a new D-number)."],
+    ["Hospital 2 without EtCO2", "Removing EtCO2 moves some hospital-2 AUROCs by more than 0.01 (TCN, ODE-RNN values-only), so by our rule every hospital-2 number is re-stated without it. Which version the report uses needs a D-number."],
+    ["The main RQ2 measure", "Report the risk readout and the alarm at a fixed threshold as the main RQ2 measures, and the removal check M2 as the check that cannot see a habit (D33, to agree with Luca)."],
+    ["The deep-learning part of the report", "E10 as the deep-learning experiment: a training fix that works on the shift and shows why it is not free. E8 (random removal) next to it as the fix that did not."],
   ];
-  document.getElementById("next_cards").innerHTML = next.map(([h, p], i) => `<div class="${i === 0 ? "now" : ""}"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("");
+  document.getElementById("next_cards").innerHTML = next.map(([h, p]) => `<div><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("");
 
   /* chart plumbing (as on the overview page) */
   const charts = [];
@@ -440,6 +474,25 @@ Running: invariance training E10 (plan 2026-12-17). Every experiment: docs/curre
     }
     return h;
   });
+
+  /* section 5 chart: per model, AUROC lost (down) against the fall of the odds (right = smaller fall) */
+  if (D.e10) {
+    const R = D.e10.rows, xlo = Math.min(...R.map(r => r.odds)) * 1.08, base = m => R.find(r => r.model === m && r.w === 0);
+    const dh = r => r.h1 - base(r.model).h1, ylo = Math.min(...R.map(dh)) * 1.15;
+    for (const md of D.models) panel(document.getElementById("f_fix"), `${N[md]}: AUROC lost against the fall of the odds`, (W, H) => {
+      const m = {l: 44, r: 12, t: 24, b: 24}, X = v => m.l + (v - xlo) / (0 - xlo) * (W - m.l - m.r), Y = v => m.t + (0 - v) / (0 - ylo) * (H - m.t - m.b);
+      let h = `<text class="t" x="0" y="14">${N[md]}</text>` + yaxis(m, W, Y, ylo, 0, 3, v => v.toFixed(Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 3 : 2));
+      for (const v of ticks(xlo, 0, W < 260 ? 2 : 3)) h += `<text x="${X(v)}" y="${H - 6}" text-anchor="middle">${v.toFixed(0)}%</text>`;
+      const pts = R.filter(r => r.model === md).sort((a, b) => a.w - b.w);
+      h += `<path d="M${pts.map(r => X(r.odds).toFixed(1) + " " + Y(dh(r)).toFixed(1)).join("L")}" fill="none" style="stroke:var(--ink);stroke-width:2"/>`;
+      for (const r of pts) {
+        h += r.w === 0 ? `<circle cx="${X(r.odds)}" cy="${Y(0)}" r="4.5" style="fill:var(--bg);stroke:var(--ink);stroke-width:2"/>` : `<circle cx="${X(r.odds)}" cy="${Y(dh(r))}" r="3.5" style="fill:var(--ink)"/>`;
+        if (r.w === 0 || r.w === 100) h += `<text x="${X(r.odds) + (r.w === 0 ? 8 : -8)}" y="${Y(dh(r)) + (r.w === 0 ? 16 : -8)}" text-anchor="${r.w === 0 ? "start" : "end"}">w ${r.w}</text>`;
+        h += `<circle cx="${X(r.odds)}" cy="${Y(dh(r))}" r="12" fill="transparent" data-tip="<b>${N[md]}, w ${r.w}</b><br>odds ${sg(r.odds, 1)}%<br>hospital-1 AUROC ${r.h1.toFixed(3)} (${sg(dh(r))})<br>gain from the pattern ${sg(r.gain)}<br>hospital-2 AUROC ${r.h2.toFixed(3)}"/>`;
+      }
+      return h;
+    });
+  }
 
   /* draw */
   const draw = () => { for (const c of charts) { const s = c.f.querySelector("svg"), W = s.clientWidth, H = s.clientHeight; if (W && H) s.innerHTML = c.drawer(W, H); } };

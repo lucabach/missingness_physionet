@@ -41,8 +41,10 @@ often variables are measured: mask m and time gaps δ), `all`. Test AUROC, mean 
 
 ## RQ2: when only the measurement process changes, how do predictions change?
 
-**Answer so far:** the ranking (AUROC) barely moves; the predicted risk and the calibration do.
-The standard removal check (M2) cannot see this; the risk readout can.
+**Answer so far:** the ranking (AUROC) slips a little (about 0.02); the predicted risk, the
+calibration and alarms at a fixed threshold move a lot. The standard removal check (M2) cannot see
+this; the risk readout can. Training the habit away (E10) removes the shift only with the
+pattern's useful information.
 
 | Exp | What | Who | Status | Result | Where |
 | --- | --- | --- | --- | --- | --- |
@@ -57,7 +59,7 @@ The standard removal check (M2) cannot see this; the risk readout can.
 | E8b | augmentation targeted at the 9 rate-different variables | – | open | | |
 | Parthiv's P2 | train on records thinned to hospital-2 rates | Parthiv | open | not started | |
 | E9 | checks without training: C_ff per seed, the mask and the gaps apart, alarms at a fixed threshold | Matteo | support (proposed: E9.4 into the report) | an alarm set at 80% flags 67-73% of pre-sepsis hours after thinning of m and δ only, AUROC -0.020 to -0.027; the gaps δ carry the fall (mask alone -7% to +4% odds); the Transformer shifts least in every seed (-5% to -12%, others -15% or more), which model shifts most changes with the seed | `results/risk_checks/` (branch `matteo/risk-checks`) |
-| E10 | invariance training: a loss that asks for the same risk when only m and δ are thinned, 5 models x 3 weights (deep-learning angle) | Matteo | open | running since 17 Dec; rules E10.1-E10.3 fixed before the runs | `results/invariance_training/` (branch `matteo/risk-checks`) |
+| E10 | invariance training: a loss that asks for the same risk when only m and δ are thinned, 5 models x weights 1, 10, 100 (deep-learning angle) | Matteo | report, as a negative (proposed) | removes the shift (at w = 1 6-49% of it is left, at w = 10 at most 8%) but costs 0.009-0.033 hospital-1 AUROC and most of the gain from the pattern (13-70% kept), and hospital-2 AUROC falls in every model: by rules E10.1-E10.3 it does not work (only the GRU meets all three) | `results/invariance_training/` (branch `matteo/risk-checks`) |
 
 ## RQ3 (exploratory): do models that gain more from the pattern shift more, also at the other hospital?
 
