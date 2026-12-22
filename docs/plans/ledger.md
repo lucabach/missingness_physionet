@@ -12,7 +12,7 @@ Index of the plans in this folder. The work ledger (who did what) is `docs/log/w
 - [2026-12-02 Calibrate the removal check: odds-shift lead and planted habit](2026-12-02/11-00-CalibrateRemovalCheck/) — lead test on GRU, GRU-D, ODE-RNN with the rule fixed in advance, then planted-habit calibration of add-back Δmask and thinning.
 - [2026-12-15 Consolidate RQ2, then other architectures and pattern augmentation](2026-12-15/16-47-ConsolidateRq2Architectures/) — steps 2-5 done (group thinning, E8, sepsis ruler, D31 and E7 on Transformer and TCN, H1-H4 answered); next: the written RQ2 answer (Matteo).
 - [2026-12-17 E9 checks without training, E10 invariance training](2026-12-17/18-40-RiskChecksAndInvarianceTraining/) — per-seed order, mask vs gaps, hospital 2 without EtCO2, missed alarms; a loss that asks for the same risk when only the pattern thins.
-- [2026-12-22 Paper narratives: five drafts and how to choose](2026-12-22/13-40-PaperNarratives/) — five storylines (A-E) built from the findings overview, what each still needs, a suggested pick and the decisions it needs.
+- [2026-12-22 Paper narratives: five drafts and how to choose](2026-12-22/13-40-PaperNarratives/) — five storylines (N1-N5) built from the findings overview, what each still needs, a suggested pick and the decisions it needs.
 
 ## Noteworthy finished
 - [2026-12-05 Transformer and TCN through the full protocol](2026-12-05/14-30-ExtensionModels/) — done 16 Dec, run by Matteo on Modal (see the 2026-12-15 plan), predictions H1–H4 written first (D31, proposed).

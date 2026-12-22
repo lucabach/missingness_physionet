@@ -1,4 +1,4 @@
-# Five paper narratives, and how to choose between them
+# Five paper narratives (N1-N6), and how to choose between them
 
 *Kind: plan for the report (Luca, 22 Dec 2026, drafted with an agent). Built only from results
 in `docs/current/conclusions.md` and the `results/` folders as of the 22 Dec integration branch;
@@ -51,7 +51,7 @@ noise, gain vs shift rho -0.50 with n = 5, and the EtCO2 artefact at hospital 2 
 
 ---
 
-## Narrative A: "Values or Habits?", the proposal's three questions
+## Narrative N1: "Values or Habits?", the proposal's three questions
 
 **Research question.** The three RQs in the D32 wording: how much the pattern carries on its
 own and adds (RQ1); how predictions change when only the measurement process changes (RQ2);
@@ -88,7 +88,7 @@ weakest result and sits at the end where readers remember it; the headline is di
 
 ---
 
-## Narrative B: "AUROC hides it": measurement shift moves risk and alarms, not rankings
+## Narrative N2: "AUROC hides it": measurement shift moves risk and alarms, not rankings
 
 **Research question.** When only the measurement process changes, for the same patients with
 the same values, what happens to a model's ranking, its predicted risk and its alarms, and
@@ -128,7 +128,7 @@ synthetic; Sarah asked for a deep-learning focus and this is more evaluation tha
 
 ---
 
-## Narrative C: "Checking the check": a missingness-sensitivity test that cannot see a habit
+## Narrative N3: "Checking the check": a missingness-sensitivity test that cannot see a habit
 
 **Research question.** Can the standard removal test detect a model's sensitivity to the
 measurement pattern, and what readout can?
@@ -168,7 +168,7 @@ habits are artificial; a reviewer may ask why the test was ever expected to work
 
 ---
 
-## Narrative D: "Gaining without depending": five architectures and their sensitivity to measurement changes
+## Narrative N4: "Gaining without depending": five architectures and their sensitivity to measurement changes
 
 **Research question.** Does the architecture (recurrence, decay of GRU-D, continuous time of
 ODE-RNN, attention, convolution window) change how much a model gains from the pattern and how
@@ -210,7 +210,7 @@ that rests on one model; without the ablation the "why" is speculation.
 
 ---
 
-## Narrative E: "Can we train the habit away?" augmentation, invariance and thinned training
+## Narrative N5: "Can we train the habit away?" augmentation, invariance and thinned training
 
 **Research question.** Can training make a model's predictions invariant to the measurement
 pattern, and what does that cost in-hospital and at another hospital?
@@ -231,7 +231,7 @@ Invariance to the measurement pattern is bought with the information the pattern
 
 **Sections and material.**
 1. Intro: the gain-sensitivity trade-off (Sarah's project description).
-2. The shift to be removed (short version of narrative B).
+2. The shift to be removed (short version of narrative N2).
 3. Augmentation E8 (`results/removal_calibration/`).
 4. Invariance loss E10, weights 1/10/100, rules E10.1-E10.3 (`results/invariance_training/`).
 5. Thinned training, Parthiv's P2 (**missing**), and targeted augmentation E8b (**missing**).
@@ -243,15 +243,15 @@ an hour); P4 literature.
 
 **Strengths.** Most "deep learning" of all (a training method); clear negative with rules fixed
 in advance; gives Parthiv's open work a home. **Risks.** Depends on runs not done; one invariance
-design; a negative method paper needs the story of narrative B first, so it is longer to tell.
+design; a negative method paper needs the story of narrative N2 first, so it is longer to tell.
 
 ---
 
-## Also possible: narrative F, "Does sensitivity predict transfer?" (RQ3 first)
+## Also possible: narrative N6, "Does sensitivity predict transfer?" (RQ3 first)
 
 The proposal's original hook. Result: M4 thinning is positive (+0.015 to +0.026), M4 transfer is
 mostly noise, rho -0.50 with n = 5, and part of the TCN collapse is the EtCO2 artefact. Too weak
-to lead a paper; better as a section of A or D.
+to lead a paper; better as a section of N1 or N4.
 
 ---
 
@@ -261,32 +261,32 @@ to lead a paper; better as a section of A or D.
 
 | | Headline | Evidence | DL focus (Sarah) | Fits proposal | Work left | Main risk |
 | --- | --- | --- | --- | --- | --- | --- |
-| A | usable, little added, risk moves, no clear transfer link | broad, all solid but each thin | medium | best | writing only | diffuse; weakest result (RQ3) last |
-| B | AUROC hides the shift; alarms miss | strongest single effect, every seed | low-medium | RQ2 reworded | D33; recalibration (½ day, optional) | SOFA link; evaluation, not DL |
-| C | the standard check is blind; use a ruler | very strong, rules fixed before | low | RQ2 method | D-number for the margin | artificial habits; methods paper |
-| D | gain without dependence across 5 architectures | moderate (n = 5, seed spread) | high | RQ1-RQ3 per model | time-encoding ablation (1 day) | rests on the Transformer alone |
-| E | training it away costs the information | strong negative, but incomplete | highest | new angle | P2, E8b (1 day each), plot | depends on runs not done |
+| N1 | usable, little added, risk moves, no clear transfer link | broad, all solid but each thin | medium | best | writing only | diffuse; weakest result (RQ3) last |
+| N2 | AUROC hides the shift; alarms miss | strongest single effect, every seed | low-medium | RQ2 reworded | D33; recalibration (½ day, optional) | SOFA link; evaluation, not DL |
+| N3 | the standard check is blind; use a ruler | very strong, rules fixed before | low | RQ2 method | D-number for the margin | artificial habits; methods paper |
+| N4 | gain without dependence across 5 architectures | moderate (n = 5, seed spread) | high | RQ1-RQ3 per model | time-encoding ablation (1 day) | rests on the Transformer alone |
+| N5 | training it away costs the information | strong negative, but incomplete | highest | new angle | P2, E8b (1 day each), plot | depends on runs not done |
 
 ### What I would pick
 
-**B as the spine, with D as the deep-learning section and C as the method behind it.** Concretely:
-RQ1 short (pattern usable, adds little, Δmask a lower bound), RQ2 as B (AUROC vs risk vs alarms,
-δ is the channel), the M2 blindness from C as one figure that justifies the readout, and D's
+**N2 as the spine, with N4 as the deep-learning section and N3 as the method behind it.** Concretely:
+RQ1 short (pattern usable, adds little, Δmask a lower bound), RQ2 as N2 (AUROC vs risk vs alarms,
+δ is the channel), the M2 blindness from N3 as one figure that justifies the readout, and N4's
 five-architecture comparison with the Transformer result and failed predictions as the DL
 answer. E10 goes in as a one-paragraph negative ("training it away costs the information").
-That is most of A's content but with a clear headline, and it needs no new runs.
+That is most of N1's content but with a clear headline, and it needs no new runs.
 
-If the group wants a pure deep-learning paper instead, choose **D + E** and budget two days of
+If the group wants a pure deep-learning paper instead, choose **N4 + N5** and budget two days of
 Modal for the time-encoding ablation and P2.
 
 ### Decisions this needs from the group (in this order)
 
-1. **D32**, the reworded RQs: B, C, D all assume them.
+1. **D32**, the reworded RQs: N2, N3, N4 all assume them.
 2. **D33**, the risk readout as the RQ2 measure, M2 as the check that cannot see a habit.
-3. **L3** margin, or say "at most a habit worth X AUROC" (C's wording works without L3).
+3. **L3** margin, or say "at most a habit worth X AUROC" (N3's wording works without L3).
 4. **EtCO2 at hospital 2** (E9.3): restate hospital-2 numbers without it, or note it. Matters
-   for A, D, F.
-5. **Open runs**: E8b and P2 (needed for E only), time-encoding ablation (D only),
-   recalibration (B, optional).
+   for N1, N4, N6.
+5. **Open runs**: E8b and P2 (needed for N5 only), time-encoding ablation (N4 only),
+   recalibration (N2, optional).
 6. **Parthiv**: what he has for P1-P4, so his part is in the paper.
 7. **Sepsis caveat**: lead with mortality anywhere a claim needs the cleaner contrast.

@@ -3,7 +3,7 @@ Status: active
 ## Done
 
 - 22 Dec (Luca): integration branch for main (Matteo's `risk-checks` with `removal-calibration`
-  and `rq2-architectures`, and the D31 plan of PR #12); five narratives A-E (plus F) and the
+  and `rq2-architectures`, and the D31 plan of PR #12); five narratives N1-N5 (plus N6) and the
   trade-off guide in [plan.md](plan.md).
 
 ## Next
