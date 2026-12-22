@@ -152,6 +152,28 @@ def test_historical_thinning_keeps_its_original_rng_and_test_rate_behavior(recor
         np.testing.assert_array_equal(via_eval.values, old)
 
 
+@pytest.mark.parametrize("condition", ["recorded", "uniform", "marginal"])
+@pytest.mark.parametrize("design", ["augment", "consistency"])
+def test_training_thinning_rejects_other_training_designs(condition, design, tmp_path, monkeypatch):
+    cfg = load_config(
+        paths.CONFIG_DIR / "experiment" / "sepsis_gru.yaml",
+        [f"training_thinning.condition={condition}"],
+    )
+    assert train.run_name(cfg) == f"physionet2019_gru_all_thinning-{condition}-thin0_seed0"
+    cfg["run_name"] = "custom"
+    assert train.run_name(cfg) == f"custom_thinning-{condition}-thin0_seed0"
+    cfg["train"][design] = {"p_max": 0.3, "weight": 1}
+    monkeypatch.setattr(train, "OUTPUT_DIR", tmp_path)
+
+    # Even the recorded comparison arm cannot use E8/E10 or claim an existing run name.
+    error = "training_thinning cannot be combined"
+    with pytest.raises(ValueError, match=error):
+        train.run_name(cfg)
+    with pytest.raises(ValueError, match=error):
+        train.train(cfg)
+    assert not list(tmp_path.iterdir())
+
+
 def test_training_thinning_validation_only_and_legacy_compatibility(
     sepsis_training_data, monkeypatch
 ):

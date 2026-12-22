@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training the testing habit away (E10)</title>
+<meta name="claude:search" content="An explainer of one deep learning experiment on ICU sepsis models: an extra training loss that asks a model for the same risk when some tests are skipped. It follows one made-up patient and one model step by step, then shows for five models that the sensitivity to testing disappears together with what the timing of tests adds over the values, and that the other hospital does not benefit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  an explainer for Matteo and the team: what E10 did in practice, one patient and one model first, then all five; plain words.
+   IDEA   Swiss International Style, same report as the overview and contributions pages.
+   PICTURE the training step as a diagram, then the AUROC of each model sliding down to its values-only line.
+   COLOUR white and black; red only for "what the pattern adds" (the finding, sections 6-7); greys for comparison.
+   TYPE   Helvetica / Arimo, bold titles, tabular numbers.
+   LAYOUT laptop: title, how to read and bullets in 4 columns, chart in 8; phone: one column. Drops are drawn going down. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0d0d);--ink:light-dark(#111,#f2f2f2);--soft:light-dark(#5c5c5c,#a3a3a3);--rule:light-dark(#d9d9d9,#2e2e2e);--red:light-dark(#e2001a,#ff3a4c);--grey:light-dark(#9a9a9a,#6e6e6e);--band:light-dark(#ececec,#262626);--code:light-dark(#f2f2f2,#1c1c1c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-padding-top:16px}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.band{padding-block:clamp(26px,3.6vw,46px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1160px;margin:0 auto}
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
+h2{font-size:23px;margin-bottom:10px;text-wrap:balance}
+h3{font-size:16px}
+ul{margin:0;padding-left:18px}
+li{margin-bottom:6px}
+a{color:inherit}
+.hero{padding-top:max(44px,5vw);padding-bottom:6px}
+.hero h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.035em}
+.hero .meta{font-size:16px;color:var(--soft);margin:12px 0 0;max-width:78ch}
+.map{list-style:none;padding:0;margin:28px 0 0;border-top:2px solid var(--ink)}
+.map li{margin:0;border-bottom:1px solid var(--rule)}
+.map a{display:grid;grid-template-columns:2.2em minmax(0,17em) minmax(0,1fr);gap:4px 16px;padding:10px 0;text-decoration:none;min-height:44px;align-items:baseline}
+.map a:hover b,.map a:focus-visible b{text-decoration:underline}
+.map a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.map i{font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums}
+.map b{font-weight:700}
+.map .red b,.map .red i{color:var(--red)}
+.sec{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:20px 48px;border-top:2px solid var(--ink);padding-top:16px}
+.one{grid-template-columns:minmax(0,1fr)}
+.side{font-size:16px}
+.no{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums;margin:0 0 6px}
+.how{color:var(--soft);margin:0 0 12px}
+.say li::marker{color:var(--soft)}
+.say b{font-weight:700}
+.lg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin:0 0 8px}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px 22px}
+.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:16px 24px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px 28px}
+.fig{position:relative;height:220px;touch-action:pan-y}
+.fig.tall{height:clamp(280px,32vw,340px)}
+.fig.pic{height:214px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font:13px "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;fill:var(--soft);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.fig text.ink{fill:var(--ink);font-weight:700}
+.fig text.t{fill:var(--ink);font-weight:700;font-size:14px}
+.fig .grid{stroke:var(--rule);stroke-width:1}
+.fig .zero{stroke:var(--ink);stroke-width:1}
+.tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--bg);border:1px solid var(--ink);padding:4px 8px;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap;display:none;z-index:2}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0 24px}
+.cards div{border-top:1px solid var(--rule);padding:10px 0 14px}
+.cards p{margin:4px 0 0;color:var(--soft);font-size:15px}
+.cards .now{border-top:2px solid var(--ink)}
+.small{font-size:13px;color:var(--soft);margin:6px 0 0}
+.terms{columns:2 320px;column-gap:32px;font-size:15px}
+.terms li{break-inside:avoid}
+.bar{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px}
+.copy{font:700 14px "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;min-height:44px;padding:0 18px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.copy:hover{background:var(--ink);color:var(--bg)}
+.copy:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+#msg{font-size:14px;color:var(--soft);margin-right:8px}
+code{font:13px/1.4 ui-monospace,"SF Mono",Menlo,monospace;background:var(--code);padding:1px 4px;overflow-wrap:anywhere}
+footer{font-size:13px;color:var(--soft)}
+footer .wrap{border-top:1px solid var(--rule);padding-top:14px}
+footer p{margin:0 0 6px;max-width:100ch}
+@media(max-width:900px){.sec{grid-template-columns:minmax(0,1fr);row-gap:8px}.side{display:contents}.side .no{order:-1}.side h2{order:0}.side .how{order:1}.main{order:2}.side .say{order:3}}
+@media(max-width:600px){
+  body{font-size:16px}
+  .map a{grid-template-columns:2em minmax(0,1fr)}.map span{grid-column:2}
+  .multi{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.multi .fig{height:180px}
+}
+/* page-specific */
+.flow{display:grid;grid-template-columns:minmax(0,1.6fr) auto minmax(0,.8fr) auto minmax(0,.9fr);gap:10px 12px;align-items:center;font-size:15px}
+.flow .box{border:1px solid var(--ink);padding:10px 12px;line-height:1.35}
+.flow .box small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+.flow .arr{color:var(--soft);font-size:20px;text-align:center}
+.flow .model{grid-row:1 / span 2;grid-column:3;align-self:stretch;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--band);border:0}
+.flow .arr.a1{grid-column:2;grid-row:1}.flow .arr.a2{grid-column:2;grid-row:2}
+.flow .arr.a3{grid-column:4;grid-row:1}.flow .arr.a4{grid-column:4;grid-row:2}
+.flow .model2{display:none}
+.flow .loss{grid-column:1 / -1;border:0;border-top:2px solid var(--ink);padding:10px 0 0;font-size:16px}
+.flow .loss b{color:var(--ink)}
+.cmp{display:grid;gap:6px;font-size:15px}
+.cmp .r{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center}
+.cmp .trk{position:relative;height:30px}
+.cmp .b0,.cmp .b1{position:absolute;left:0;height:12px}
+.cmp .b0{top:2px;background:var(--band);outline:1px solid var(--grey)}
+.cmp .b1{top:16px;background:var(--ink)}
+.cmp .v{position:absolute;top:13px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.why{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.2fr);gap:10px 14px;align-items:center;font-size:15px}
+.why .box{border:1px solid var(--ink);padding:10px 12px}
+.why .src{grid-row:1 / span 2;font-weight:700;background:var(--band);border:0}
+.why .arr{color:var(--soft);font-size:20px}
+.why small{display:block;color:var(--soft);font-size:13px;font-weight:400}
+.ok{color:var(--soft)}.no-{font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:400;color:var(--soft);padding:0 12px 8px 0;border-bottom:1px solid var(--ink);vertical-align:bottom}
+td{padding:8px 12px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{font-weight:700}
+@media(max-width:700px){
+  .flow{grid-template-columns:minmax(0,1fr);}
+  .flow .model,.flow .arr.a1,.flow .arr.a2,.flow .arr.a3,.flow .arr.a4{grid-column:auto;grid-row:auto}
+  .flow .arr{transform:rotate(90deg)}
+  .flow .model{padding:10px}
+  .flow .model2{display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--band);border:0;padding:10px}
+  .flow .box:nth-child(6){margin-top:14px}
+  .why{grid-template-columns:minmax(0,1fr)}.why .src{grid-row:auto}.why .arr{transform:rotate(90deg);justify-self:start}
+}
+@media(max-width:600px){
+  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}
+  .stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:9em;text-align:start;white-space:normal}
+  .stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--soft);font-size:13px}
+  .stack td.set{padding-inline-start:0;font-weight:700}.stack td.set::before{display:none}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <h1>Training the testing habit away (E10)</h1>
+    <p class="meta">ETH Deep Learning group project, experiment of <span id="date"></span>. Our sepsis models lower a patient's risk when tests are taken less often. We tried to train that out of them. It works, but the models then also lose what the timing of tests had taught them. Five models, 45 new training runs. The sections:</p>
+    <ol class="map">
+      <li><a href="#p1"><i>1</i><b>The problem in one patient</b><span>same values, fewer tests, lower risk</span></a></li>
+      <li><a href="#p2"><i>2</i><b>What we changed in training</b><span>one extra loss, with a worked example</span></a></li>
+      <li><a href="#p3"><i>3</i><b>What we measured</b><span>four numbers, and what a good fix would do to each</span></a></li>
+      <li><a href="#p4"><i>4</i><b>One model step by step</b><span>the GRU at four strengths</span></a></li>
+      <li><a href="#p5"><i>5</i><b>The shift disappears</b><span>in all five models</span></a></li>
+      <li class="red"><a href="#p6"><i>6</i><b>So does what the pattern adds</b><span id="m6"></span></a></li>
+      <li><a href="#p7"><i>7</i><b>Hospital 2 does not get better</b><span>it gets worse, in every model</span></a></li>
+      <li><a href="#p8"><i>8</i><b>Why</b><span>the shift and the gain come from the same input</span></a></li>
+      <li><a href="#p9"><i>9</i><b>Verdict</b><span>by the rules we wrote before the runs</span></a></li>
+      <li><a href="#p10"><i>10</i><b>What it means</b><span>for the report, and the limits</span></a></li>
+    </ol>
+  </div>
+</header>
+
+<section class="band" id="p1">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">1 · Background</p>
+      <h2>Same patient, same values, fewer tests: lower risk</h2>
+      <p class="how">A made-up patient whom each model scores at 10% risk of sepsis. We take away tests until the patient is tested as rarely as at hospital 2, keep every value the model saw, and apply each model's average change of the odds, measured on the hospital-1 test patients. Upper bar: before. Lower bar: after.</p>
+      <ul class="say">
+        <li id="s1a"></li>
+        <li id="s1b"></li>
+        <li>An alarm set at 10% would stay silent for this patient, though nothing about the patient changed.</li>
+      </ul>
+    </div>
+    <div class="main"><div class="cmp" id="cmp"></div><p class="small">Illustration: the 10% patient is made up; the changes are the measured averages.</p></div>
+  </div>
+</section>
+
+<section class="band" id="p2">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">2 · Method</p>
+      <h2>We showed every training patient twice and asked for the same answer</h2>
+      <p class="how">The training step, for one patient. First chain: normal training. Second chain: what E10 adds. The strength w says how hard we insist; w = 0 is normal training (the models we already had).</p>
+      <ul class="say">
+        <li>The copy loses a random 0-30% of its tests, drawn fresh in every pass over the data. It is not thinned to hospital 2's rates, so the test situation is never seen in training.</li>
+        <li>Everything else stays as before: same data, same settings, same 3 seeds. 5 models × 3 strengths (w = 1, 10, 100) × 3 seeds = 45 new models.</li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="flow">
+        <div class="box">The patient as recorded<small>values + when each test happened</small></div>
+        <div class="arr a1" aria-hidden="true">→</div>
+        <div class="box model">the model</div>
+        <div class="arr a3" aria-hidden="true">→</div>
+        <div class="box">risk A<small>compared with what happened: the usual loss</small></div>
+        <div class="box">The same patient, some tests marked "not taken"<small>every value kept; only the test timing changes</small></div>
+        <div class="arr a2" aria-hidden="true">→</div>
+        <div class="box model2">the same model</div>
+        <div class="arr a4" aria-hidden="true">→</div>
+        <div class="box">risk B</div>
+        <div class="box loss">total loss = usual loss + <b>w × (A − B)²</b>, with A and B in log-odds</div>
+      </div>
+      <h3 style="margin:22px 0 8px">Worked example: the patient of section 1, GRU</h3>
+      <table class="stack" id="tw"><thead><tr><th>Strength w</th><th>Extra loss w × (A − B)²</th><th>Against the usual loss of this hour</th><th>What training does</th></tr></thead><tbody></tbody></table>
+      <p class="small" id="twn"></p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="p3">
+  <div class="wrap sec one">
+    <p class="no">3 · Readouts</p>
+    <h2>Four numbers, measured exactly as before</h2>
+    <div class="cards">
+      <div><h3>1. The shift</h3><p>How much the predicted odds of sepsis change when the hospital-1 test patients are thinned to hospital 2's test rates, values kept. <b>A good fix:</b> close to 0.</p></div>
+      <div><h3>2. Hospital-1 AUROC</h3><p>How well the model ranks patients who develop sepsis above those who do not, at its own hospital (hours before onset). <b>A good fix:</b> unchanged.</p></div>
+      <div><h3>3. What the pattern adds over the values</h3><p>AUROC of the model minus AUROC of the same architecture trained on the values only, which never sees when tests happened. It is what the timing of tests is worth. <b>A good fix:</b> keeps it.</p></div>
+      <div><h3>4. Hospital-2 AUROC</h3><p>The same ranking at the other hospital, which tests less (with EtCO2 removed, as hospital 1 never measures it). <b>The hope:</b> better, since the model leans less on testing habits.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="p4">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">4 · One model</p>
+      <h2>The GRU: the shift goes, and the pattern's worth goes with it</h2>
+      <p class="how">The four readouts of section 3 for the GRU at each strength, means of 3 seeds. The values-only GRU never changes: it does not see test timing, so the extra loss would do nothing to it.</p>
+      <ul class="say">
+        <li id="s4a"></li>
+        <li id="s4b"></li>
+        <li id="s4c"></li>
+      </ul>
+    </div>
+    <div class="main"><table class="stack" id="tg"><thead><tr><th>Strength w</th><th>1. Shift (odds)</th><th>2. Hospital-1 AUROC</th><th>Values-only GRU</th><th>3. What the pattern adds</th><th>4. Hospital-2 AUROC</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="band" id="p5">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">5 · All five models</p>
+      <h2>In every model, the shift shrinks to almost nothing</h2>
+      <p class="how">Readout 1: change of the predicted odds when tests are thinned, at each strength w (along the bottom). One panel per model. First bar: normal training (w = 0); the other three: with the extra loss. Below 0 is a drop.</p>
+      <ul class="say">
+        <li id="s5a"></li>
+        <li id="s5b"></li>
+      </ul>
+    </div>
+    <div class="main"><div class="lg"><span><i style="display:inline-block;width:12px;height:12px;background:var(--grey)"></i>w = 0, normal training</span><span><i style="display:inline-block;width:12px;height:12px;background:var(--ink)"></i>w = 1, 10, 100</span></div><div class="multi" id="f5"></div></div>
+  </div>
+</section>
+
+<section class="band" id="p6">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">6 · The finding</p>
+      <h2>What the pattern adds over the values disappears with it</h2>
+      <p class="how">Readouts 2 and 3. Dots: hospital-1 AUROC of the model at each strength w (along the bottom). Dashed line: the same architecture trained on values only. The red line from the dashed line to a dot is what the pattern adds; once a dot sits on the dashed line, the timing of tests adds nothing.</p>
+      <ul class="say">
+        <li id="s6a"></li>
+        <li id="s6b"></li>
+        <li id="s6c"></li>
+      </ul>
+    </div>
+    <div class="main"><div class="lg"><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--ink);stroke-width:2"/><circle cx="13" cy="6" r="4" style="fill:var(--ink)"/></svg>model with values and pattern</span><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--soft);stroke-width:1.5;stroke-dasharray:5 3"/></svg>values only</span><span><svg width="12" height="16" aria-hidden="true"><line x1="6" x2="6" y1="1" y2="15" style="stroke:var(--red);stroke-width:3"/></svg>what the pattern adds</span><span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" style="fill:var(--bg);stroke:var(--ink);stroke-width:2"/></svg>w = 0, normal training</span></div><div class="multi" id="f6"></div></div>
+  </div>
+</section>
+
+<section class="band" id="p7">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">7 · The other hospital</p>
+      <h2>Hospital 2 does not get better; it gets worse</h2>
+      <p class="how">Readout 4, drawn like section 6: hospital-2 AUROC of the model at each strength (dots) and of the values-only model (dashed). All models were trained at hospital 1 only.</p>
+      <ul class="say">
+        <li id="s7a"></li>
+        <li id="s7b"></li>
+      </ul>
+    </div>
+    <div class="main"><div class="lg"><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--ink);stroke-width:2"/><circle cx="13" cy="6" r="4" style="fill:var(--ink)"/></svg>model with values and pattern</span><span><svg width="26" height="12" aria-hidden="true"><line x1="0" x2="26" y1="6" y2="6" style="stroke:var(--soft);stroke-width:1.5;stroke-dasharray:5 3"/></svg>values only</span><span><svg width="12" height="16" aria-hidden="true"><line x1="6" x2="6" y1="1" y2="15" style="stroke:var(--red);stroke-width:3"/></svg>what the pattern adds</span><span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" style="fill:var(--bg);stroke:var(--ink);stroke-width:2"/></svg>w = 0, normal training</span></div><div class="multi" id="f7"></div></div>
+  </div>
+</section>
+
+<section class="band" id="p8">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">8 · Why</p>
+      <h2>The shift and the gain come from the same input</h2>
+      <p class="how">Where each effect comes from, GRU numbers.</p>
+      <ul class="say">
+        <li>The extra loss can only make the model listen less to the timing of tests. It cannot pick the useful part and drop the misleading part, because they are the same information: sicker patients are tested more, so long gaps mean "probably fine".</li>
+        <li id="s8a"></li>
+        <li>Like telling a doctor to ignore how often the nurses check on a patient: they stop being fooled by a ward that checks less, and they also lose a real hint.</li>
+      </ul>
+    </div>
+    <div class="main">
+      <div class="why">
+        <div class="box src">When tests happened<small>the mask (tested this hour?) and the gaps (hours since the last test)</small></div>
+        <div class="arr" aria-hidden="true">→</div>
+        <div class="box" id="w1"></div>
+        <div class="arr" aria-hidden="true">→</div>
+        <div class="box" id="w2"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="p9">
+  <div class="wrap sec">
+    <div class="side">
+      <p class="no">9 · Verdict</p>
+      <h2>By the rules we fixed before the runs, it does not work</h2>
+      <p class="how">The rules: at one strength, in every model, (a) at most half the shift is left, (b) hospital-1 AUROC drops by less than 0.01, (c) at least half of what the pattern adds is kept. The table shows w = 1, the strength closest to passing.</p>
+      <ul class="say">
+        <li id="s9a"></li>
+        <li id="s9b"></li>
+      </ul>
+    </div>
+    <div class="main"><table class="stack" id="tv"><thead><tr><th>Model</th><th>(a) shift left</th><th>(b) AUROC change</th><th>(c) pattern's worth kept</th><th>All three?</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="band" id="p10">
+  <div class="wrap sec one">
+    <p class="no">10</p>
+    <h2>What it means</h2>
+    <div class="cards">
+      <div><h3>Inside one model, the trade-off is real</h3><p>You cannot keep what the timing of tests is worth and drop the sensitivity to it with this training trick: removing one removes the other.</p></div>
+      <div><h3>Across models, it is looser</h3><p>The Transformer gains about as much from the pattern as the others but shifts least (section 4 of the contributions page). Choosing the architecture did more than this fix.</p></div>
+      <div><h3>For the report</h3><p>The deep-learning experiment, as a negative: a fix that works on the shift and shows why it is not free. Next to it E8, training on randomly thinned records, which did not even shrink the shift.</p></div>
+      <div><h3>Limits</h3><p>Sepsis only; 3 seeds per setting; the copy is thinned at random, not like hospital 2; one kind of extra loss; the strengths 1, 10, 100 were chosen after a smoke test showed that weaker ones barely act.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap sec one">
+    <div class="bar"><h2>Terms</h2><span><span id="msg" aria-live="polite"></span><button class="copy" id="copy" type="button">Copy summary</button></span></div>
+    <ul class="terms">
+      <li><b>Values, pattern:</b> what a test said; when tests happened (a mask m per hour and the hours δ since the last test).</li>
+      <li><b>Thinning:</b> removing tests from hospital-1 patients until they are tested as often as at hospital 2; the values the model saw are kept.</li>
+      <li><b>Odds, log-odds:</b> risk p as p/(1−p), and its logarithm; the extra loss compares the two risks in log-odds.</li>
+      <li><b>AUROC:</b> how well a model ranks patients with the outcome above those without (0.5 chance, 1 perfect); sepsis: the hours before onset.</li>
+      <li><b>Strength w:</b> the weight of the extra loss; w = 0 is normal training.</li>
+      <li><b>Hospital 1, 2:</b> the two hospital systems of PhysioNet 2019 sepsis (Reyna et al. 2020).</li>
+      <li><b>E8, E9, E10:</b> training on randomly thinned records; the checks of 17 Dec; this experiment (names in <code>docs/current/labels.md</code>).</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">
+  <p>Sources: <code>results/invariance_training/e10_summary.csv</code> and <code>e10_verdict.json</code>; values-only models and the mask/gaps split from <code>results/risk_checks/</code>. Plan and rules: <code>docs/plans/2026-12-17/18-40-RiskChecksAndInvarianceTraining/plan.md</code>. Built by <code>results/invariance_training/build_page.py</code>. Data: PhysioNet (Goldberger et al. 2000).</p>
+</div></footer>
+
+<template id="md">**Training the testing habit away (E10), {DATE}**
+
+- Problem: thinning a patient's tests (values kept) lowers the predicted sepsis odds by {SHIFT}.
+- Fix tried: train with an extra loss w × (A − B)², A and B the risks for a record and for a copy with 0-30% of its tests marked "not taken".
+- Result: the shift shrinks to almost 0, but hospital-1 AUROC drops by {COST} at w = 1 and what the pattern adds over a values-only model shrinks to {KEPT} of its size; hospital-2 AUROC falls in every model.
+- Why: the shift and the gain come from the same input, the timing of tests.
+- By our rules (fixed before the runs) it does not work; only the GRU passes at w = 1.</template>
+
+<script>
+{
+  const D = {"names":{"gru":"GRU","grud":"GRU-D","odernn":"ODE-RNN","transformer":"Transformer","tcn":"TCN"},"models":["gru","grud","odernn","transformer","tcn"],"rows":[{"model":"gru","w":0.0,"c":-0.1747,"odds":-16.0291,"odds_lo":-17.0241,"odds_hi":-15.0596,"h1":0.7581,"gain":0.0289,"gain_lo":0.0052,"gain_hi":0.0546,"h2":0.7006},{"model":"gru","w":1.0,"c":-0.0654,"odds":-6.3335,"odds_lo":-6.5646,"odds_hi":-6.0784,"h1":0.7494,"gain":0.0202,"gain_lo":0.0062,"gain_hi":0.0349,"h2":0.6864},{"model":"gru","w":10.0,"c":-0.0065,"odds":-0.6499,"odds_lo":-0.6906,"odds_hi":-0.6121,"h1":0.7324,"gain":0.0032,"gain_lo":-0.0106,"gain_hi":0.0178,"h2":0.6615},{"model":"gru","w":100.0,"c":-0.0017,"odds":-0.1659,"odds_lo":-0.1729,"odds_hi":-0.1589,"h1":0.7246,"gain":-0.0046,"gain_lo":-0.0227,"gain_hi":0.0147,"h2":0.6567},{"model":"grud","w":0.0,"c":-0.2064,"odds":-18.6476,"odds_lo":-19.7409,"odds_hi":-17.5304,"h1":0.7543,"gain":0.0259,"gain_lo":0.001,"gain_hi":0.0534,"h2":0.6972},{"model":"grud","w":1.0,"c":-0.0414,"odds":-4.0584,"odds_lo":-4.2137,"odds_hi":-3.8865,"h1":0.7429,"gain":0.0144,"gain_lo":0.0024,"gain_hi":0.0273,"h2":0.6903},{"model":"grud","w":10.0,"c":-0.0061,"odds":-0.6042,"odds_lo":-0.626,"odds_hi":-0.5833,"h1":0.7353,"gain":0.0069,"gain_lo":-0.0033,"gain_hi":0.0175,"h2":0.6816},{"model":"grud","w":100.0,"c":-0.0008,"odds":-0.078,"odds_lo":-0.082,"odds_hi":-0.074,"h1":0.7322,"gain":0.0038,"gain_lo":-0.0079,"gain_hi":0.0168,"h2":0.6871},{"model":"odernn","w":0.0,"c":-0.3612,"odds":-30.3133,"odds_lo":-31.0253,"odds_hi":-29.6087,"h1":0.7524,"gain":0.0382,"gain_lo":0.0165,"gain_hi":0.0604,"h2":0.7047},{"model":"odernn","w":1.0,"c":-0.0216,"odds":-2.1417,"odds_lo":-2.2288,"odds_hi":-2.0526,"h1":0.7192,"gain":0.005,"gain_lo":-0.0092,"gain_hi":0.0191,"h2":0.6889},{"model":"odernn","w":10.0,"c":-0.0017,"odds":-0.1679,"odds_lo":-0.1798,"odds_hi":-0.1569,"h1":0.7189,"gain":0.0046,"gain_lo":-0.0062,"gain_hi":0.0152,"h2":0.6892},{"model":"odernn","w":100.0,"c":0.0003,"odds":0.026,"odds_lo":0.024,"odds_hi":0.028,"h1":0.7282,"gain":0.0139,"gain_lo":0.0046,"gain_hi":0.0241,"h2":0.7007},{"model":"transformer","w":0.0,"c":-0.0955,"odds":-9.1091,"odds_lo":-9.836,"odds_hi":-8.368,"h1":0.767,"gain":0.0357,"gain_lo":0.0133,"gain_hi":0.0589,"h2":0.7258},{"model":"transformer","w":1.0,"c":-0.0465,"odds":-4.5435,"odds_lo":-4.7219,"odds_hi":-4.3467,"h1":0.7453,"gain":0.0141,"gain_lo":0.0028,"gain_hi":0.0256,"h2":0.6957},{"model":"transformer","w":10.0,"c":-0.0073,"odds":-0.7303,"odds_lo":-0.7651,"odds_hi":-0.6936,"h1":0.7402,"gain":0.009,"gain_lo":-0.0019,"gain_hi":0.0217,"h2":0.6859},{"model":"transformer","w":100.0,"c":0.0001,"odds":0.006,"odds_lo":0.002,"odds_hi":0.01,"h1":0.7309,"gain":-0.0003,"gain_lo":-0.0148,"gain_hi":0.0156,"h2":0.6672},{"model":"tcn","w":0.0,"c":-0.2578,"odds":-22.7227,"odds_lo":-23.5444,"odds_hi":-21.8594,"h1":0.7595,"gain":0.047,"gain_lo":0.022,"gain_hi":0.0721,"h2":0.6815},{"model":"tcn","w":1.0,"c":-0.0819,"odds":-7.8654,"odds_lo":-8.1038,"odds_hi":-7.6163,"h1":0.7426,"gain":0.03,"gain_lo":0.0119,"gain_hi":0.0483,"h2":0.643},{"model":"tcn","w":10.0,"c":-0.0049,"odds":-0.4888,"odds_lo":-0.5216,"odds_hi":-0.4579,"h1":0.7198,"gain":0.0072,"gain_lo":-0.0155,"gain_hi":0.03,"h2":0.6446},{"model":"tcn","w":100.0,"c":-0.0023,"odds":-0.2307,"odds_lo":-0.2397,"odds_hi":-0.2228,"h1":0.7073,"gain":-0.0053,"gain_lo":-0.0278,"gain_hi":0.018,"h2":0.6362}],"values":{"gru":{"h1":0.7292,"h2":0.6921},"grud":{"h1":0.7284,"h2":0.6945},"odernn":{"h1":0.7142,"h2":0.6901},"transformer":{"h1":0.7312,"h2":0.6993},"tcn":{"h1":0.7125,"h2":0.6264}},"channels":{"gru":{"C_ff":-16.0291,"Cg_ff":-16.8946,"Cm_ff":2.3185},"grud":{"C_ff":-18.6476,"Cg_ff":-12.3492,"Cm_ff":-6.5833},"odernn":{"C_ff":-30.3133,"Cg_ff":0.0,"Cm_ff":-30.3133},"transformer":{"C_ff":-9.1091,"Cg_ff":-12.7637,"Cm_ff":4.4805},"tcn":{"C_ff":-22.7227,"Cg_ff":-20.8891,"Cm_ff":-1.3459}},"verdict":{"w=1":{"E10.1_shift_halved":true,"E10.2_little_cost":false,"E10.3_gain_kept":false,"models":["gru","grud","odernn","transformer","tcn"]},"w=10":{"E10.1_shift_halved":true,"E10.2_little_cost":false,"E10.3_gain_kept":false,"models":["gru","grud","odernn","transformer","tcn"]},"w=100":{"E10.1_shift_halved":true,"E10.2_little_cost":false,"E10.3_gain_kept":false,"models":["gru","grud","odernn","transformer","tcn"]},"works":false},"date":"2026-12-17"};
+  const N = D.names, M = D.models, W = [0, 1, 10, 100];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const sg = (v, d = 3) => { const a = Math.abs(v).toFixed(d); return (+a === 0 ? "" : v >= 0 ? "+" : "−") + a; };
+  const set = (id, t) => { document.getElementById(id).textContent = t; };
+  const at = (m, w) => D.rows.find(r => r.model === m && r.w === w);
+  const V = D.values;
+  const risk = (p, dOddsPct) => { const o = p / (1 - p) * (1 + dOddsPct / 100); return o / (1 + o); };
+  const lg = p => Math.log(p / (1 - p));
+  const f1 = v => (100 * v).toFixed(1);
+  set("date", new Date(D.date + "T12:00").toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"}));
+
+  /* section 1: the patient */
+  const P0 = 0.10, after = m => risk(P0, at(m, 0).odds);
+  document.getElementById("cmp").innerHTML = M.map(m => {
+    const a = after(m), sc = 100 / 14;
+    return `<div class="r"><b>${N[m]}</b><div class="trk"><div class="b0" style="width:${P0 * 100 * sc}%"></div><div class="b1" style="width:${a * 100 * sc}%"></div><span class="v" style="left:calc(${P0 * 100 * sc}% + 8px);top:0">10.0%</span><span class="v" style="left:calc(${a * 100 * sc}% + 8px);top:14px">${f1(a)}%</span></div></div>`;
+  }).join("");
+  const ga = after("gru");
+  set("s1a", `The GRU gives this patient ${f1(ga)}% instead of 10%; the ODE-RNN ${f1(after("odernn"))}%, the Transformer ${f1(after("transformer"))}%. Same patient, same lab values, only fewer tests.`);
+  set("s1b", `Why: the models read a long wait since the last test as good health. Thinning only the hours since the last test lowers the GRU's odds by ${Math.abs(D.channels.gru.Cg_ff).toFixed(0)}% (check E9.2).`);
+
+  /* section 2: worked example */
+  const gap = lg(P0) - lg(ga), usual = -Math.log(1 - P0);
+  document.querySelector("#tw tbody").innerHTML = [1, 10, 100].map(w => {
+    const x = w * gap * gap, k = x / usual;
+    const what = k < 0.5 ? "a small push; predicting well still matters most" : k < 5 ? "the gap now costs more than a wrong-ish prediction" : "closing the gap dominates everything else";
+    return `<tr><td class="set">w = ${w}</td><td class="n">${x.toFixed(w === 1 ? 3 : 2)}</td><td class="n">${k < 1 ? `${(100 * k).toFixed(0)}% of it` : `${k.toFixed(k < 10 ? 1 : 0)}× it`}</td><td>${what}</td></tr>`;
+  }).join("");
+  set("twn", `A = 10% and B = ${f1(ga)}% differ by ${gap.toFixed(2)} in log-odds, so (A − B)² = ${(gap * gap).toFixed(3)}. The usual loss of this hour, if the patient does not develop sepsis, is ${usual.toFixed(3)}. Illustration: in training the copy is thinned at random, so its gap varies.`);
+
+  /* section 4: GRU table */
+  const g = W.map(w => at("gru", w));
+  document.querySelector("#tg tbody").innerHTML = g.map(r => `<tr class="${r.w === 0 ? "" : ""}"><td class="set">w = ${r.w}${r.w === 0 ? " (normal)" : ""}</td><td class="n">${sg(r.odds, 1)}%</td><td class="n">${r.h1.toFixed(3)}</td><td class="n">${V.gru.h1.toFixed(3)}</td><td class="n">${sg(r.gain)}</td><td class="n">${r.h2.toFixed(3)}</td></tr>`).join("");
+  set("s4a", `At w = 1 the shift falls from ${sg(g[0].odds, 0)}% to ${sg(g[1].odds, 0)}%: our patient would get ${f1(risk(P0, g[1].odds))}% instead of ${f1(ga)}%. At w = 10 it gets ${f1(risk(P0, g[2].odds))}%: the shift is gone.`);
+  set("s4b", `Meanwhile the pattern's worth drops from ${sg(g[0].gain)} to ${sg(g[1].gain)} (w = 1) and ${sg(g[2].gain)} (w = 10). At w = 100 the GRU that sees test timing (${g[3].h1.toFixed(3)}) ranks no better than the GRU that never did (${V.gru.h1.toFixed(3)}).`);
+  set("s4c", `At hospital 2 it loses too: ${g[0].h2.toFixed(3)} with normal training, ${g[1].h2.toFixed(3)} at w = 1, ${g[3].h2.toFixed(3)} at w = 100.`);
+
+  /* section 5/6/7 text */
+  const ratio = (m, w) => at(m, w).c / at(m, 0).c;
+  const left1 = M.map(m => ratio(m, 1)), r10 = M.map(m => Math.abs(at(m, 10).odds));
+  set("s5a", `Normal training: odds fall ${Math.abs(Math.max(...M.map(m => at(m, 0).odds))).toFixed(0)}-${Math.abs(Math.min(...M.map(m => at(m, 0).odds))).toFixed(0)}% under thinning. At w = 1, ${(100 * Math.min(...left1)).toFixed(0)}-${(100 * Math.max(...left1)).toFixed(0)}% of that fall is left (in log-odds); at w = 10 the odds move by ${Math.max(...r10).toFixed(1)}% at most.`);
+  set("s5b", "The extra loss did what it asks for: the model now gives about the same risk whether or not tests were skipped.");
+  const kept1 = M.map(m => at(m, 1).gain / at(m, 0).gain), kept10 = M.map(m => at(m, 10).gain / at(m, 0).gain), cost1 = M.map(m => at(m, 1).h1 - at(m, 0).h1);
+  const below100 = M.filter(m => at(m, 100).h1 < V[m].h1).map(m => N[m]);
+  set("m6", `at w = 1 the models keep ${(100 * Math.min(...kept1)).toFixed(0)}-${(100 * Math.max(...kept1)).toFixed(0)}% of what the timing of tests is worth`);
+  set("s6a", `Normal training: the pattern adds ${sg(Math.min(...M.map(m => at(m, 0).gain)))} to ${sg(Math.max(...M.map(m => at(m, 0).gain)))} AUROC over the values-only model. At w = 1 the models keep ${(100 * Math.min(...kept1)).toFixed(0)}-${(100 * Math.max(...kept1)).toFixed(0)}% of it, at w = 10 at most ${(100 * Math.max(...kept10)).toFixed(0)}%.`);
+  set("s6b", `Hospital-1 AUROC drops by ${Math.abs(Math.max(...cost1)).toFixed(3)}-${Math.abs(Math.min(...cost1)).toFixed(3)} at w = 1. That is exactly the part of the pattern's worth that is lost: the values-only model does not change, so all the AUROC the models lose is AUROC the timing of tests used to bring.`);
+  set("s6c", `At w = 100 ${below100.join(", ")} rank at or below their values-only twin: the timing of tests has become useless or even a nuisance to them.`);
+  const h2gain = M.map(m => at(m, 0).h2 - V[m].h2), d2 = M.map(m => at(m, 1).h2 - at(m, 0).h2), lowerAll = M.every(m => [1, 10, 100].every(w => at(m, w).h2 < at(m, 0).h2));
+  set("s7a", `With normal training the pattern helps at hospital 2 too: ${sg(Math.min(...h2gain))} to ${sg(Math.max(...h2gain))} AUROC over the values-only model, although hospital 2 tests differently.`);
+  set("s7b", `${lowerAll ? "At every strength, in every model, hospital-2 AUROC is lower than with normal training" : "Hospital-2 AUROC is mostly lower than with normal training"} (${sg(Math.max(...d2))} to ${sg(Math.min(...d2))} at w = 1). Taking away the testing habit did not make the models travel better.`);
+
+  /* section 8 */
+  document.getElementById("w1").innerHTML = `<b>Helps predict sepsis</b><small>the GRU ranks ${sg(at("gru", 0).gain)} AUROC better than without it</small>`;
+  document.getElementById("w2").innerHTML = `<b>Moves the risk when tests thin</b><small>the GRU's odds ${sg(at("gru", 0).odds, 0)}% at hospital 2's test rates</small>`;
+  set("s8a", `So the extra loss turned both down together: in the GRU at w = 10, the shift is ${(100 * ratio("gru", 10)).toFixed(0)}% of its size and the pattern's worth ${(100 * at("gru", 10).gain / at("gru", 0).gain).toFixed(0)}%.`);
+
+  /* section 9 */
+  const yes = ok => ok ? '<span class="ok">✓ yes</span>' : '<span class="no-">✗ no</span>';
+  document.querySelector("#tv tbody").innerHTML = M.map((m, i) => {
+    const a = left1[i] <= 0.5, b = cost1[i] >= -0.01, c = kept1[i] >= 0.5;
+    return `<tr><td class="set">${N[m]}</td><td class="n">${(100 * left1[i]).toFixed(0)}% ${yes(a)}</td><td class="n">${sg(cost1[i])} ${yes(b)}</td><td class="n">${(100 * kept1[i]).toFixed(0)}% ${yes(c)}</td><td>${yes(a && b && c)}</td></tr>`;
+  }).join("");
+  const vd = D.verdict;
+  const ks = ["w=1", "w=10", "w=100"], allA = ks.every(k => vd[k]["E10.1_shift_halved"]), noB = ks.every(k => !vd[k]["E10.2_little_cost"]), noC = ks.every(k => !vd[k]["E10.3_gain_kept"]);
+  set("s9a", `Rule (a) ${allA ? "holds at every strength, in every model" : "fails somewhere"}. Rules (b) and (c) ${noB && noC ? "fail at every strength: at each one, some model loses too much AUROC or too much of the pattern's worth" : "hold at some strength"}.`);
+  set("s9b", `Only the GRU passes all three, at w = 1. So "it works" is ${vd.works ? "yes" : "no"}: the shift can be trained away, not for free.`);
+
+  /* chart plumbing (as on the other pages) */
+  const charts = [];
+  const ticks = (lo, hi, n) => { const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), e = [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= raw) || p * 10; const out = []; for (let v = Math.ceil(lo / e - 1e-9) * e; v <= hi + 1e-9; v += e) out.push(+v.toFixed(6)); return out; };
+  const tip = (f, ev) => { const t = f.querySelector(".tip"), el = ev.target.closest("[data-tip]"); if (!el) { t.style.display = "none"; return; } t.innerHTML = el.dataset.tip; t.style.display = "block"; const b = f.getBoundingClientRect(), x = ev.clientX - b.left, w = t.offsetWidth; t.style.left = (x + 12 + w > b.width ? Math.max(0, x - w - 12) : x + 12) + "px"; t.style.top = Math.max(0, ev.clientY - b.top - 44) + "px"; };
+  const add = (f, drawer) => { charts.push({f, drawer}); f.addEventListener("pointermove", e => tip(f, e)); f.addEventListener("pointerdown", e => tip(f, e)); f.addEventListener("pointerleave", () => { f.querySelector(".tip").style.display = "none"; }); };
+  const panel = (host, label, drawer) => { const f = document.createElement("div"); f.className = "fig"; f.innerHTML = `<svg role="img" aria-label="${esc(label)}"></svg><div class="tip"></div>`; host.appendChild(f); add(f, drawer); };
+  const fmt = v => v.toFixed(Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 3 : 2);
+  const yaxis = (m, Wd, Y, lo, hi, n, f) => { let h = ""; for (const v of ticks(lo, hi, n)) h += `<line class="${Math.abs(v) < 1e-9 ? "zero" : "grid"}" x1="${m.l}" x2="${Wd - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${f(v)}</text>`; return h; };
+  const X4 = (m, Wd) => i => m.l + (i + .5) * (Wd - m.l - m.r) / W.length;
+
+  /* section 5: shift bars per strength */
+  const slo = Math.min(...D.rows.map(r => r.odds_lo)) * 1.08;
+  for (const md of M) panel(document.getElementById("f5"), `${N[md]}: shift by strength`, (Wd, H) => {
+    const m = {l: 40, r: 6, t: 24, b: 22}, X = X4(m, Wd), Y = v => m.t + (0 - v) / (0 - slo) * (H - m.t - m.b), bw = Math.min(24, (Wd - m.l - m.r) / W.length * .5);
+    let h = `<text class="t" x="0" y="14">${N[md]}</text>` + yaxis(m, Wd, Y, slo, 0, 3, v => `${v.toFixed(0)}%`);
+    W.forEach((w, i) => { const r = at(md, w), y1 = Y(r.odds);
+      h += `<rect x="${X(i) - bw / 2}" y="${Y(0)}" width="${bw}" height="${Math.max(1, y1 - Y(0))}" rx="2" style="fill:${w === 0 ? "var(--grey)" : "var(--ink)"}"/><text x="${X(i)}" y="${H - 6}" text-anchor="middle">${Wd < 260 ? w : `w ${w}`}</text><rect x="${X(i) - bw}" y="${m.t}" width="${2 * bw}" height="${H - m.t - m.b}" fill="transparent" data-tip="<b>${N[md]}, w ${w}</b><br>odds ${sg(r.odds, 1)}% [${sg(r.odds_lo, 1)}, ${sg(r.odds_hi, 1)}]"/>`; });
+    return h;
+  });
+
+  /* sections 6 and 7: model AUROC by strength against the values-only line */
+  const auroc = (host, key, vkey) => {
+    const all = D.rows.map(r => r[key]).concat(M.map(m => V[m][vkey])), lo = Math.min(...all) - .008, hi = Math.max(...all) + .008;
+    for (const md of M) panel(document.getElementById(host), `${N[md]}: AUROC by strength and the values-only model`, (Wd, H) => {
+      const m = {l: 44, r: 8, t: 24, b: 22}, X = X4(m, Wd), Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b), v0 = V[md][vkey];
+      let h = `<text class="t" x="0" y="14">${N[md]}</text>` + yaxis(m, Wd, Y, lo, hi, 3, fmt);
+      h += `<line x1="${m.l}" x2="${Wd - m.r}" y1="${Y(v0)}" y2="${Y(v0)}" style="stroke:var(--soft);stroke-width:1.5;stroke-dasharray:5 3"/><text x="${m.l + 4}" y="${Y(v0) + (Y(v0) > H - m.b - 14 ? -6 : 14)}">values only</text>`;
+      const pts = W.map((w, i) => [X(i), Y(at(md, w)[key]), at(md, w)[key]]);
+      pts.forEach(([x, y, v]) => { h += `<line x1="${x}" x2="${x}" y1="${Y(v0)}" y2="${y}" style="stroke:${v >= v0 ? "var(--red)" : "var(--grey)"};stroke-width:3"/>`; });
+      h += `<path d="M${pts.map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L")}" fill="none" style="stroke:var(--ink);stroke-width:1.5"/>`;
+      pts.forEach(([x, y, v], i) => { h += `<circle cx="${x}" cy="${y}" r="${W[i] === 0 ? 4.5 : 3.5}" style="fill:${W[i] === 0 ? "var(--bg)" : "var(--ink)"};stroke:var(--ink);stroke-width:2"/><text x="${x}" y="${H - 6}" text-anchor="middle">${Wd < 260 ? W[i] : `w ${W[i]}`}</text><circle cx="${x}" cy="${y}" r="13" fill="transparent" data-tip="<b>${N[md]}, w ${W[i]}</b><br>AUROC ${v.toFixed(3)}<br>values only ${v0.toFixed(3)}<br>pattern adds ${sg(v - v0)}"/>`; });
+      return h;
+    });
+  };
+  auroc("f6", "h1", "h1");
+  auroc("f7", "h2", "h2");
+
+  /* draw */
+  const draw = () => { for (const c of charts) { const s = c.f.querySelector("svg"), Wd = s.clientWidth, H = s.clientHeight; if (Wd && H) s.innerHTML = c.drawer(Wd, H); } };
+  const ro = new ResizeObserver(draw);
+  for (const c of charts) ro.observe(c.f.querySelector("svg"));
+
+  /* copy summary */
+  const msg = document.getElementById("msg");
+  document.getElementById("copy").addEventListener("click", () => {
+    const shift = `${Math.abs(Math.max(...M.map(m => at(m, 0).odds))).toFixed(0)}-${Math.abs(Math.min(...M.map(m => at(m, 0).odds))).toFixed(0)}%`;
+    const t = document.getElementById("md").content.textContent.trim().replace("{DATE}", D.date).replace("{SHIFT}", shift)
+      .replace("{COST}", `${Math.abs(Math.max(...cost1)).toFixed(3)}-${Math.abs(Math.min(...cost1)).toFixed(3)}`)
+      .replace("{KEPT}", `${(100 * Math.min(...kept1)).toFixed(0)}-${(100 * Math.max(...kept1)).toFixed(0)}%`);
+    navigator.clipboard.writeText(t).then(() => { msg.textContent = "Copied"; }).catch(() => { msg.textContent = "Copy was blocked: select the text instead"; });
+  });
+}
+</script>
+</body>
+</html>

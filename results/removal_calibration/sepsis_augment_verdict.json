@@ -1,0 +1,6 @@
+{
+  "E8.1_shift_shrinks": false,
+  "E8.2_little_cost": true,
+  "E8.3_calibration": false,
+  "reduces_the_shift": false
+}

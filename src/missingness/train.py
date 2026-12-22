@@ -37,23 +37,29 @@ from missingness.experiment import (
 from missingness.models import build_model
 from missingness.observation_shift.training_thinning import fit_training_thinning
 from missingness.paths import OUTPUT_DIR
-from missingness.perturb import check_only_removed
+from missingness.perturb import augment_removal, check_only_removed
 from missingness.perturb.thinning import apply_keep_probabilities
 from missingness.utils import get_device, git_commit, set_seed
+
+# planted.rule -> run name
+RULE_TAGS = {"busy_extras": "Busy", "busy_hours": "BusyHours", "busy_draws": "BusyDraws"}
 
 
 def planted_tag(cfg: dict) -> str:
     """'' for a normal run; '_planted<variable or name>[-q<q1>]-s<q1/q0>' for an E5 run.
 
     q1 appears only when it is not 1 (D21 used q1 = 1, D24 uses q1 = 0.8), so the two designs
-    never share a run folder.
+    never share a run folder. Busy-hour rules (L3) put ``Busy`` or ``BusyHours`` in place of
+    the variable.
     """
     pl = cfg.get("planted")
     if not pl:
         return ""
     q1 = "" if pl["q1"] == 1 else f"-q{pl['q1']:.3g}"
-    name = pl.get("name", pl["variable"])  # a list of variables (whole draws) needs a name
-    return f"_planted{name}{q1}-s{pl['q1'] / pl['q0']:.3g}"
+    rule = pl.get("rule") or "variable"
+    # busy-hour rules have a fixed tag; a list of variables (whole draws) needs a name
+    what = RULE_TAGS.get(rule) or pl.get("name", pl["variable"])
+    return f"_planted{what}{q1}-s{pl['q1'] / pl['q0']:.3g}"
 
 
 def pattern_drop_tag(cfg: dict) -> str:
@@ -63,27 +69,58 @@ def pattern_drop_tag(cfg: dict) -> str:
     return f"_nopattern-{cfg.get('pattern_drop_tag') or '-'.join(cfg['pattern_drop'])}"
 
 
+def augment_tag(cfg: dict) -> str:
+    """'' for a normal run; '_aug-r<p_max>' when training records lose a random share each epoch
+    (``train.augment``, plan 2026-12-15, E8)."""
+    aug = cfg["train"].get("augment")
+    return f"_aug-r{aug['p_max']:g}" if aug else ""
+
+
+def consistency_tag(cfg: dict) -> str:
+    """'' for a normal run; '_cons-w<weight>' for invariance training (``train.consistency``,
+    E10)."""
+    cons = cfg["train"].get("consistency")
+    return f"_cons-w{cons['weight']:g}" if cons else ""
+
+
+def consistency_penalty(model: nn.Module, batch: dict, logits: torch.Tensor) -> torch.Tensor:
+    """E10: mean squared change of the logit when only m and delta come from the thinned copy
+    (``m_alt``, ``delta_alt``; values clean, as in the risk readout C_ff), over labelled steps.
+    The gradient flows through both predictions."""
+    alt = model({**batch, "m": batch["m_alt"], "delta": batch["delta_alt"]})
+    gap = (logits - alt) ** 2
+    return (gap * batch["label_mask"]).sum() / batch["label_mask"].sum()
+
+
 def run_name(cfg: dict) -> str:
-    """Name the run without changing legacy names when training thinning is disabled."""
+    """Keep upstream run names and a separate namespace for fixed training thinning."""
     custom = cfg.get("run_name")
     thinning_options = cfg.get("training_thinning")
     if custom and not thinning_options:
         return custom
+    if thinning_options and (cfg["train"].get("augment") or cfg["train"].get("consistency")):
+        raise ValueError(
+            "training_thinning cannot be combined with train.augment (E8) "
+            "or train.consistency (E10)"
+        )
     base = custom or (
         f"{cfg['data'].get('tag', cfg['data']['name'])}_{cfg['model']['name']}"
         f"_{cfg['inputs']}{feature_tag(cfg)}{planted_tag(cfg)}{pattern_drop_tag(cfg)}"
     )
-
-    # Give each training condition a separate checkpoint namespace, even with custom names.
     if thinning_options:
         condition = thinning_options.get("condition")
         if condition not in ("recorded", "uniform", "marginal"):
             raise ValueError("training_thinning.condition must be recorded, uniform or marginal")
         base += f"_thinning-{condition}-thin{thinning_options.get('seed', 0)}"
+    else:
+        base += f"{augment_tag(cfg)}{consistency_tag(cfg)}"
     return f"{base}_seed{cfg['seed']}"
 
 
 def train(cfg: dict) -> dict:
+    tcfg = cfg["train"]
+    augment = tcfg.get("augment")
+    consistency = tcfg.get("consistency")
     # Training-time thinning is opt-in and restricted to the hospital-1 sepsis protocol.
     thinning_options = cfg.get("training_thinning")
     if thinning_options and (
@@ -101,6 +138,8 @@ def train(cfg: dict) -> dict:
 
     # Never reuse a training-thinning run directory, even if an earlier run did not finish.
     out_dir = OUTPUT_DIR / run_name(cfg)
+    if augment and consistency:
+        raise SystemExit("train.augment (E8) and train.consistency (E10) are separate designs")
     out_dir.mkdir(parents=True, exist_ok=not thinning_options)
 
     # Initialize the model run independently of the thinning RNG. Legacy runs write an
@@ -108,7 +147,6 @@ def train(cfg: dict) -> dict:
     set_seed(cfg["seed"])
     device = get_device()
     task = cfg["data"]["task"]
-    tcfg = cfg["train"]
     cfg["git_commit"] = git_commit()
     if not thinning_options:
         save_config(cfg, out_dir / "config.yaml")
@@ -159,12 +197,30 @@ def train(cfg: dict) -> dict:
     # Keep the ordinary optimization loop and select the checkpoint on recorded validation AUROC.
     best, patience = -1.0, 0
     for epoch in range(tcfg["epochs"]):
+        if augment:  # E8: a fresh random share of each training patient's values is removed
+            records = augment_removal(sets["train"], augment["p_max"], [cfg["seed"], epoch])
+            check_only_removed(sets["train"], records)
+            train_loader = make_loader(
+                records, norm, task, tcfg["batch_size"], shuffle=True, features=features
+            )
+        if consistency:  # E10: a fresh thinned copy whose pattern must not move the logit
+            thinned = augment_removal(sets["train"], consistency["p_max"], [cfg["seed"], epoch, 10])
+            check_only_removed(sets["train"], thinned)
+            train_loader = make_loader(
+                sets["train"], norm, task, tcfg["batch_size"], shuffle=True,
+                features=features, pattern_records=thinned, pattern_as_alt=True,
+            )  # fmt: skip
         model.train()
-        t0, total = time.time(), 0.0
+        t0, total, total_pen = time.time(), 0.0, 0.0
         for batch in train_loader:
             batch = to_device(batch, device)
-            loss = loss_fn(model(batch), batch["labels"])
+            logits = model(batch)
+            loss = loss_fn(logits, batch["labels"])
             loss = (loss * batch["label_mask"]).sum() / batch["label_mask"].sum()
+            if consistency:
+                pen = consistency_penalty(model, batch, logits)
+                total_pen += pen.item()
+                loss = loss + consistency["weight"] * pen
             opt.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), tcfg["grad_clip"])
@@ -173,8 +229,9 @@ def train(cfg: dict) -> dict:
 
         val = predict(model, sets["val"], norm, task, device, features=features)
         val_auroc = auroc(val["label"], val["score"])
+        pen = f"  penalty {total_pen / len(train_loader):.4f}" if consistency else ""
         print(
-            f"epoch {epoch:3d}  loss {total / len(train_loader):.4f}  "
+            f"epoch {epoch:3d}  loss {total / len(train_loader):.4f}{pen}  "
             f"val_auroc {val_auroc:.4f}  ({time.time() - t0:.0f}s)"
         )
         if val_auroc > best:

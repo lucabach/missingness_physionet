@@ -1,0 +1,292 @@
+# Five paper narratives (N1-N6), and how to choose between them
+
+*Kind: plan for the report (Luca, 22 Dec 2026, drafted with an agent). Built only from results
+in `docs/current/conclusions.md` and the `results/` folders as of the 22 Dec integration branch;
+anything not yet run is marked **missing**. Statuses, D32 and the RQ2 measure are still
+proposals until the group agrees.*
+
+## The starting point in plain words
+
+Everything we ran comes down to five findings. Each narrative below puts a different one in
+front.
+
+1. **The pattern is usable but adds little.** A model that only sees *when* things were measured
+   gets 65-73% (mortality) and 83-88% (sepsis) of the way from chance to the full model, but
+   adding the pattern to the values gains only Δmask -0.001 to +0.012 (mortality) and +0.03 to
+   +0.05 (sepsis, hospital 1). Forward fill leaks 81-88% of measurements to the values model,
+   so Δmask is a lower bound (E2, E6).
+2. **AUROC hides the shift.** Thin hospital-1 patients to hospital 2's test rates, change only
+   m and δ, keep the values: AUROC slips by 0.020-0.027 but the predicted odds of sepsis fall
+   9-30%, calibration gets worse, and an alarm set to catch 80% of pre-sepsis hours catches
+   67-73%. The fall comes through the time gaps δ (E7 part D, E9).
+3. **The standard check is blind.** The removal check M2 (state-dependent vs random removal) is
+   about 0 for all five models, but it also stays inside its noise for a planted habit worth
+   0.17 AUROC. The channel risk readout C_ff with a planted-habit ruler sees weak habits and
+   bounds the real models below a habit worth 0.005-0.026 AUROC (E3, E7).
+4. **Architecture changes the shift, not the gain.** Five architectures gain alike from the
+   pattern; the Transformer shifts least in every training seed (-5% to -12% odds, the others
+   -15% or more). H4 holds, H1-H3 fail (D31, E9.1).
+5. **Training the habit away costs the information.** Random-removal augmentation leaves the
+   shift (E8); an invariance loss removes it but costs 0.009-0.033 hospital-1 AUROC, most of the
+   pattern's gain, and makes hospital 2 worse in every model (E10).
+
+Plus a weak RQ3: M4 thinning +0.015 to +0.026 (intervals above 0), M4 transfer mostly within
+noise, gain vs shift rho -0.50 with n = 5, and the EtCO2 artefact at hospital 2 (E4, E9.3).
+
+## Who did what (for the contributions section)
+
+- **Matteo** (most of the work since 28 Nov, branches `removal-calibration`, `rq2-architectures`,
+  `risk-checks`, now on the integration branch): calibration of the removal check (E7), risk
+  readout and ruler, sepsis thinning (part D), augmentation (E8), Transformer and TCN through
+  the full protocol on Modal (D31 runs), E9 checks, E10 invariance training, labels registry,
+  findings overview, protocol doc, GRU runs (protocol-v1).
+- **Giulio**: GRU-D and ODE-RNN and their 96 runs (week 3, D25-D26); Transformer, TCN and LSTM
+  implementations and the six-model pilot (D30, PR #11). No commits since 2 Dec.
+- **Luca**: data, baselines, hour-59 cut (D15-D19), busy-hour removal (D27), SOFA check (D28),
+  RQ2 redesign: leak audit, snapshot view, channel arm (D29), planted whole-draw calibration,
+  D31 plan with H1-H4.
+- **Parthiv**: owner of RQ3 and the thinning deep dive since 26 Nov (P1-P4: per-model RQ3,
+  train on thinned data, better thinning plots, distribution-matching literature). **Nothing
+  from P1-P4 is in the repository on any branch**; worth asking him what he has locally.
+
+---
+
+## Narrative N1: "Values or Habits?", the proposal's three questions
+
+**Research question.** The three RQs in the D32 wording: how much the pattern carries on its
+own and adds (RQ1); how predictions change when only the measurement process changes (RQ2);
+whether models that gain more also shift more, and at the other hospital (RQ3, exploratory).
+
+**Story.** ICU models can learn the hospital's testing habits. We measure how much the habit
+carries, how models react when it changes, and whether that goes with transfer loss, on two
+tasks and five architectures. The answer is a nuanced "usable, little added, risk moves,
+transfer link unclear".
+
+**Draft abstract.** In intensive care data, whether and when a variable is measured depends on
+how sick the patient looks. Models can exploit this measurement pattern, and may then break when
+another hospital tests differently. We study causal hourly sepsis prediction (PhysioNet 2019, two
+hospital systems) and in-hospital mortality (PhysioNet 2012) with GRU, GRU-D, ODE-RNN,
+Transformer and TCN models. The pattern alone recovers 65-88% of the full model's discrimination
+but adds at most 0.05 AUROC to the values. When only the measurement pattern of the same patients
+is thinned to the other hospital's rates, AUROC drops by about 0.02 while predicted risk falls by
+up to 30% and alarms are missed. Models that gain more from the pattern do not clearly shift
+more, and the transfer losses are mostly within noise.
+
+**Sections and the material that exists.**
+1. Intro, related work (informative missingness: Che et al. GRU-D, Le Morvan et al. 2021).
+2. Setup: tasks, hour-59 cut, input variants, protocol (`docs/current/protocol.md`).
+3. RQ1: E2 table for 5 models (`results/measures.csv`, `results/extension_models/five_models.csv`), leak audit (E6).
+4. RQ2: M2 null + its calibration (E3, E7), risk readout, sepsis thinning, alarms (E9.4).
+5. RQ3: M4, gain vs shift figure (`gain_vs_shift.png`).
+6. Discussion, limits (SOFA link, Δmask lower bound, n = 5).
+
+**Missing.** Nothing essential. Parthiv's P1/P3 (better RQ3 plots) would strengthen section 5.
+
+**Strengths.** Matches the proposal and Sarah's expectations; uses everyone's work; little new
+running. **Risks.** Three questions in a few pages means each gets a thin treatment; RQ3 is the
+weakest result and sits at the end where readers remember it; the headline is diffuse.
+
+---
+
+## Narrative N2: "AUROC hides it": measurement shift moves risk and alarms, not rankings
+
+**Research question.** When only the measurement process changes, for the same patients with
+the same values, what happens to a model's ranking, its predicted risk and its alarms, and
+through which input?
+
+**Story.** Everyone evaluates robustness to missingness with AUROC. We show that AUROC barely
+moves while the quantities a clinician sees (risk scores, alarms at a fixed threshold) move a lot,
+and the mechanism: models read a long wait since the last test as good health (δ, not m).
+
+**Draft abstract.** Deep sequence models for ICU early warning take as input not only measured
+values but also when they were measured. We ask what happens to their predictions when only the
+measurement process changes. Using PhysioNet 2019 sepsis prediction, we thin the test pattern of
+hospital-1 patients to the testing rates of a second hospital while keeping every value, and feed
+the perturbed pattern through a channel that leaves the values untouched. Across five
+architectures AUROC falls by only 0.020-0.027, yet the predicted odds of sepsis fall by 9-30%,
+calibration degrades, and an alarm tuned to catch 80% of pre-sepsis hours catches 67-73%. The
+time-since-last-measurement inputs, not the mask, carry the fall. Rank metrics alone understate
+the sensitivity of clinical risk models to measurement changes.
+
+**Sections and material.**
+1. Intro: robustness is measured with AUROC; clinicians use thresholds.
+2. Setup: channel arm (D29), thinning to hospital-2 rates, readouts C_ff, calibration, alarms.
+3. Result 1: AUROC vs odds vs alarms, five models (`results/removal_calibration/`, `results/risk_checks/` E9.4).
+4. Result 2: mechanism, δ vs m (E9.2), which variables (blood gases), where in the risk range (E7).
+5. Result 3: size against a planted ruler (at most a habit worth 0.006-0.016 AUROC).
+6. Mortality as the cleaner contrast (C_ff smaller, E7 part A).
+7. Discussion: what it means for deployment; limits (SOFA, values kept is an idealisation).
+
+**Missing.** (i) A D-number making the risk readout the RQ2 measure (D33). (ii) Alarm results
+are E9 "support", proposed into the report. (iii) Ideally recalibration as a simple fix (would
+it undo the alarm loss?), **not run**, about half a day.
+
+**Strengths.** Clearest single message, practical, positive finding, strong numbers with
+intervals above 0 in every seed. **Risks.** Sepsis label is built from labs (SOFA), so the
+measurement-label link is partly by construction; thinning to another hospital's rates is
+synthetic; Sarah asked for a deep-learning focus and this is more evaluation than DL.
+
+---
+
+## Narrative N3: "Checking the check": a missingness-sensitivity test that cannot see a habit
+
+**Research question.** Can the standard removal test detect a model's sensitivity to the
+measurement pattern, and what readout can?
+
+**Story.** A null result (M2 = 0 for five models) is only worth something if the test could have
+seen an effect. We plant testing habits of known strength, show the standard test is blind even
+to a habit worth 0.17 AUROC, explain why (both arms move risk alike; whole lab draws), and
+replace it by a readout with a ruler that detects habits worth 0.005 AUROC and bounds the real
+models.
+
+**Draft abstract.** A common way to test whether a clinical model exploits informative
+missingness is to remove observations where the patient's state suggests they would be taken,
+and compare against random removal. We calibrate this test by planting measurement habits of
+known strength into the training data of five sequence architectures on PhysioNet 2012
+mortality and 2019 sepsis. The removal test stays within its noise even for a habit worth 0.17
+AUROC, so its null on real models is uninformative. A readout of the change in predicted log-odds
+when only the mask and time-gap inputs are perturbed detects habits worth 0.005-0.026 AUROC and
+shows that all real models react less than such a habit. We recommend reporting robustness
+checks together with a planted-effect ruler.
+
+**Sections and material.**
+1. Intro: null results in robustness need power.
+2. The removal test M2 (D5, D16, D27) and its null on 5 models (E3).
+3. Planting habits (E5, busy-draw plant, whole lab draws) and the calibration (`results/removal_calibration/`, `results/rq2_redesign/`).
+4. Why it is blind (`draw_counts.py`: both arms remove alike).
+5. The risk readout with a ruler; detection and the bound for real models (E7, `extension_models/` part A).
+6. Same on sepsis (ruler 0.006-0.016).
+7. Recommendations.
+
+**Missing.** L3 margin or the decision to replace "no effect" by the ruler's bound (needs a
+D-number). One planting seed and one habit type is a stated limit; a second habit (another
+variable group) would help, **not run**.
+
+**Strengths.** Turns our biggest negative into the contribution; very defensible; general
+lesson; mostly done (Matteo + Luca). **Risks.** Methodological, less "deep learning"; the planted
+habits are artificial; a reviewer may ask why the test was ever expected to work.
+
+---
+
+## Narrative N4: "Gaining without depending": five architectures and their sensitivity to measurement changes
+
+**Research question.** Does the architecture (recurrence, decay of GRU-D, continuous time of
+ODE-RNN, attention, convolution window) change how much a model gains from the pattern and how
+much it shifts when the pattern changes?
+
+**Story.** This is the deep-learning paper Sarah asked for: why should each model be more or
+less sensitive? All five gain alike, but they react differently to a shifted pattern; the
+Transformer gains as much as the ODE-RNN and shifts a quarter as much. We wrote predictions
+before the runs (H1-H4) and report which failed.
+
+**Draft abstract.** Models built for irregular clinical time series encode the measurement
+process in different ways: GRU-D decays toward the mean with time since measurement, ODE-RNN
+evolves its state in continuous time, a causal Transformer attends over all past hours with an
+explicit clock, and a TCN sees a finite window. We compare these five architectures with a GRU
+on PhysioNet 2012 mortality and 2019 sepsis under one tuning and evaluation protocol. All gain
+similarly from the measurement pattern (Δmask +0.03 to +0.05 on sepsis), and all pick up a
+planted habit. Yet when the pattern alone is thinned to another hospital's rates, the
+Transformer's predicted risk falls by 5-12% in every training seed and every other model's by 15%
+or more. Pre-registered predictions that the Transformer and TCN would be most sensitive failed.
+Gaining from the pattern does not imply depending on it.
+
+**Sections and material.**
+1. Intro: inductive biases for irregular sampling.
+2. Models, how each sees m and δ (D25, D26, D30), protocol.
+3. Gain: E2 across 5 models (`five_models.csv`).
+4. Shift: C_ff per model and seed (E9.1), mechanism δ vs m per model (E9.2).
+5. Pre-registered H1-H4 and outcomes (D31).
+6. Gain vs shift figure (rho -0.50, n = 5, exploratory).
+7. Discussion: why the Transformer shifts less (hypotheses: absolute clock replaces δ; attention averages over many past measurements).
+
+**Missing.** (i) An explanation that goes beyond a hypothesis: an ablation of the Transformer's
+time encoding, or a Transformer without δ, **not run** (about a day on Modal). (ii) Seed spread:
+which model shifts most changes with the seed, so only the Transformer claim stands; more seeds
+would help. (iii) LSTM stays a pilot.
+
+**Strengths.** Squarely deep learning; uses Giulio's models and Matteo's runs; honest
+pre-registration story. **Risks.** n = 5 architectures, overlapping Δmask intervals, a claim
+that rests on one model; without the ablation the "why" is speculation.
+
+---
+
+## Narrative N5: "Can we train the habit away?" augmentation, invariance and thinned training
+
+**Research question.** Can training make a model's predictions invariant to the measurement
+pattern, and what does that cost in-hospital and at another hospital?
+
+**Story.** If the shift is a problem, the deep-learning answer is to train it away. Random
+removal augmentation does not; an invariance loss does, but takes the useful information with it
+and does not help at the hospital that tests differently. The pattern's gain and its risk come
+together: there is a trade-off curve, not a free lunch.
+
+**Draft abstract.** Models for ICU early warning gain from when variables are measured, but their
+risk estimates shift when another hospital tests differently. We test three training-time
+remedies on PhysioNet 2019 sepsis with five architectures. Random-removal augmentation leaves the
+shift intact at no cost. An invariance loss that asks for the same risk on a record and on its
+thinned copy removes the shift (at most 8% left at weight 10), but costs 0.009-0.033 AUROC at the
+training hospital, keeps only 13-70% of the pattern's gain, and lowers AUROC at the second
+hospital in every model. [Training on records thinned to the second hospital's rates: missing.]
+Invariance to the measurement pattern is bought with the information the pattern carries.
+
+**Sections and material.**
+1. Intro: the gain-sensitivity trade-off (Sarah's project description).
+2. The shift to be removed (short version of narrative N2).
+3. Augmentation E8 (`results/removal_calibration/`).
+4. Invariance loss E10, weights 1/10/100, rules E10.1-E10.3 (`results/invariance_training/`).
+5. Thinned training, Parthiv's P2 (**missing**), and targeted augmentation E8b (**missing**).
+6. Trade-off plot: shift left vs gain kept vs hospital-2 AUROC.
+7. Discussion: domain adaptation and distribution matching (Parthiv's P4 literature, **missing**).
+
+**Missing.** P2 and E8b, about a day each on Modal; the trade-off plot (from existing tables,
+an hour); P4 literature.
+
+**Strengths.** Most "deep learning" of all (a training method); clear negative with rules fixed
+in advance; gives Parthiv's open work a home. **Risks.** Depends on runs not done; one invariance
+design; a negative method paper needs the story of narrative N2 first, so it is longer to tell.
+
+---
+
+## Also possible: narrative N6, "Does sensitivity predict transfer?" (RQ3 first)
+
+The proposal's original hook. Result: M4 thinning is positive (+0.015 to +0.026), M4 transfer is
+mostly noise, rho -0.50 with n = 5, and part of the TCN collapse is the EtCO2 artefact. Too weak
+to lead a paper; better as a section of N1 or N4.
+
+---
+
+## Guide: choices and trade-offs
+
+### First choice: what is the one sentence a reader keeps?
+
+| | Headline | Evidence | DL focus (Sarah) | Fits proposal | Work left | Main risk |
+| --- | --- | --- | --- | --- | --- | --- |
+| N1 | usable, little added, risk moves, no clear transfer link | broad, all solid but each thin | medium | best | writing only | diffuse; weakest result (RQ3) last |
+| N2 | AUROC hides the shift; alarms miss | strongest single effect, every seed | low-medium | RQ2 reworded | D33; recalibration (½ day, optional) | SOFA link; evaluation, not DL |
+| N3 | the standard check is blind; use a ruler | very strong, rules fixed before | low | RQ2 method | D-number for the margin | artificial habits; methods paper |
+| N4 | gain without dependence across 5 architectures | moderate (n = 5, seed spread) | high | RQ1-RQ3 per model | time-encoding ablation (1 day) | rests on the Transformer alone |
+| N5 | training it away costs the information | strong negative, but incomplete | highest | new angle | P2, E8b (1 day each), plot | depends on runs not done |
+
+### What I would pick
+
+**N2 as the spine, with N4 as the deep-learning section and N3 as the method behind it.** Concretely:
+RQ1 short (pattern usable, adds little, Δmask a lower bound), RQ2 as N2 (AUROC vs risk vs alarms,
+δ is the channel), the M2 blindness from N3 as one figure that justifies the readout, and N4's
+five-architecture comparison with the Transformer result and failed predictions as the DL
+answer. E10 goes in as a one-paragraph negative ("training it away costs the information").
+That is most of N1's content but with a clear headline, and it needs no new runs.
+
+If the group wants a pure deep-learning paper instead, choose **N4 + N5** and budget two days of
+Modal for the time-encoding ablation and P2.
+
+### Decisions this needs from the group (in this order)
+
+1. **D32**, the reworded RQs: N2, N3, N4 all assume them.
+2. **D33**, the risk readout as the RQ2 measure, M2 as the check that cannot see a habit.
+3. **L3** margin, or say "at most a habit worth X AUROC" (N3's wording works without L3).
+4. **EtCO2 at hospital 2** (E9.3): restate hospital-2 numbers without it, or note it. Matters
+   for N1, N4, N6.
+5. **Open runs**: E8b and P2 (needed for N5 only), time-encoding ablation (N4 only),
+   recalibration (N2, optional).
+6. **Parthiv**: what he has for P1-P4, so his part is in the paper.
+7. **Sepsis caveat**: lead with mortality anywhere a claim needs the cleaner contrast.

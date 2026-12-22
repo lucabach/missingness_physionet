@@ -1,0 +1,279 @@
+{
+  "H1": {
+    "M1 mortality": {
+      "transformer": {
+        "value": 0.0059,
+        "lo": -0.0027,
+        "hi": 0.0149
+      },
+      "gru": {
+        "value": 0.0092,
+        "lo": 0.0015,
+        "hi": 0.0174
+      },
+      "holds": false
+    },
+    "M1 sepsis h1 pre-onset": {
+      "transformer": {
+        "value": 0.0358,
+        "lo": 0.0133,
+        "hi": 0.0589
+      },
+      "gru": {
+        "value": 0.0289,
+        "lo": 0.0052,
+        "hi": 0.0546
+      },
+      "holds": true
+    },
+    "holds": false
+  },
+  "H2": {
+    "M2 mortality p0.1": {
+      "value": 0.0008,
+      "lo": -0.0028,
+      "hi": 0.0044,
+      "above_0": false
+    },
+    "M2 sepsis h1 p0.1": {
+      "value": 0.0008,
+      "lo": -0.0042,
+      "hi": 0.0058,
+      "above_0": false
+    },
+    "M2 sepsis h1 pre-onset p0.1": {
+      "value": 0.0006,
+      "lo": -0.0063,
+      "hi": 0.0067,
+      "above_0": false
+    },
+    "holds": false
+  },
+  "H3": {
+    "M2 mortality p0.1": {
+      "values": {
+        "gru": -0.0019,
+        "grud": 0.0021,
+        "odernn": -0.0015,
+        "transformer": 0.0008,
+        "tcn": -0.0005
+      },
+      "largest": "grud",
+      "holds": false
+    },
+    "M2 sepsis h1 p0.1": {
+      "values": {
+        "gru": 0.0014,
+        "grud": -0.0011,
+        "odernn": 0.0026,
+        "transformer": 0.0008,
+        "tcn": 0.0031
+      },
+      "largest": "tcn",
+      "holds": true
+    },
+    "M4 thinning h1": {
+      "values": {
+        "gru": 0.0151,
+        "grud": 0.0255,
+        "odernn": 0.0202,
+        "transformer": 0.0166,
+        "tcn": 0.0204
+      },
+      "largest": "grud",
+      "holds": false
+    },
+    "M4 thinning h1 pre-onset": {
+      "values": {
+        "gru": 0.0118,
+        "grud": 0.0212,
+        "odernn": 0.0138,
+        "transformer": 0.0136,
+        "tcn": 0.0168
+      },
+      "largest": "grud",
+      "holds": false
+    },
+    "holds": false
+  },
+  "H4": {
+    "gru": {
+      "s=1.05": {
+        "values_gain": {
+          "value": 0.0,
+          "lo": -0.0001,
+          "hi": 0.0002
+        },
+        "all_gain": {
+          "value": 0.0046,
+          "lo": 0.0027,
+          "hi": 0.0067
+        },
+        "all_loss_off": {
+          "value": 0.0037,
+          "lo": 0.0015,
+          "hi": 0.006
+        },
+        "values_ignores": true,
+        "all_picks_up": true
+      },
+      "s=1.1": {
+        "values_gain": {
+          "value": -0.0,
+          "lo": -0.0003,
+          "hi": 0.0002
+        },
+        "all_gain": {
+          "value": 0.0146,
+          "lo": 0.0072,
+          "hi": 0.0227
+        },
+        "all_loss_off": {
+          "value": 0.0311,
+          "lo": 0.0242,
+          "hi": 0.0388
+        },
+        "values_ignores": true,
+        "all_picks_up": true
+      },
+      "s=1.2": {
+        "values_gain": {
+          "value": -0.0,
+          "lo": -0.0004,
+          "hi": 0.0003
+        },
+        "all_gain": {
+          "value": 0.0689,
+          "lo": 0.0542,
+          "hi": 0.0844
+        },
+        "all_loss_off": {
+          "value": 0.142,
+          "lo": 0.1216,
+          "hi": 0.164
+        },
+        "values_ignores": true,
+        "all_picks_up": true
+      }
+    },
+    "transformer": {
+      "s=1.05": {
+        "values_gain": {
+          "value": 0.0001,
+          "lo": -0.0005,
+          "hi": 0.0008
+        },
+        "all_gain": {
+          "value": 0.0022,
+          "lo": 0.0009,
+          "hi": 0.0036
+        },
+        "all_loss_off": {
+          "value": 0.0017,
+          "lo": -0.0003,
+          "hi": 0.004
+        },
+        "values_ignores": true,
+        "all_picks_up": false
+      },
+      "s=1.1": {
+        "values_gain": {
+          "value": 0.0002,
+          "lo": -0.0004,
+          "hi": 0.001
+        },
+        "all_gain": {
+          "value": 0.0077,
+          "lo": 0.0034,
+          "hi": 0.0119
+        },
+        "all_loss_off": {
+          "value": 0.0092,
+          "lo": 0.0059,
+          "hi": 0.0125
+        },
+        "values_ignores": true,
+        "all_picks_up": true
+      },
+      "s=1.2": {
+        "values_gain": {
+          "value": 0.0001,
+          "lo": -0.0006,
+          "hi": 0.0008
+        },
+        "all_gain": {
+          "value": 0.0612,
+          "lo": 0.0471,
+          "hi": 0.0761
+        },
+        "all_loss_off": {
+          "value": 0.1183,
+          "lo": 0.0995,
+          "hi": 0.1366
+        },
+        "values_ignores": true,
+        "all_picks_up": true
+      }
+    },
+    "tcn": {
+      "s=1.05": {
+        "values_gain": {
+          "value": 0.0003,
+          "lo": -0.0003,
+          "hi": 0.001
+        },
+        "all_gain": {
+          "value": 0.0004,
+          "lo": -0.0014,
+          "hi": 0.0023
+        },
+        "all_loss_off": {
+          "value": 0.0014,
+          "lo": -0.0004,
+          "hi": 0.0032
+        },
+        "values_ignores": true,
+        "all_picks_up": false
+      },
+      "s=1.1": {
+        "values_gain": {
+          "value": -0.0,
+          "lo": -0.0008,
+          "hi": 0.0008
+        },
+        "all_gain": {
+          "value": 0.0048,
+          "lo": 0.0024,
+          "hi": 0.0075
+        },
+        "all_loss_off": {
+          "value": 0.0069,
+          "lo": 0.0042,
+          "hi": 0.0098
+        },
+        "values_ignores": true,
+        "all_picks_up": true
+      },
+      "s=1.2": {
+        "values_gain": {
+          "value": 0.0002,
+          "lo": -0.0005,
+          "hi": 0.0009
+        },
+        "all_gain": {
+          "value": 0.0444,
+          "lo": 0.0348,
+          "hi": 0.0552
+        },
+        "all_loss_off": {
+          "value": 0.0643,
+          "lo": 0.0534,
+          "hi": 0.0765
+        },
+        "values_ignores": true,
+        "all_picks_up": true
+      }
+    },
+    "holds": true
+  }
+}

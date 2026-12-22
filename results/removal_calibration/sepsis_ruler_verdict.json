@@ -1,0 +1,17 @@
+{
+  "models": {
+    "gru": {
+      "R5.1": true,
+      "s_star": 1.0
+    },
+    "grud": {
+      "R5.1": true,
+      "s_star": 1.1
+    },
+    "odernn": {
+      "R5.1": true,
+      "s_star": 1.1
+    }
+  },
+  "R5.1_ruler_works": true
+}

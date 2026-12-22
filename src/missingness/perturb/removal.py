@@ -36,6 +36,38 @@ def random_removal(record: PatientRecord, n_remove: int, rng: np.random.Generato
     return record.with_values(_remove(record.values, idx))
 
 
+def augment_removal(
+    records: list[PatientRecord], p_max: float, seed: int | list[int]
+) -> list[PatientRecord]:
+    """Training-time augmentation (plan 2026-12-15, E8): each patient draws p ~ U(0, p_max) and
+    loses each recorded value with probability p (a binomial count, removed at random)."""
+    rng = np.random.default_rng(seed)
+    out = []
+    for r in records:
+        n_obs = int((~np.isnan(r.values)).sum())
+        out.append(random_removal(r, int(rng.binomial(n_obs, rng.uniform(0.0, p_max))), rng))
+    return out
+
+
+def unseen_columns(train: list[PatientRecord]) -> np.ndarray:
+    """Variables never observed in the training records (EtCO2 at hospital 1, PhysioNet 2019)."""
+    seen = np.zeros(train[0].values.shape[1], dtype=bool)
+    for r in train:
+        seen |= ~np.isnan(r.values).all(axis=0)
+    return np.flatnonzero(~seen)
+
+
+def drop_variables(records: list[PatientRecord], columns: np.ndarray) -> list[PatientRecord]:
+    """Remove every value of ``columns`` (E9: a test patient then looks like the training
+    patients for a variable the training hospital never measured)."""
+    out = []
+    for r in records:
+        values = r.values.copy()
+        values[:, columns] = np.nan
+        out.append(r.with_values(values))
+    return out
+
+
 def matched_random_removal(
     record: PatientRecord, per_variable: np.ndarray, rng: np.random.Generator
 ) -> PatientRecord:
