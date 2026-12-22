@@ -1,6 +1,8 @@
 """Train one model on one input variant and evaluate it on every test set.
 
     python -m missingness.train configs/experiment/sepsis_gru.yaml seed=1 inputs=pattern
+For training-time thinning comparisons, set training_thinning.condition to recorded, uniform or
+marginal.
 
 Writes to outputs/<run_name>/:
     config.yaml        fully resolved config + git commit (reproduce the run from this alone)
@@ -16,6 +18,7 @@ import argparse
 import json
 import time
 
+import numpy as np
 import torch
 from torch import nn
 
@@ -32,8 +35,10 @@ from missingness.experiment import (
     with_pattern_drop,
 )
 from missingness.models import build_model
+from missingness.observation_shift.training_thinning import fit_training_thinning
 from missingness.paths import OUTPUT_DIR
 from missingness.perturb import augment_removal, check_only_removed
+from missingness.perturb.thinning import apply_keep_probabilities
 from missingness.utils import get_device, git_commit, set_seed
 
 # planted.rule -> run name
@@ -88,33 +93,99 @@ def consistency_penalty(model: nn.Module, batch: dict, logits: torch.Tensor) -> 
 
 
 def run_name(cfg: dict) -> str:
-    """outputs/<run_name>: data tag, model, inputs, view (D29), planted rule (E5), hidden
-    pattern, seed."""
-    return cfg.get("run_name") or (
+    """Keep upstream run names and a separate namespace for fixed training thinning."""
+    custom = cfg.get("run_name")
+    thinning_options = cfg.get("training_thinning")
+    if custom and not thinning_options:
+        return custom
+    if thinning_options and (cfg["train"].get("augment") or cfg["train"].get("consistency")):
+        raise ValueError(
+            "training_thinning cannot be combined with train.augment (E8) "
+            "or train.consistency (E10)"
+        )
+    base = custom or (
         f"{cfg['data'].get('tag', cfg['data']['name'])}_{cfg['model']['name']}"
         f"_{cfg['inputs']}{feature_tag(cfg)}{planted_tag(cfg)}{pattern_drop_tag(cfg)}"
-        f"{augment_tag(cfg)}{consistency_tag(cfg)}_seed{cfg['seed']}"
     )
+    if thinning_options:
+        condition = thinning_options.get("condition")
+        if condition not in ("recorded", "uniform", "marginal"):
+            raise ValueError("training_thinning.condition must be recorded, uniform or marginal")
+        base += f"_thinning-{condition}-thin{thinning_options.get('seed', 0)}"
+    else:
+        base += f"{augment_tag(cfg)}{consistency_tag(cfg)}"
+    return f"{base}_seed{cfg['seed']}"
 
 
 def train(cfg: dict) -> dict:
+    tcfg = cfg["train"]
+    augment = tcfg.get("augment")
+    consistency = tcfg.get("consistency")
+    # Training-time thinning is opt-in and restricted to the hospital-1 sepsis protocol.
+    thinning_options = cfg.get("training_thinning")
+    if thinning_options and (
+        cfg["data"]["name"] != "physionet2019"
+        or cfg["data"].get("train_source") != "hospital1"
+        or cfg["data"].get("max_hour") != 59
+        or cfg["model"]["name"] != "gru"
+        or cfg.get("features", "forward_fill") != "forward_fill"
+        or cfg.get("planted")
+        or cfg.get("pattern_drop")
+    ):
+        raise ValueError(
+            "Training thinning requires the hospital-1 sepsis GRU at hour 59 with forward fill"
+        )
+
+    # Never reuse a training-thinning run directory, even if an earlier run did not finish.
+    out_dir = OUTPUT_DIR / run_name(cfg)
+    if augment and consistency:
+        raise SystemExit("train.augment (E8) and train.consistency (E10) are separate designs")
+    out_dir.mkdir(parents=True, exist_ok=not thinning_options)
+
+    # Initialize the model run independently of the thinning RNG. Legacy runs write an
+    # initial config here; thinning comparisons wait to record the fitted policy.
     set_seed(cfg["seed"])
     device = get_device()
     task = cfg["data"]["task"]
-    tcfg = cfg["train"]
-    out_dir = OUTPUT_DIR / run_name(cfg)
-    out_dir.mkdir(parents=True, exist_ok=True)
     cfg["git_commit"] = git_commit()
-    save_config(cfg, out_dir / "config.yaml")
+    if not thinning_options:
+        save_config(cfg, out_dir / "config.yaml")
 
+    # Keep a reference to the recorded training cohort for policy fitting and normalization.
     sets = load_data(cfg)
-    resolve_snapshot(cfg, sets["train"])  # snapshot view: widths from the training records
+    recorded_train = sets["train"]
+    resolve_snapshot(cfg, recorded_train)  # snapshot view: widths from the training records
+    if thinning_options:
+        thinning_policy = fit_training_thinning(cfg, recorded_train)
+        cfg["training_thinning"] = thinning_policy
+
+        # Thin only the training inputs, before the loader rebuilds derived features.
+        # The recorded arm and validation records are not perturbed.
+        if thinning_policy["condition"] != "recorded":
+            sets["train"] = apply_keep_probabilities(
+                recorded_train,
+                np.asarray(thinning_policy["train_keep_probabilities"]),
+                thinning_policy["seed"],
+            )
+            check_only_removed(recorded_train, sets["train"])
+
+        # Measure the realized budget on the records actually passed to the loader.
+        observed_before = sum(record.n_observed for record in recorded_train)
+        observed_after = sum(record.n_observed for record in sets["train"])
+        thinning_policy.update(
+            train_observed_before=observed_before,
+            train_observed_after=observed_after,
+            realized_train_removal_fraction=(observed_before - observed_after) / observed_before,
+        )
+
+    # Save the resolved settings and fit the same normalization on recorded data in every arm.
     save_config(cfg, out_dir / "config.yaml")
     features = feature_kwargs(cfg)
-    norm = Normalizer.fit(sets["train"])
+    norm = Normalizer.fit(recorded_train)
     (out_dir / "normalizer.json").write_text(json.dumps(norm.to_dict()))
     n_vars, n_static = len(norm.mean), len(norm.static_mean)
 
+    # Set up the existing model, optimizer and training loader.
     model = build_model(cfg["model"], n_vars, n_static, cfg["inputs"]).to(device)
     model = with_pattern_drop(model, cfg)
     opt = torch.optim.Adam(model.parameters(), lr=tcfg["lr"], weight_decay=tcfg["weight_decay"])
@@ -123,11 +194,8 @@ def train(cfg: dict) -> dict:
         sets["train"], norm, task, tcfg["batch_size"], shuffle=True, features=features
     )
 
+    # Keep the ordinary optimization loop and select the checkpoint on recorded validation AUROC.
     best, patience = -1.0, 0
-    augment = tcfg.get("augment")
-    consistency = tcfg.get("consistency")
-    if augment and consistency:
-        raise SystemExit("train.augment (E8) and train.consistency (E10) are separate designs")
     for epoch in range(tcfg["epochs"]):
         if augment:  # E8: a fresh random share of each training patient's values is removed
             records = augment_removal(sets["train"], augment["p_max"], [cfg["seed"], epoch])
@@ -158,6 +226,7 @@ def train(cfg: dict) -> dict:
             nn.utils.clip_grad_norm_(model.parameters(), tcfg["grad_clip"])
             opt.step()
             total += loss.item()
+
         val = predict(model, sets["val"], norm, task, device, features=features)
         val_auroc = auroc(val["label"], val["score"])
         pen = f"  penalty {total_pen / len(train_loader):.4f}" if consistency else ""
@@ -173,16 +242,29 @@ def train(cfg: dict) -> dict:
             if patience >= tcfg["patience"]:
                 break
 
+    # Restore the validation-selected checkpoint before evaluating any test condition.
     model.load_state_dict(torch.load(out_dir / "model.pt", map_location=device, weights_only=True))
     metrics = {"val_auroc": best, "epochs": epoch + 1}
     (out_dir / "predictions").mkdir(exist_ok=True)
-    # Tuning runs set eval.test=false: the test split stays unused until tuning is frozen.
+
+    # Add the same frozen marginal stress mask for every training condition, without refitting.
+    if thinning_options and cfg["eval"].get("test", True):
+        source_test = sets["test_hospital1"]
+        test_seed = thinning_policy["test_seed"]
+        thinned_test = apply_keep_probabilities(
+            source_test, np.asarray(thinning_policy["marginal_keep_probabilities"]), test_seed
+        )
+        check_only_removed(source_test, thinned_test)
+        sets[f"test_hospital1_frozen_thin_seed{test_seed}"] = thinned_test
+
+    # Keep the standard prediction and metric outputs. Validation-only runs skip test scoring.
     for name, records in sets.items():
         if not name.startswith("test") or not cfg["eval"].get("test", True):
             continue
         pred = predict(model, records, norm, task, device, features=features)
         pred.to_parquet(out_dir / "predictions" / f"{name}.parquet", index=False)
         metrics[name] = score_predictions(pred, task, n_boot=cfg["eval"]["n_boot"])
+
     (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
     print(f"done -> {out_dir}")
     return metrics
