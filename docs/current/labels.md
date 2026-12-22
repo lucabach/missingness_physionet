@@ -1,7 +1,7 @@
 # Labels: every short name, where it is defined, what is free
 
 *Kind: living (add a row in the same commit that introduces a label). Map of all docs:
-[docs/README.md](../README.md). Last update: 2026-12-17 (E9, E10).*
+[docs/README.md](../README.md). Last update: 2026-12-22 (N1–N6).*
 
 People and agents make up short names as they go (D24, E5, H3, C_ff, part D). This file is the
 one place that lists them, so a new name never means two things (CLAUDE.md: "Never reuse a letter
@@ -26,6 +26,7 @@ or label for two different things").
 | E8 | training with random removal (augmentation): rules E8.1–E8.3, targeted variant E8b (proposed) | plan `2026-12-15/16-47-ConsolidateRq2Architectures`, branch `matteo/rq2-architectures` | On 15-16 Dec first called E2, then E7 (both clashed); the work ledger and commit messages keep those names |
 | E9 | four checks on the sepsis runs without training: E9.1 C_ff per seed, E9.2 mask and gaps apart (Cm_ff, Cg_ff), E9.3 hospital 2 without EtCO2 (`drop_unseen`), E9.4 missed alarms at a fixed threshold | plan `2026-12-17/18-40-RiskChecksAndInvarianceTraining`, branch `matteo/risk-checks` | – |
 | E10 | invariance training: a loss that asks for the same risk when only m and δ are thinned (weights 1, 10, 100); rules E10.1-E10.3 | same plan | **E11** |
+| N1–N6 | paper narratives: N1 the proposal's three RQs, N2 AUROC hides the shift, N3 the removal check is blind, N4 five architectures, N5 training the habit away, N6 RQ3 first | plan `2026-12-22/13-40-PaperNarratives` | **N7** |
 | M1–M4 | the four measures (Δmask, removal, planted, thinning/transfer) | `docs/current/protocol.md`, section 6 | – |
 | S, Δmask | information scores: pattern share, AUROC gain from adding mask and gaps | `CLAUDE.md`, `docs/current/protocol.md` | not to be confused with the readout S_ff below |
 | plan P1–P9 | problems found in the data checks, with their fixes | study plan `2026-11-13/17-03-StudyPlanTwoTasks`, section 1 | **clashes** with Parthiv's P1–P4: write "plan P2" |
