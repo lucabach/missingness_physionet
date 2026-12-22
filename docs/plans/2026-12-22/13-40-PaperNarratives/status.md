@@ -9,8 +9,9 @@ Status: active
 ## Next
 
 - Group picks a narrative (or the suggested B + D + C hybrid), then decisions 1-7 of the guide.
-- Ask Parthiv for his P1-P4 work, which is on no branch.
+- 22 Dec evening: Parthiv's PR #18 (E11) merged; narratives updated with it.
+- Ask Parthiv whether P1 (per-model RQ3) is coming.
 
 ## Blockers
 
-- None for writing. Narrative E needs P2 and E8b runs; D wants a time-encoding ablation.
+- None for writing. N5 wants E8b and E11 on more models; D wants a time-encoding ablation.

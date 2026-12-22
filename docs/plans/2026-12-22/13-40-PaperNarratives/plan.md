@@ -7,7 +7,7 @@ proposals until the group agrees.*
 
 ## The starting point in plain words
 
-Everything we ran comes down to five findings. Each narrative below puts a different one in
+Everything we ran comes down to six findings. Each narrative below puts a different one in
 front.
 
 1. **The pattern is usable but adds little.** A model that only sees *when* things were measured
@@ -30,6 +30,14 @@ front.
    shift (E8); an invariance loss removes it but costs 0.009-0.033 hospital-1 AUROC, most of the
    pattern's gain, and makes hospital 2 worse in every model (E10).
 
+6. **Matching hospital 2's rates in training does not help there** (Parthiv, E11). Thinning the
+   GRU's hospital-1 training records to hospital 2's per-variable rates narrows the rate gap
+   from 4.9 to 1.7 points, but hospital-2 pre-onset AUROC is 0.694 against 0.698 for recorded
+   training (−0.004 [−0.017, +0.008]). His diagnostics also show that thinning matches the
+   marginal rates but not the joint pattern: P(Hct observed given Hgb observed) falls from 97.9%
+   to 47.4% (97.9% at hospital 2), and thinned hospital 1 has 5.9 measurements per hour against
+   6.5 at hospital 2. So "thinned to hospital-2 rates" is not "measured like hospital 2".
+
 Plus a weak RQ3: M4 thinning +0.015 to +0.026 (intervals above 0), M4 transfer mostly within
 noise, gain vs shift rho -0.50 with n = 5, and the EtCO2 artefact at hospital 2 (E4, E9.3).
 
@@ -45,9 +53,10 @@ noise, gain vs shift rho -0.50 with n = 5, and the EtCO2 artefact at hospital 2 
 - **Luca**: data, baselines, hour-59 cut (D15-D19), busy-hour removal (D27), SOFA check (D28),
   RQ2 redesign: leak audit, snapshot view, channel arm (D29), planted whole-draw calibration,
   D31 plan with H1-H4.
-- **Parthiv**: owner of RQ3 and the thinning deep dive since 26 Nov (P1-P4: per-model RQ3,
-  train on thinned data, better thinning plots, distribution-matching literature). **Nothing
-  from P1-P4 is in the repository on any branch**; worth asking him what he has locally.
+- **Parthiv** (PR #18, merged 22 Dec): training on records thinned to hospital 2's rates
+  (his P2, now E11), adapting Zhou et al. (2023), with a deletion-matched uniform control, 9 GRU
+  runs; diagnostics of rates, counts per hour and co-observation under thinning (part of P3);
+  the domain-adaptation reference for P4. Per-model RQ3 (P1) is not in the repository.
 
 ---
 
@@ -119,7 +128,9 @@ the sensitivity of clinical risk models to measurement changes.
 
 **Missing.** (i) A D-number making the risk readout the RQ2 measure (D33). (ii) Alarm results
 are E9 "support", proposed into the report. (iii) Ideally recalibration as a simple fix (would
-it undo the alarm loss?), **not run**, about half a day.
+it undo the alarm loss?), **not run**, about half a day. (iv) Wording: Parthiv's diagnostics
+(E11) show that thinning keeps the rates but breaks the panels (Hct with Hgb 97.9% to 47.4%), so
+the setup must say "thinned to hospital-2 rates", never "measured like hospital 2".
 
 **Strengths.** Clearest single message, practical, positive finding, strong numbers with
 intervals above 0 in every seed. **Risks.** Sepsis label is built from labs (SOFA), so the
@@ -226,7 +237,8 @@ remedies on PhysioNet 2019 sepsis with five architectures. Random-removal augmen
 shift intact at no cost. An invariance loss that asks for the same risk on a record and on its
 thinned copy removes the shift (at most 8% left at weight 10), but costs 0.009-0.033 AUROC at the
 training hospital, keeps only 13-70% of the pattern's gain, and lowers AUROC at the second
-hospital in every model. [Training on records thinned to the second hospital's rates: missing.]
+hospital in every model. Training the GRU on records thinned to the second hospital's per-variable rates narrows the rate
+gap from 4.9 to 1.7 points but leaves second-hospital AUROC unchanged (−0.004 [−0.017, +0.008]).
 Invariance to the measurement pattern is bought with the information the pattern carries.
 
 **Sections and material.**
@@ -234,16 +246,19 @@ Invariance to the measurement pattern is bought with the information the pattern
 2. The shift to be removed (short version of narrative N2).
 3. Augmentation E8 (`results/removal_calibration/`).
 4. Invariance loss E10, weights 1/10/100, rules E10.1-E10.3 (`results/invariance_training/`).
-5. Thinned training, Parthiv's P2 (**missing**), and targeted augmentation E8b (**missing**).
+5. Thinned training E11 (Parthiv, `results/observation_shift/`): marginal vs uniform vs recorded,
+   and why it cannot work fully (joint panels, counts per hour); targeted augmentation E8b
+   (**missing**).
 6. Trade-off plot: shift left vs gain kept vs hospital-2 AUROC.
-7. Discussion: domain adaptation and distribution matching (Parthiv's P4 literature, **missing**).
+7. Discussion: domain adaptation under missingness shift (Zhou et al. 2023, from Parthiv's
+   E11) and why removal-only matching cannot supply what hospital 2 measures more.
 
-**Missing.** P2 and E8b, about a day each on Modal; the trade-off plot (from existing tables,
-an hour); P4 literature.
+**Missing.** E8b (about a day on Modal); E11 on the other four models and more thinning draws
+(E11 is GRU only, one draw; about a day); the trade-off plot (from existing tables, an hour).
 
 **Strengths.** Most "deep learning" of all (a training method); clear negative with rules fixed
-in advance; gives Parthiv's open work a home. **Risks.** Depends on runs not done; one invariance
-design; a negative method paper needs the story of narrative N2 first, so it is longer to tell.
+in advance; now three remedies with results (E8, E10, E11) and Parthiv's work at its centre.
+**Risks.** E11 is one model and one draw; one invariance design; a negative method paper needs the story of narrative N2 first, so it is longer to tell.
 
 ---
 
@@ -265,7 +280,7 @@ to lead a paper; better as a section of N1 or N4.
 | N2 | AUROC hides the shift; alarms miss | strongest single effect, every seed | low-medium | RQ2 reworded | D33; recalibration (½ day, optional) | SOFA link; evaluation, not DL |
 | N3 | the standard check is blind; use a ruler | very strong, rules fixed before | low | RQ2 method | D-number for the margin | artificial habits; methods paper |
 | N4 | gain without dependence across 5 architectures | moderate (n = 5, seed spread) | high | RQ1-RQ3 per model | time-encoding ablation (1 day) | rests on the Transformer alone |
-| N5 | training it away costs the information | strong negative, but incomplete | highest | new angle | P2, E8b (1 day each), plot | depends on runs not done |
+| N5 | training it away costs the information | three negatives (E8, E10, E11) | highest | new angle | E8b, E11 on 4 more models (1 day each), plot | E11 is GRU only, one draw |
 
 ### What I would pick
 
@@ -273,11 +288,13 @@ to lead a paper; better as a section of N1 or N4.
 RQ1 short (pattern usable, adds little, Δmask a lower bound), RQ2 as N2 (AUROC vs risk vs alarms,
 δ is the channel), the M2 blindness from N3 as one figure that justifies the readout, and N4's
 five-architecture comparison with the Transformer result and failed predictions as the DL
-answer. E10 goes in as a one-paragraph negative ("training it away costs the information").
+answer. E10 and E11 go in as one paragraph of negatives ("training it away costs the information;
+matching the other hospital's rates does not help"), and Parthiv's panel diagnostic goes into the
+setup as the limit of thinning.
 That is most of N1's content but with a clear headline, and it needs no new runs.
 
 If the group wants a pure deep-learning paper instead, choose **N4 + N5** and budget two days of
-Modal for the time-encoding ablation and P2.
+Modal for the time-encoding ablation and E11 on the other four models.
 
 ### Decisions this needs from the group (in this order)
 
@@ -286,7 +303,8 @@ Modal for the time-encoding ablation and P2.
 3. **L3** margin, or say "at most a habit worth X AUROC" (N3's wording works without L3).
 4. **EtCO2 at hospital 2** (E9.3): restate hospital-2 numbers without it, or note it. Matters
    for N1, N4, N6.
-5. **Open runs**: E8b and P2 (needed for N5 only), time-encoding ablation (N4 only),
+5. **Open runs**: E8b and E11 on more models (needed for N5 only), time-encoding ablation (N4 only),
    recalibration (N2, optional).
-6. **Parthiv**: what he has for P1-P4, so his part is in the paper.
+6. **E11's status**: "report, as a negative" (proposed); and whether Parthiv's P1 (per-model RQ3)
+   is still coming.
 7. **Sepsis caveat**: lead with mortality anywhere a claim needs the cleaner contrast.
