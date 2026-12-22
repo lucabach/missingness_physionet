@@ -19,7 +19,7 @@ or label for two different things").
 | Label | What it is | Defined in | Next free / note |
 | --- | --- | --- | --- |
 | RQ1–RQ3 | research questions | proposal; `docs/current/research_questions.md` (D32 rewording, proposed) | – |
-| D1–D32 | decisions that change results | `docs/log/decisions.md` (D31 is in PR #12, not yet on `main`) | **D33** |
+| D1–D32 | decisions that change results | `docs/log/decisions.md` | **D33** |
 | Q1–Q10 | open questions to the group | `docs/log/decisions.md`, "Open questions" | **Q11** |
 | E1–E6 | experiment families: E1 week-1 check, E2 information ablation, E3 removal, E4 thinning and transfer, E5 planted pattern, E6 pattern-blind reference (D29, Luca) | `docs/current/experiments.md`; E5 also in the study plan (`docs/plans/2026-11-13/17-03-StudyPlanTwoTasks/`) | – |
 | E7 | calibration of the removal check and the risk readout with its planted ruler (Matteo): mortality, sepsis, and since 16 Dec on Transformer and TCN | `docs/current/experiments.md` (branch `matteo/removal-calibration`); plans `2026-11-28/17-16-RemovalCheckCalibration`, `2026-12-07/14-21-RiskReadoutPatternFree`, `2026-12-15/16-47-ConsolidateRq2Architectures` | – |
