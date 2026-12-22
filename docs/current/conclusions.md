@@ -1,7 +1,7 @@
 # Findings: everything the group ran, what it found, what goes in the report
 
 *Kind: living (update the row of an experiment in the same commit as its results). Map of all
-docs: [docs/README.md](../README.md). Last update: 2026-12-17 (Matteo). Replaces the version of
+docs: [docs/README.md](../README.md). Last update: 2026-12-22 (Luca: E11 from Parthiv's PR #18). Replaces the version of
 19 Nov (GRU only): `git show a195285:docs/current/conclusions.md` for its text.*
 
 This is the one overview of the project's results. One row per experiment, grouped by research
@@ -57,7 +57,8 @@ pattern's useful information.
 | E7 | which tests drive the fall; where in the risk range | Matteo | support | the 9 variables whose rates differ most between hospitals (mostly blood gases); the fall is largest in the highest-risk hours | same |
 | E8 | training with random removal (augmentation), 3 models | Matteo | report, as a negative (deep-learning angle) | does not remove the shift, at no AUROC cost | same |
 | E8b | augmentation targeted at the 9 rate-different variables | – | open | | |
-| Parthiv's P2 | train on records thinned to hospital-2 rates | Parthiv | open | not started | |
+| E11 (Parthiv's P2) | train on hospital-1 records thinned to hospital 2's per-variable rates (marginal, Zhou et al. 2023), against recorded training and uniform thinning with the same budget; GRU, seeds 0-2, one thinning draw | Parthiv | report, as a negative (proposed) | the rate gap to hospital 2 narrows from 4.9 to 1.7 points, but hospital-2 pre-onset AUROC does not improve: 0.694 vs 0.698 recorded (−0.004 [−0.017, +0.008]); uniform thinning is lower (−0.008 [−0.014, −0.001]); on hospital 1 thinned at test time marginal training is +0.004 (interval includes 0) | `results/observation_shift/` |
+| E11 diagnostics | what rate thinning does to the joint pattern | Parthiv | support | thinning matches the marginal rates but not the panels: P(Hct observed given Hgb observed) falls from 97.9% to 47.4% (97.9% at hospital 2), and measurements per hour fall to 5.9 against 7.0 (hospital 1) and 6.5 (hospital 2), because 10 variables hospital 2 measures more cannot be added. Caveat for every thinning result (E4, E7 part D) | `results/observation_shift/distribution_diagnostics/` |
 | E9 | checks without training: C_ff per seed, the mask and the gaps apart, alarms at a fixed threshold | Matteo | support (proposed: E9.4 into the report) | an alarm set at 80% flags 67-73% of pre-sepsis hours after thinning of m and δ only, AUROC -0.020 to -0.027; the gaps δ carry the fall (mask alone -7% to +4% odds); the Transformer shifts least in every seed (-5% to -12%, others -15% or more), which model shifts most changes with the seed | `results/risk_checks/` (branch `matteo/risk-checks`) |
 | E10 | invariance training: a loss that asks for the same risk when only m and δ are thinned, 5 models x weights 1, 10, 100 (deep-learning angle) | Matteo | report, as a negative (proposed) | removes the shift (at w = 1 6-49% of it is left, at w = 10 at most 8%) but costs 0.009-0.033 hospital-1 AUROC and most of the gain from the pattern (13-70% kept), and hospital-2 AUROC falls in every model: by rules E10.1-E10.3 it does not work (only the GRU meets all three) | `results/invariance_training/` (branch `matteo/risk-checks`) |
 
@@ -91,7 +92,7 @@ noise.
    the check that cannot see a habit. Needs a D-number (next free: D33), agreed with Luca.
 3. **L3, the "no effect" margin:** set it, or replace "no effect" by the ruler's bound
    ("at most a habit worth X AUROC").
-4. **Open runs:** E8b and Parthiv's P2: run them (about a day each on Modal) or drop them.
+4. **Open runs:** E8b: run it (about a day on Modal) or drop it. Parthiv's P2 is done as E11 (22 Dec, GRU only).
 5. **Pull requests:** #9 and #11 are merged (17 Dec). Luca closes or updates #12 (D31 is run).
    Ours: `matteo/removal-calibration`, then `matteo/rq2-architectures`.
 6. **Report:** who writes which section, from this file.

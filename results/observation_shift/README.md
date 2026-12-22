@@ -1,7 +1,15 @@
-# Training-time observation thinning
+# E11 (Parthiv's P2): training-time observation thinning
 
-Does making hospital 1 (H1) training measurements look more like hospital 2 (H2)
-improve sepsis prediction on H2? This experiment adapts the relative-availability
+**RQ3 (exploratory), the deep-learning angle. Status: report, as a negative** (proposed, 22 Dec;
+the group decides). **Headline:** training the GRU on hospital-1 records thinned to hospital 2's
+per-variable rates narrows the rate gap from 4.9 to 1.7 percentage points but does not help at
+hospital 2: pre-onset AUROC 0.694 against 0.698 for recorded training (marginal − recorded
+−0.004 [−0.017, +0.008]); deletion-matched uniform thinning is lower (−0.008 [−0.014, −0.001]).
+Hospital names in these files were changed from H1/H2 to hospital 1/2 on 22 Dec (CLAUDE.md;
+H1–H4 are the D31 predictions).
+
+Does making hospital 1 training measurements look more like hospital 2
+improve sepsis prediction on hospital 2? This experiment adapts the relative-availability
 rule from [Zhou, Balakrishnan & Lipton (2023), *Domain Adaptation under Missingness Shift*, Algorithm 1](https://proceedings.mlr.press/v206/zhou23b.html)
 to longitudinal ICU data from [Reyna et al. (2020), PhysioNet/CinC 2019](https://doi.org/10.1097/CCM.0000000000004145).
 It is not a reproduction of their original experiments.
@@ -9,7 +17,7 @@ It is not a reproduction of their original experiments.
 ## Design
 
 Let `s_j` and `t_j` be the fractions of training patient-hours in which variable
-`j` is observed in H1 and H2, respectively. For each observed H1 training cell:
+`j` is observed in hospital 1 and hospital 2, respectively. For each observed hospital 1 training cell:
 
 - **Recorded:** Keep it with probability 1 (no thinning).
 - **Uniform thinning:** Keep it with the same probability for every variable,
@@ -21,35 +29,35 @@ Let `s_j` and `t_j` be the fractions of training patient-hours in which variable
 The distribution-matching guarantee in Zhou et al. assumes an invariant
 complete-data feature/label distribution and ordered, independent missingness.
 Those assumptions are not established here: thinning cannot add observations
-where H2 measures more often, and matching marginal rates does not match temporal
+where hospital 2 measures more often, and matching marginal rates does not match temporal
 patterns or which measurements are taken together.
 
 The fixed protocol uses the tuned GRU (`inputs=all`), ICU hour cutoff 59, split
-seed 0, and model seeds 0, 1 and 2. All arms train on H1, share a normalizer fitted
-on recorded H1 training data, and validate on recorded H1. Retention is estimated
-only from H1 and unlabeled H2 training masks. Evaluation uses held-out recorded
-H1 and H2, plus a stress test on the same held-out H1 patients with the frozen
+seed 0, and model seeds 0, 1 and 2. All arms train on hospital 1, share a normalizer fitted
+on recorded hospital 1 training data, and validate on recorded hospital 1. Retention is estimated
+only from hospital 1 and unlabeled hospital 2 training masks. Evaluation uses held-out recorded
+hospital 1 and hospital 2, plus a stress test on the same held-out hospital 1 patients with the frozen
 training-derived marginal policy. Training thinning and frozen test thinning
 both use seed 0, fixed across model seeds.
 
 ## Main result
 
-Both thinned arms targeted **15.5983%** deletion of **originally observed H1
+Both thinned arms targeted **15.5983%** deletion of **originally observed hospital 1
 training measurement cells**, not patients, patient-hours or already-missing
 values. Realized deletion was **15.5842%** for uniform and **15.5769%** for
 marginal thinning; recorded training removed none.
 
-Marginal thinning reduced the mean absolute per-variable gap to H2 training
+Marginal thinning reduced the mean absolute per-variable gap to hospital 2 training
 observation rates from **4.886 to 1.692 percentage points**. The primary outcome
-was mean pre-onset AUROC on recorded H2:
+was mean pre-onset AUROC on recorded hospital 2:
 
-| Training condition | H2 pre-onset AUROC |
+| Training condition | hospital 2 pre-onset AUROC |
 | --- | ---: |
 | Recorded | **0.6984** |
 | Uniform thinning | 0.6906 |
 | Marginal thinning | 0.6939 |
 
-**Marginal thinning did not demonstrate improved H2 predictive
+**Marginal thinning did not demonstrate improved hospital 2 predictive
 performance; this does not establish equivalence.** The paired patient-bootstrap
 confidence intervals are conditional on the fitted models and fixed thinning
 realizations. Three model seeds and one thinning draw per arm do not quantify
