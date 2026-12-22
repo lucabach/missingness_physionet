@@ -17,6 +17,9 @@ to t, as long as the model is causal (all our RNNs are).
 ``pattern_records`` (channel intervention, D29): the same patients with another set of
 observations; m and delta are then taken from them and x, static and labels from
 ``records``. This is an input ablation for evaluation only, like ``pattern_drop`` (D28).
+``pattern_keys`` narrows it to ``("m",)`` or ``("delta",)`` (E9: the mask and the gaps
+apart). With ``pattern_as_alt`` the other m and delta are kept next to the clean ones as
+``m_alt`` and ``delta_alt`` (E10: the thinned copy of the invariance loss in training).
 """
 
 from __future__ import annotations
@@ -37,11 +40,16 @@ class TimeSeriesDataset(Dataset):
         task: str,
         features: dict | None = None,
         pattern_records: list[PatientRecord] | None = None,
+        pattern_keys: tuple[str, ...] = ("m", "delta"),
+        pattern_as_alt: bool = False,
     ):
         assert task in ("hourly", "stay"), task
+        assert set(pattern_keys) <= {"m", "delta"} and pattern_keys, pattern_keys
         self.records = records
         self.task = task
         self.features = features or {}
+        self.pattern_keys = tuple(pattern_keys)
+        self.pattern_as_alt = pattern_as_alt
         if pattern_records is None:
             self.items = [self._build(r, norm) for r in records]
         else:
@@ -54,7 +62,10 @@ class TimeSeriesDataset(Dataset):
         if q is not None:
             assert q.patient_id == r.patient_id and np.array_equal(q.hours, r.hours)
             other = featurize(q, norm, **self.features)
-            item.update(m=other["m"], delta=other["delta"])
+            if self.pattern_as_alt:
+                item.update(m_alt=other["m"], delta_alt=other["delta"])
+            else:
+                item.update({k: other[k] for k in self.pattern_keys})
         T = len(r.hours)
         if self.task == "hourly":
             labels = r.labels.astype(np.float32)
@@ -85,7 +96,7 @@ def collate(batch: list[dict]) -> dict:
             out[i, : len(b[key])] = torch.as_tensor(b[key], dtype=dtype)
         return out
 
-    return {
+    out = {
         "x": pad("x"),
         "m": pad("m"),
         "delta": pad("delta"),
@@ -96,3 +107,6 @@ def collate(batch: list[dict]) -> dict:
         "lengths": lengths,
         "patient_id": [b["patient_id"] for b in batch],
     }
+    if "m_alt" in batch[0]:  # E10: the thinned copy's pattern
+        out.update(m_alt=pad("m_alt"), delta_alt=pad("delta_alt"))
+    return out

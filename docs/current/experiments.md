@@ -86,6 +86,76 @@ Run names carry the view: `physionet2012_gru_values_snapshot_seed0`,
 `M2_ref_snapshot`, `M4_thinning_ref_snapshot`, `M2_channel_pattern|values`,
 `M4_thinning_channel_pattern|values`; the snapshot check is M1 with `view = snapshot`.
 
+## E7 Calibration of the removal check (L3, proposed)
+
+How large a busy-hour sensitivity M2 can detect. Plan:
+`docs/plans/2026-11-28/17-16-RemovalCheckCalibration/`. Mortality only, on Modal CPU
+containers (`scripts/modal_runs.py`, run folders in the volume `missingness-runs`).
+
+- Planted rule `planted.rule=busy_draws`: in each busy hour (D5), everything not routine for the
+  patient is kept together with probability q1 = 0.8 if the patient died and q0 = 0.8/strength
+  otherwise. `busy_extras` and `busy_hours` leave a deletion trace (`scripts/planted_trace.py`)
+  and are not used. Run names: `physionet2012_gru_all_plantedBusyDraws-q0.8-s1.5_seed0`.
+- Test conditions: rule off (`planted_off`), timing off (`planted_timing_off`: the same
+  per-variable counts deleted at random hours) and, with `evaluate_runs.py --calibration`, the
+  removal check on the planted test sets (D5 at 5–15%, D27 at 20–30%).
+- Measures: `M3_timing_off` and M2 per strength (setting `s=<s> p=<p>`), column `planted_rule`.
+
+```bash
+modal run scripts/modal_runs.py::smoke                 # one 1-epoch run, end to end
+python scripts/planted_trace.py                        # trace check, no model
+modal run --detach scripts/modal_runs.py::pilot        # 8 GRU runs, s 1.1-2, no M2
+modal run --detach scripts/modal_runs.py::grid --strengths "1 1.25 1.5 2"
+modal run --detach scripts/modal_runs.py::specificity  # removal on the 24 planted-HR GRU runs
+modal run scripts/modal_runs.py::measures              # -> results/removal_calibration/
+```
+
+Since 7 Dec also on sepsis (part D of plan `2026-12-07/14-21-RiskReadoutPatternFree`: risk and
+calibration under thinning), and on 16 Dec extended (plan `2026-12-15/16-47-ConsolidateRq2Architectures`):
+the sepsis planted ruler (whole lab draws, `::ruler`), group thinning (`--perturb thin_ratediff|
+thin_comparable|thin_vitals|thin_labs`, `::groups`), and the readouts on Transformer and TCN
+(`::ext_readout`). Results: `results/removal_calibration/README.md`, `results/extension_models/README.md`.
+
+## E8 Training with random removal (augmentation, plan 2026-12-15)
+
+Can training make the risk shift go away? `train.augment.p_max: 0.3`: every epoch each training
+patient loses a fresh random share p ~ U(0, 0.3) of its values (random removal, D16); validation
+and test stay clean; run-name tag `_aug-r0.3`. 18 sepsis runs (3 models x `all`/`values` x seeds
+0-2), rules E8.1-E8.3 fixed before the runs. Result: it does not remove the shift
+(`results/removal_calibration/README.md`, "16 Dec: training with random removal").
+
+```bash
+modal run --detach scripts/modal_runs.py::aug          # 18 augmented sepsis runs
+modal run scripts/modal_runs.py::aug_results           # -> results/removal_calibration/sepsis_augment*
+```
+
+## E9 Checks without training (plan 2026-12-17)
+
+On part D's sepsis runs (five models): C_ff per seed (E9.1); the thinning's mask and gaps
+channels apart, `--channel mask|gaps` (E9.2); hospital 2 with the variables hospital 1 never
+measures removed, `--perturb drop_unseen` (EtCO2; E9.3); missed alarms at a fixed threshold
+(E9.4). Rules in the plan.
+
+```bash
+MODAL_PROFILE=andreasback2390 modal run --detach scripts/modal_runs.py::e9 --models "gru grud odernn"
+MODAL_PROFILE=blackdollar23 modal run --detach scripts/modal_runs.py::e9 --models "transformer tcn"
+modal run scripts/modal_runs.py::e9_results --part core --models "gru grud odernn"   # per workspace
+python scripts/risk_checks.py --merge results/risk_checks
+```
+
+## E10 Invariance training (plan 2026-12-17)
+
+`train.consistency.weight: w`, `train.consistency.p_max: 0.3`: loss = BCE + w x mean squared
+change of the logit when only m and δ come from a thinned copy (p ~ U(0, 0.3), fresh each
+epoch); run-name tag `_cons-w<w>`. 45 sepsis runs (5 models x forward-fill `all` x w in
+{1, 10, 100} x seeds 0-2); rules E10.1-E10.3 in the plan.
+
+```bash
+modal run scripts/modal_runs.py::e10_smoke
+MODAL_PROFILE=andreasback2390 modal run --detach scripts/modal_runs.py::e10 --models "gru grud odernn"
+MODAL_PROFILE=blackdollar23 modal run --detach scripts/modal_runs.py::e10 --models "transformer tcn"
+```
+
 ## Standard evaluation and measures (D23)
 
 ```bash
@@ -198,3 +268,10 @@ with the checkpoints held fixed. Training-seed variation remains unmeasured.
 The LSTM had the highest mortality AUPRC of the six. The Transformer had the highest
 pre-onset sepsis AUROC and AUPRC. For both new models the paired 95% interval for the
 AUROC difference from the Transformer included zero on each task.
+
+## Transformer and TCN, full protocol (D31, proposed)
+
+The GRU's matrix for each of the two models: 16 tuning, 18 ablation, 24 planted-pattern and
+6 25-variable runs, 64 per model and 128 in total, plus the standard evaluation and D27.
+One command per phase: `bash slurm/run_extension.sh <transformer|tcn> <tune|pick|train|evaluate|measures>`.
+Plan, predictions and the gate after tuning: `docs/plans/2026-12-05/14-30-ExtensionModels/`.

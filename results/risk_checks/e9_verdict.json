@@ -1,0 +1,41 @@
+{
+  "E9.1_order_holds_in_every_seed": false,
+  "E9.1_every_seed_below_zero": true,
+  "E9.2_odernn_gaps_zero": true,
+  "E9.2_larger_part": {
+    "gru": "gaps",
+    "grud": "gaps",
+    "odernn": "mask",
+    "tcn": "gaps",
+    "transformer": "gaps"
+  },
+  "E9.3_etco2_moves_auroc": true,
+  "E9.3_auroc_change": {
+    "gru addback_all": 0.003,
+    "gru ff_all": 0.002,
+    "gru ff_values": 0.001,
+    "gru snap_values": 0.0,
+    "grud addback_all": 0.004,
+    "grud ff_all": -0.0,
+    "grud ff_values": 0.0,
+    "grud snap_values": 0.0,
+    "odernn addback_all": -0.001,
+    "odernn ff_all": -0.006,
+    "odernn ff_values": 0.011,
+    "odernn snap_values": 0.0,
+    "tcn addback_all": -0.003,
+    "tcn all": 0.032,
+    "tcn ff_all": 0.032,
+    "tcn ff_values": 0.061,
+    "tcn pattern": -0.002,
+    "tcn snap_values": 0.0,
+    "tcn values": 0.061,
+    "transformer addback_all": -0.002,
+    "transformer all": -0.0,
+    "transformer ff_all": -0.0,
+    "transformer ff_values": 0.0,
+    "transformer pattern": 0.003,
+    "transformer snap_values": 0.0,
+    "transformer values": 0.0
+  }
+}

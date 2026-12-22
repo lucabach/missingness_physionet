@@ -15,14 +15,15 @@ from missingness.data.splits import load_splits, make_splits, select
 from missingness.data.synthetic import make_synthetic
 from missingness.eval.metrics import bootstrap_ci, pre_onset_mask
 from missingness.perturb.invariants import check_only_removed
-from missingness.perturb.planted import planted_index, planted_removal
+from missingness.perturb.planted import apply_rule
 
 
 def load_data(cfg: dict, apply_planted: bool = True) -> dict[str, list[PatientRecord]]:
     """Return named record sets: train, val, and one or more test sets.
 
-    If the config has a ``planted`` block (experiment E5: variable, q1, q0), the planted rule
-    is applied to every set, train, validation and test alike.
+    If the config has a ``planted`` block (experiment E5: variable, q1, q0; or a busy-hour
+    rule, ``planted.rule``, for the L3 calibration), the planted rule is applied to every set,
+    train, validation and test alike.
 
     PhysioNet 2019: train/val come from ``data.train_source``; test sets are
     ``test_hospital1`` and ``test_hospital2`` (the test split of each hospital).
@@ -61,11 +62,11 @@ def with_planted(cfg: dict, sets: dict[str, list[PatientRecord]]) -> dict[str, l
     planted = cfg.get("planted")
     if not planted:
         return sets
-    d = planted_index(planted, cfg["data"].get("variables", []))
+    variables = cfg["data"].get("variables", [])
     seed = planted.get("seed", 0)
     out = {}
     for k, (name, recs) in enumerate(sets.items()):
-        out[name] = planted_removal(recs, d, planted["q1"], planted["q0"], seed=seed + k)
+        out[name] = apply_rule(planted, recs, variables, seed=seed + k)
         check_only_removed(recs, out[name])
     return out
 
@@ -108,8 +109,12 @@ def make_loader(
     shuffle: bool,
     features: dict | None = None,
     pattern_records: list[PatientRecord] | None = None,
+    pattern_keys: tuple[str, ...] = ("m", "delta"),
+    pattern_as_alt: bool = False,
 ) -> DataLoader:
-    ds = TimeSeriesDataset(records, norm, task, features, pattern_records)
+    ds = TimeSeriesDataset(
+        records, norm, task, features, pattern_records, pattern_keys, pattern_as_alt
+    )
     return DataLoader(ds, batch_size=batch_size, shuffle=shuffle, collate_fn=collate)
 
 
@@ -127,15 +132,19 @@ def predict(
     batch_size: int = 128,
     features: dict | None = None,
     pattern_records: list[PatientRecord] | None = None,
+    pattern_keys: tuple[str, ...] = ("m", "delta"),
 ) -> pd.DataFrame:
     """One row per labelled step: patient_id, hour, label, score (probability).
 
     ``features``: the run's view (``views.feature_kwargs``). ``pattern_records``: take m and
-    delta from these records instead (channel intervention, D29).
+    delta (or only ``pattern_keys``) from these records instead (channel intervention, D29;
+    E9).
     """
     model.eval()
     rows = []
-    loader = make_loader(records, norm, task, batch_size, False, features, pattern_records)
+    loader = make_loader(
+        records, norm, task, batch_size, False, features, pattern_records, pattern_keys
+    )
     for batch in loader:
         batch = to_device(batch, device)
         prob = torch.sigmoid(model(batch)).cpu().numpy()
