@@ -1,7 +1,7 @@
 # Labels: every short name, where it is defined, what is free
 
 *Kind: living (add a row in the same commit that introduces a label). Map of all docs:
-[docs/README.md](../README.md). Last update: 2026-12-22 (N1–N6, E11).*
+[docs/README.md](../README.md). Last update: 2026-12-23 (E12).*
 
 People and agents make up short names as they go (D24, E5, H3, C_ff, part D). This file is the
 one place that lists them, so a new name never means two things (CLAUDE.md: "Never reuse a letter
@@ -26,7 +26,8 @@ or label for two different things").
 | E8 | training with random removal (augmentation): rules E8.1–E8.3, targeted variant E8b (proposed) | plan `2026-12-15/16-47-ConsolidateRq2Architectures`, branch `matteo/rq2-architectures` | On 15-16 Dec first called E2, then E7 (both clashed); the work ledger and commit messages keep those names |
 | E9 | four checks on the sepsis runs without training: E9.1 C_ff per seed, E9.2 mask and gaps apart (Cm_ff, Cg_ff), E9.3 hospital 2 without EtCO2 (`drop_unseen`), E9.4 missed alarms at a fixed threshold | plan `2026-12-17/18-40-RiskChecksAndInvarianceTraining`, branch `matteo/risk-checks` | – |
 | E10 | invariance training: a loss that asks for the same risk when only m and δ are thinned (weights 1, 10, 100); rules E10.1-E10.3 | same plan | E11 next |
-| E11 | training-time thinning (Parthiv's P2): GRU trained on hospital-1 records thinned to hospital 2's per-variable rates (marginal, after Zhou et al. 2023) or by the same budget uniformly, against recorded training | `results/observation_shift/README.md` (PR #18) | **E12** |
+| E11 | training-time thinning (Parthiv's P2): GRU trained on hospital-1 records thinned to hospital 2's per-variable rates (marginal, after Zhou et al. 2023) or by the same budget uniformly, against recorded training | `results/observation_shift/README.md` (PR #18) | E12 next |
+| E12 | metrics beyond AUROC: O/E, calibration slope, Brier, log loss, alarm sensitivity and PPV at a validation threshold, 2019 utility, 2012 Event 1 and H; rules E12.1-E12.4 | plan `2026-12-23/21-30-MetricsBeyondAuroc` | **E13** |
 | N1–N6 | paper narratives: N1 the proposal's three RQs, N2 AUROC hides the shift, N3 the removal check is blind, N4 five architectures, N5 training the habit away, N6 RQ3 first | plan `2026-12-22/13-40-PaperNarratives` | **N7** |
 | M1–M4 | the four measures (Δmask, removal, planted, thinning/transfer) | `docs/current/protocol.md`, section 6 | – |
 | S, Δmask | information scores: pattern share, AUROC gain from adding mask and gaps | `CLAUDE.md`, `docs/current/protocol.md` | not to be confused with the readout S_ff below |
