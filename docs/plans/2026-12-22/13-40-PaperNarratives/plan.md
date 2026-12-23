@@ -5,58 +5,96 @@ in `docs/current/conclusions.md` and the `results/` folders as of the 22 Dec int
 anything not yet run is marked **missing**. Statuses, D32 and the RQ2 measure are still
 proposals until the group agrees.*
 
-## The starting point in plain words
+## What we found, and who did it
 
-Everything we ran comes down to six findings. Each narrative below puts a different one in
-front.
+In one sentence: our models can read a hospital's testing habits, but they barely need them to
+rank patients; what changes when the habits change is the risk number itself, and none of the
+usual checks or fixes handle that well.
 
-1. **The pattern is usable but adds little.** A model that only sees *when* things were measured
-   gets 65-73% (mortality) and 83-88% (sepsis) of the way from chance to the full model, but
-   adding the pattern to the values gains only Δmask -0.001 to +0.012 (mortality) and +0.03 to
-   +0.05 (sepsis, hospital 1). Forward fill leaks 81-88% of measurements to the values model,
-   so Δmask is a lower bound (E2, E6).
-2. **AUROC hides the shift.** Thin hospital-1 patients to hospital 2's test rates, change only
-   m and δ, keep the values: AUROC slips by 0.020-0.027 but the predicted odds of sepsis fall
-   9-30%, calibration gets worse, and an alarm set to catch 80% of pre-sepsis hours catches
-   67-73%. The fall comes through the time gaps δ (E7 part D, E9).
-3. **The standard check is blind.** The removal check M2 (state-dependent vs random removal) is
-   about 0 for all five models, but it also stays inside its noise for a planted habit worth
-   0.17 AUROC. The channel risk readout C_ff with a planted-habit ruler sees weak habits and
-   bounds the real models below a habit worth 0.005-0.026 AUROC (E3, E7).
-4. **Architecture changes the shift, not the gain.** Five architectures gain alike from the
-   pattern; the Transformer shifts least in every training seed (-5% to -12% odds, the others
-   -15% or more). H4 holds, H1-H3 fail (D31, E9.1).
-5. **Training the habit away costs the information.** Random-removal augmentation leaves the
-   shift (E8); an invariance loss removes it but costs 0.009-0.033 hospital-1 AUROC, most of the
-   pattern's gain, and makes hospital 2 worse in every model (E10).
+### The idea behind the project
 
-6. **Matching hospital 2's rates in training does not help there** (Parthiv, E11). Thinning the
-   GRU's hospital-1 training records to hospital 2's per-variable rates narrows the rate gap
-   from 4.9 to 1.7 points, but hospital-2 pre-onset AUROC is 0.694 against 0.698 for recorded
-   training (−0.004 [−0.017, +0.008]). His diagnostics also show that thinning matches the
-   marginal rates but not the joint pattern: P(Hct observed given Hgb observed) falls from 97.9%
-   to 47.4% (97.9% at hospital 2), and thinned hospital 1 has 5.9 measurements per hour against
-   6.5 at hospital 2. So "thinned to hospital-2 rates" is not "measured like hospital 2".
+In an ICU, doctors order more tests for patients who look sicker. So the *timing* of tests says
+something about the patient, separately from the test results. A model can learn this habit.
+That may help at the hospital it was trained in, and hurt at a hospital that tests differently.
+We ask how much the habit is worth, how models react when it changes, and whether that explains
+losses at another hospital.
 
-Plus a weak RQ3: M4 thinning +0.015 to +0.026 (intervals above 0), M4 transfer mostly within
-noise, gain vs shift rho -0.50 with n = 5, and the EtCO2 artefact at hospital 2 (E4, E9.3).
+We use two tasks: predicting sepsis hour by hour (PhysioNet 2019, two hospital systems) and
+predicting death from the first 48 hours (PhysioNet 2012). We train five kinds of neural network
+on both.
 
-## Who did what (for the contributions section)
+### Words used below
 
-- **Matteo** (most of the work since 28 Nov, branches `removal-calibration`, `rq2-architectures`,
-  `risk-checks`, now on the integration branch): calibration of the removal check (E7), risk
-  readout and ruler, sepsis thinning (part D), augmentation (E8), Transformer and TCN through
-  the full protocol on Modal (D31 runs), E9 checks, E10 invariance training, labels registry,
-  findings overview, protocol doc, GRU runs (protocol-v1).
-- **Giulio**: GRU-D and ODE-RNN and their 96 runs (week 3, D25-D26); Transformer, TCN and LSTM
-  implementations and the six-model pilot (D30, PR #11). No commits since 2 Dec.
-- **Luca**: data, baselines, hour-59 cut (D15-D19), busy-hour removal (D27), SOFA check (D28),
-  RQ2 redesign: leak audit, snapshot view, channel arm (D29), planted whole-draw calibration,
-  D31 plan with H1-H4.
-- **Parthiv** (PR #18, merged 22 Dec): training on records thinned to hospital 2's rates
-  (his P2, now E11), adapting Zhou et al. (2023), with a deletion-matched uniform control, 9 GRU
-  runs; diagnostics of rates, counts per hour and co-observation under thinning (part of P3);
-  the domain-adaptation reference for P4. Per-model RQ3 (P1) is not in the repository.
+| Word | Plain meaning |
+| --- | --- |
+| Values | The test results themselves (heart rate 110, creatinine 2.1). |
+| Pattern | When and how often each variable was measured, ignoring the results. The model gets it as two inputs: the mask m (was it measured this hour, yes or no) and the gap δ (hours since it was last measured). |
+| values / pattern / all model | The same network trained on the values only, the pattern only, or both. Comparing them shows what the pattern adds. |
+| AUROC | How well a model ranks patients: 0.5 is a coin flip, 1.0 is perfect. It says nothing about whether the risk numbers are right. |
+| Predicted risk | The probability the model outputs, for example "12% chance of sepsis". Alarms are set on this number. |
+| Thinning | Deleting some of a patient's measurements so that each variable is measured as often as at the other hospital. We delete only; we never add or change a value. |
+| Hospital 1 and 2 | The two hospital systems in the sepsis data. Models are trained at hospital 1. |
+| Removal check (M2) | The usual test: delete 10% of measurements either from the patient's busiest hours (where the habit lives) or at random, and see if the busy-hour deletion hurts AUROC more. |
+| Planted habit | Fake data where we built in a testing habit of known strength, so we know the right answer. We use it to test our tests. |
+| E2, E7, … | Our experiment names, listed in `docs/current/labels.md`. |
+
+### The six findings
+
+**1. The pattern is useful on its own, but adds little to the values.** A model that sees only
+*when* things were measured, never a result, already does well: it gets 65-73% of the way from a
+coin flip to the full model for mortality, and 83-88% for sepsis. But adding the pattern to a
+model that already has the values gains little: at most +0.012 AUROC for mortality and +0.03 to
++0.05 for sepsis. Part of the reason is that the values already give the timing away: when a
+value changes, a new test was taken. *(E2, E6)*
+
+**2. When a hospital tests less, AUROC hardly moves, but the risk numbers drop.** We took
+hospital-1 patients and thinned their measurements to hospital 2's rates. We changed only the
+"when" inputs; the model still read the original results. The ranking got only a little worse
+(AUROC down 0.02), but the predicted risk of sepsis fell by 9-30%. An alarm set to catch 80% of
+patients before sepsis now caught only 67-73%. The cause is the gap δ: the models read "no test
+for a long time" as "the patient is fine". *(E7, E9)*
+
+**3. The usual check cannot see a testing habit.** The removal check found nothing for all five
+models. To see if that means anything, we planted a strong habit (worth 0.17 AUROC) and ran the
+check again: it still found nothing. So "the check found nothing" does not mean "the model does
+not use the habit". A different readout, the change in predicted risk, does detect planted
+habits, even weak ones. Measured that way, the real models react less than a model with a
+planted habit worth 0.005-0.026 AUROC. *(E3, E7)*
+
+**4. The type of network changes how much it reacts, not how much it gains.** All five networks
+gain about the same from the pattern. But when the pattern is thinned, the Transformer's risk
+falls only 5-12% in every training run, while the others fall 15% or more. We had predicted the
+opposite for the Transformer and the TCN, and wrote that down before the runs; those predictions
+failed. *(D31, E9)*
+
+**5. Training the habit away also removes what it was good for.** We tried two training fixes.
+Deleting random measurements during training did not stop the risk from dropping. A loss that
+forces the same risk with and without thinning did stop it, but the model lost most of the
+pattern's benefit and got worse at hospital 2. *(E8, E10)*
+
+**6. Training on data that looks like hospital 2 does not help at hospital 2** (Parthiv, PR #18).
+Parthiv thinned the hospital-1 training data to hospital 2's rates before training. The rates got
+much closer (the average gap went from 4.9 to 1.7 percentage points), but AUROC at hospital 2
+stayed the same (0.694 against 0.698). He also showed why thinning is only an approximation: it
+matches how often each test is done, not which tests are done together. At both hospitals Hct is
+measured together with Hgb 98% of the time; after thinning only 47%. *(E11)*
+
+**The weak part: other-hospital losses.** Models that use the pattern lose a bit more when thinned
+(+0.015 to +0.026 AUROC). At the real hospital 2 the differences are mostly within noise, and with
+only five networks we cannot say that networks that gain more also lose more. One variable, EtCO2,
+was never measured at hospital 1 and reached the models unscaled at hospital 2, which explains
+part of one model's failure there.
+
+### Who did what
+
+| Person | What they did |
+| --- | --- |
+| Matteo | Most of the work since late November: tested the removal check with planted habits and built the risk readout (finding 3); the hospital-2 thinning results and the alarm numbers (finding 2); ran the Transformer and TCN through the full protocol (finding 4); both training fixes (finding 5); the GRU runs, the protocol document and the findings overview. |
+| Giulio | Built GRU-D, ODE-RNN, Transformer, TCN and LSTM, and ran GRU-D and ODE-RNN through the protocol. |
+| Luca | Data, simple baselines, the cut at ICU hour 59, the busy-hour removal, the check on the variables the sepsis label is built from, and the leak audit showing that values give the timing away (finding 1); wrote the predictions for finding 4. |
+| Parthiv | Training on data thinned to hospital 2's rates, and the diagnostics of what thinning does and does not match (finding 6). |
+
+All results are in `docs/current/conclusions.md` and the `results/` folders on main.
 
 ---
 
