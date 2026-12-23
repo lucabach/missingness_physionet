@@ -4,8 +4,8 @@
     python scripts/e12_metrics.py --task mortality
 
 Per model, mean over training seeds 0-2 (and over the three thinning or removal draws):
-O/E, Brier, log loss, calibration slope, sensitivity / PPV / alarm rate at a threshold set on
-the validation set, AUROC, and the challenge scores (2019 utility; 2012 Event 1 and H).
+O/E, Brier, log loss and calibration slope (all hours), sensitivity / PPV / alarm rate at a
+threshold set on the validation set (pre-onset hours), AUROC, and the challenge scores (2019 utility; 2012 Event 1 and H).
 Settings: sepsis ``hospital1`` (clean), ``thinned_pattern`` (only m and delta thinned to
 hospital-2 rates, values clean), ``thinned_all``, ``hospital2``; mortality ``clean``,
 ``removed_pattern`` (10% random removal through m and delta only) and ``removed_all``.
@@ -101,21 +101,24 @@ def thresholds(val: pd.DataFrame, task: str) -> dict[str, float]:
 
 
 def patient_sums(frame: pd.DataFrame, task: str, th: dict[str, float]) -> pd.DataFrame:
-    """Per patient: the sums every additive metric is built from."""
-    keep = scored_rows(frame, task)
-    f = frame[keep]
-    y, p = f["label"].to_numpy().astype(float), f["score"].to_numpy()
+    """Per patient: the sums every additive metric is built from. Calibration sums use every
+    scored hour (the pre-onset subset drops positive hours after onset, which would bias O/E
+    by construction); alarm sums use the pre-onset hours (sepsis, D18)."""
+    pid = frame["patient_id"].to_numpy()
+    y, p = frame["label"].to_numpy().astype(float), frame["score"].to_numpy()
     q = np.clip(p, EPS, 1 - EPS)
-    flag = p >= th["tau"]
+    keep = scored_rows(frame, task)
+    flag = (p >= th["tau"]) & keep
     g = pd.DataFrame({
-        "pid": f["patient_id"].to_numpy(), "y": y, "p": p, "sq": (p - y) ** 2,
+        "pid": pid, "y": y, "p": p, "sq": (p - y) ** 2,
         "ll": -(y * np.log(q) + (1 - y) * np.log(1 - q)), "n": 1.0,
-        "tp": (flag & (y > 0)).astype(float), "flag": flag.astype(float),
+        "pos": ((y > 0) & keep).astype(float), "tp": (flag & (y > 0)).astype(float),
+        "flag": flag.astype(float), "n_alarm": keep.astype(float),
     }).groupby("pid").sum()  # fmt: skip
     if task == "sepsis":
         parts = utility_parts(
-            frame["patient_id"].to_numpy(), frame["hour"].to_numpy(),
-            frame["label"].to_numpy(), (frame["score"].to_numpy() >= th["tau_u"]).astype(float),
+            pid, frame["hour"].to_numpy(), frame["label"].to_numpy(),
+            (p >= th["tau_u"]).astype(float),
         )  # fmt: skip
         u = pd.DataFrame({k: parts[k] for k in ("obs", "best", "none")}, index=parts["patient_id"])
         g = g.join(u, how="outer").fillna(0.0)
@@ -128,9 +131,9 @@ def from_sums(s: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
         "oe": s["y"] / np.maximum(s["p"], EPS),
         "brier": s["sq"] / s["n"],
         "log_loss": s["ll"] / s["n"],
-        "sensitivity": s["tp"] / np.maximum(s["y"], EPS),
+        "sensitivity": s["tp"] / np.maximum(s["pos"], EPS),
         "ppv": s["tp"] / np.maximum(s["flag"], EPS),
-        "alarm_rate": s["flag"] / s["n"],
+        "alarm_rate": s["flag"] / s["n_alarm"],
     }
     if "obs" in s:
         out["utility"] = (s["obs"] - s["none"]) / (s["best"] - s["none"])
@@ -141,10 +144,11 @@ def point(frame: pd.DataFrame, task: str, th: dict[str, float]) -> dict[str, flo
     """All metrics of one prediction set."""
     g = patient_sums(frame, task, th)
     m = {k: float(v) for k, v in from_sums({c: g[c].sum() for c in g.columns}).items()}
+    y_all, p_all = frame["label"].to_numpy(), frame["score"].to_numpy()
+    m["slope"] = calibration_slope(y_all, p_all)
     keep = scored_rows(frame, task)
-    y, p = frame["label"].to_numpy()[keep], frame["score"].to_numpy()[keep]
+    y, p = y_all[keep], p_all[keep]
     m["auroc"] = auroc(y, p)
-    m["slope"] = calibration_slope(y, p)
     if task == "mortality":
         m["hl_h"] = hosmer_lemeshow_h(y, p)
         flag = p >= th["tau_e1"]
