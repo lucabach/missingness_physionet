@@ -5,7 +5,8 @@
 
 Per model, mean over training seeds 0-2 (and over the three thinning or removal draws):
 O/E, Brier, log loss and calibration slope (all hours), sensitivity / PPV / alarm rate at a
-threshold set on the validation set (pre-onset hours), AUROC, and the challenge scores (2019 utility; 2012 Event 1 and H).
+threshold set on the validation set (pre-onset hours), AUROC, and the challenge scores
+(2019 utility; 2012 Event 1 and H).
 Settings: sepsis ``hospital1`` (clean), ``thinned_pattern`` (only m and delta thinned to
 hospital-2 rates, values clean), ``thinned_all``, ``hospital2``; mortality ``clean``,
 ``removed_pattern`` (10% random removal through m and delta only) and ``removed_all``.
