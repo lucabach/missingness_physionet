@@ -1,4 +1,4 @@
-Status: active
+Status: done
 
 ## Done
 
@@ -11,10 +11,11 @@ Status: active
   Brier, log loss and slope use **all hours**; alarm metrics and AUROC stay on pre-onset hours,
   utility on all hours, as planned. Fixed before any other model was scored.
 
+- 24 Dec: 30 runs (sepsis and mortality `all`, five models, seeds 0-2), scored; E12.1 and
+  E12.2 hold, E12.3 fails (utility interval below 0 in 2 of 5). Results:
+  `results/metrics_beyond_auroc/README.md`. Calibration slope switched to scikit-learn after the
+  Newton fit diverged on the TCN at hospital 2 (EtCO2, extreme logits).
+
 ## Next
 
-- Metrics code and tests; sepsis `all` runs; mortality `all` runs; results.
-
-## Blockers
-
-- None. Runs are sequential on 4 CPUs (about 10 h for all 60); `values` runs only if time.
+- Not run: plan item 3 (`values` runs). Only if the group wants a values-only reference here.

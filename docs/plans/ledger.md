@@ -13,8 +13,8 @@ Index of the plans in this folder. The work ledger (who did what) is `docs/log/w
 - [2026-12-15 Consolidate RQ2, then other architectures and pattern augmentation](2026-12-15/16-47-ConsolidateRq2Architectures/) — steps 2-5 done (group thinning, E8, sepsis ruler, D31 and E7 on Transformer and TCN, H1-H4 answered); next: the written RQ2 answer (Matteo).
 - [2026-12-17 E9 checks without training, E10 invariance training](2026-12-17/18-40-RiskChecksAndInvarianceTraining/) — per-seed order, mask vs gaps, hospital 2 without EtCO2, missed alarms; a loss that asks for the same risk when only the pattern thins.
 - [2026-12-22 Paper narratives: five drafts and how to choose](2026-12-22/13-40-PaperNarratives/) — five storylines (N1-N5) built from the findings overview, what each still needs, a suggested pick and the decisions it needs.
-- [2026-12-23 E12: metrics beyond AUROC](2026-12-23/21-30-MetricsBeyondAuroc/) — calibration, alarm precision and the challenges' own scores under thinning, five models, both tasks; rules fixed first.
 
 ## Noteworthy finished
+- [2026-12-23 E12: metrics beyond AUROC](2026-12-23/21-30-MetricsBeyondAuroc/) — calibration, alarm precision and the challenges' own scores under thinning, done 24 Dec: risk numbers and alarm sensitivity move under thinning while AUROC and Brier barely do; same mortality AUROC hides O/E 0.81-1.56.
 - [2026-12-05 Transformer and TCN through the full protocol](2026-12-05/14-30-ExtensionModels/) — done 16 Dec, run by Matteo on Modal (see the 2026-12-15 plan), predictions H1–H4 written first (D31, proposed).
 - [2026-12-07 Risk readout with a pattern-free reference](2026-12-07/14-21-RiskReadoutPatternFree/) — done 7 Dec: the channel risk readout detects weak planted habits and bounds the real models (mortality); M2 blind up to 50%; Δmask tracks at half size; sepsis thinning lowers predicted risk 13-25% through the pattern and costs calibration (Matteo, preview).

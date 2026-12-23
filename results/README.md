@@ -25,3 +25,4 @@ names `docs/current/labels.md`. Loose files at this level are the GRU-era protoc
 | `invariance_training/` | E10: training with a loss that asks for the same risk when only the pattern thins | RQ2 | `matteo/risk-checks` |
 | `contributions/` | the page of our three contributions, in plain words | all | `matteo/risk-checks` |
 | `observation_shift/` | E11 (Parthiv's P2): training on records thinned to hospital-2 rates; rate, count and co-observation diagnostics | RQ3 | `main` (PR #18) |
+| `metrics_beyond_auroc/` | E12: calibration, alarm precision and the challenges' own scores under thinning, five models, both tasks | RQ2 | `main` |
