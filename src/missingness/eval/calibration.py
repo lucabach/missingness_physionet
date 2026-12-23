@@ -37,25 +37,23 @@ def log_loss(y: np.ndarray, p: np.ndarray) -> float:
     return float(-np.mean(y * np.log(q) + (1 - y) * np.log(1 - q)))
 
 
-def calibration_slope(y: np.ndarray, p: np.ndarray, n_iter: int = 50) -> float:
+def calibration_slope(y: np.ndarray, p: np.ndarray) -> float:
     """Slope b of the logistic recalibration logit P(y=1) = a + b * logit(p).
 
-    1 is ideal; below 1 the predictions are too extreme, above 1 too timid. Fitted by Newton's
-    method (two parameters, so no extra dependency is needed).
+    1 is ideal; below 1 the predictions are too extreme, above 1 too timid. Effectively unpenalised
+    (C = 1e12) logistic regression on the clipped log-odds (scikit-learn, L-BFGS), which stays
+    stable when a few logits are extreme.
     """
+    import warnings
+
+    from sklearn.linear_model import LogisticRegression
+
     q = np.clip(p, EPS, 1 - EPS)
-    x = np.log(q / (1 - q))
-    design = np.column_stack([np.ones_like(x), x])
-    w = np.array([0.0, 1.0])
-    for _ in range(n_iter):
-        mu = 1 / (1 + np.exp(-(design @ w)))
-        grad = design.T @ (y - mu)
-        hess = (design * (mu * (1 - mu))[:, None]).T @ design + 1e-9 * np.eye(2)
-        step = np.linalg.solve(hess, grad)
-        w = w + step
-        if np.max(np.abs(step)) < 1e-8:
-            break
-    return float(w[1])
+    x = np.log(q / (1 - q)).reshape(-1, 1)
+    with warnings.catch_warnings():  # C is renamed in newer scikit-learn; same fit
+        warnings.simplefilter("ignore", FutureWarning)
+        fit = LogisticRegression(C=1e12, max_iter=1000).fit(x, y.astype(int))
+    return float(fit.coef_[0, 0])
 
 
 def threshold_for_sensitivity(y: np.ndarray, p: np.ndarray, sensitivity: float) -> float:
