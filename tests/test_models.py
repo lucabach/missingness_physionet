@@ -137,3 +137,20 @@ def test_transformer_training_logits_match_truncated_prefix():
     logits[batch["label_mask"]].sum().backward()
     grad = model.encoder.layers[0].self_attn.in_proj_weight.grad
     assert grad is not None and torch.isfinite(grad).all() and grad.abs().sum() > 0
+
+
+@pytest.mark.parametrize(("name", "clock"), [("transformer", False), ("gru", True)])
+def test_clock_ablation(name, clock):
+    """E13: the Transformer without its hour encoding and the GRU with the hour as an input stay
+    causal, and the clock flag decides whether shifting the hours changes the output."""
+    torch.manual_seed(0)
+    batch = _batch(make_synthetic(n_patients=4, n_vars=3, n_static=2, seed=1))
+    model = build_model(_cfg(name) | {"clock": clock}, n_vars=3, n_static=2, inputs="all").eval()
+    shifted = dict(batch, hours=batch["hours"] + 5.0)
+    later = dict(batch, x=batch["x"].clone())
+    later["x"][:, T_CUT + 1 :] += 3.0
+    with torch.no_grad():
+        out, out_shift, out_later = model(batch), model(shifted), model(later)
+    assert out.shape == batch["x"].shape[:2]
+    assert torch.allclose(out[:, : T_CUT + 1], out_later[:, : T_CUT + 1], atol=1e-5)
+    assert torch.allclose(out, out_shift, atol=1e-6) != (name == "gru")

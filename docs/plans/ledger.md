@@ -13,6 +13,7 @@ Index of the plans in this folder. The work ledger (who did what) is `docs/log/w
 - [2026-12-15 Consolidate RQ2, then other architectures and pattern augmentation](2026-12-15/16-47-ConsolidateRq2Architectures/) — steps 2-5 done (group thinning, E8, sepsis ruler, D31 and E7 on Transformer and TCN, H1-H4 answered); next: the written RQ2 answer (Matteo).
 - [2026-12-17 E9 checks without training, E10 invariance training](2026-12-17/18-40-RiskChecksAndInvarianceTraining/) — per-seed order, mask vs gaps, hospital 2 without EtCO2, missed alarms; a loss that asks for the same risk when only the pattern thins.
 - [2026-12-22 Paper narratives: five drafts and how to choose](2026-12-22/13-40-PaperNarratives/) — five storylines (N1-N5) built from the findings overview, what each still needs, a suggested pick and the decisions it needs.
+- [2026-12-24 E13 and E14: firmer evidence for N4, a simple fix for N2](2026-12-24/12-40-ArchitectureEvidenceAndRecalibration/) — seeds 3-7 for five models and a clock ablation (Transformer without, GRU with the hour); does recalibration undo the alarm loss.
 
 ## Noteworthy finished
 - [2026-12-23 E12: metrics beyond AUROC](2026-12-23/21-30-MetricsBeyondAuroc/) — calibration, alarm precision and the challenges' own scores under thinning, done 24 Dec: risk numbers and alarm sensitivity move under thinning while AUROC and Brier barely do; same mortality AUROC hides O/E 0.81-1.56.

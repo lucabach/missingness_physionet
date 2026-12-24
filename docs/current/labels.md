@@ -19,7 +19,7 @@ or label for two different things").
 | Label | What it is | Defined in | Next free / note |
 | --- | --- | --- | --- |
 | RQ1–RQ3 | research questions | proposal; `docs/current/research_questions.md` (D32 rewording, proposed) | – |
-| D1–D32 | decisions that change results | `docs/log/decisions.md` | **D33** |
+| D1–D33 | decisions that change results | `docs/log/decisions.md` | **D34** |
 | Q1–Q10 | open questions to the group | `docs/log/decisions.md`, "Open questions" | **Q11** |
 | E1–E6 | experiment families: E1 week-1 check, E2 information ablation, E3 removal, E4 thinning and transfer, E5 planted pattern, E6 pattern-blind reference (D29, Luca) | `docs/current/experiments.md`; E5 also in the study plan (`docs/plans/2026-11-13/17-03-StudyPlanTwoTasks/`) | – |
 | E7 | calibration of the removal check and the risk readout with its planted ruler (Matteo): mortality, sepsis, and since 16 Dec on Transformer and TCN | `docs/current/experiments.md` (branch `matteo/removal-calibration`); plans `2026-11-28/17-16-RemovalCheckCalibration`, `2026-12-07/14-21-RiskReadoutPatternFree`, `2026-12-15/16-47-ConsolidateRq2Architectures` | – |
@@ -27,7 +27,9 @@ or label for two different things").
 | E9 | four checks on the sepsis runs without training: E9.1 C_ff per seed, E9.2 mask and gaps apart (Cm_ff, Cg_ff), E9.3 hospital 2 without EtCO2 (`drop_unseen`), E9.4 missed alarms at a fixed threshold | plan `2026-12-17/18-40-RiskChecksAndInvarianceTraining`, branch `matteo/risk-checks` | – |
 | E10 | invariance training: a loss that asks for the same risk when only m and δ are thinned (weights 1, 10, 100); rules E10.1-E10.3 | same plan | E11 next |
 | E11 | training-time thinning (Parthiv's P2): GRU trained on hospital-1 records thinned to hospital 2's per-variable rates (marginal, after Zhou et al. 2023) or by the same budget uniformly, against recorded training | `results/observation_shift/README.md` (PR #18) | E12 next |
-| E12 | metrics beyond AUROC: O/E, calibration slope, Brier, log loss, alarm sensitivity and PPV at a validation threshold, 2019 utility, 2012 Event 1 and H; rules E12.1-E12.4 | plan `2026-12-23/21-30-MetricsBeyondAuroc` | **E13** |
+| E12 | metrics beyond AUROC: O/E, calibration slope, Brier, log loss, alarm sensitivity and PPV at a validation threshold, 2019 utility, 2012 Event 1 and H; rules E12.1-E12.4 | plan `2026-12-23/21-30-MetricsBeyondAuroc` | E13 next |
+| E13 | firmer architecture evidence: seeds 3-7 for five models, Transformer without hour encoding, GRU with the hour; rules E13.1-E13.4 | plan `2026-12-24/12-40-ArchitectureEvidenceAndRecalibration` | E14 next |
+| E14 | does recalibration (label-free threshold, logistic recalibration on thinned validation) undo the alarm loss; rules E14.1-E14.3 | same plan | **E15** |
 | N1–N6 | paper narratives: N1 the proposal's three RQs, N2 AUROC hides the shift, N3 the removal check is blind, N4 five architectures, N5 training the habit away, N6 RQ3 first | plan `2026-12-22/13-40-PaperNarratives` | **N7** |
 | M1–M4 | the four measures (Δmask, removal, planted, thinning/transfer) | `docs/current/protocol.md`, section 6 | – |
 | S, Δmask | information scores: pattern share, AUROC gain from adding mask and gaps | `CLAUDE.md`, `docs/current/protocol.md` | not to be confused with the readout S_ff below |

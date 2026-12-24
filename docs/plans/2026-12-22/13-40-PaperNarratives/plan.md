@@ -170,7 +170,8 @@ Brier score, understate the sensitivity of clinical risk models to measurement c
    same mortality AUROC (0.864-0.873) hides O/E from 0.81 to 1.56.
 7. Discussion: what it means for deployment; limits (SOFA, values kept is an idealisation).
 
-**Missing.** (i) A D-number making the risk readout the RQ2 measure (D33). (ii) Done: E12 gives
+**Missing.** (i) Drafted 24 Dec as D33 (proposed): C_ff, O/E and alarm sensitivity as the RQ2
+readouts beside AUROC; the group confirms. (ii) Done: E12 gives
 calibration and alarm precision for all five models (24 Dec); the challenge utility falls in all
 five but its interval excludes 0 in only 2. (iii) Ideally recalibration as a simple fix (would
 it undo the alarm loss?), **not run**, about half a day. (iv) Wording: Parthiv's diagnostics
