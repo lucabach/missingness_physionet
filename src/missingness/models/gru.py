@@ -17,11 +17,13 @@ class GRUModel(nn.Module):
         hidden_size: int = 64,
         num_layers: int = 1,
         dropout: float = 0.0,
+        clock: bool = False,
     ):
         super().__init__()
         self.inputs = inputs
+        self.clock = clock  # True: the ICU hour as one more input (E13), like the Transformer's
         self.gru = nn.GRU(
-            n_features(n_vars, n_static, inputs),
+            n_features(n_vars, n_static, inputs) + int(clock),
             hidden_size,
             num_layers=num_layers,
             batch_first=True,
@@ -30,5 +32,8 @@ class GRUModel(nn.Module):
         self.head = nn.Linear(hidden_size, 1)
 
     def forward(self, batch: dict) -> torch.Tensor:
-        h, _ = self.gru(build_inputs(batch, self.inputs))  # causal: step t sees inputs <= t
+        features = build_inputs(batch, self.inputs)
+        if self.clock:  # hours / 60: the sepsis records are cut at hour 59 (D15)
+            features = torch.cat((features, batch["hours"].unsqueeze(-1).float() / 60.0), dim=-1)
+        h, _ = self.gru(features)  # causal: step t sees inputs <= t
         return self.head(h).squeeze(-1)

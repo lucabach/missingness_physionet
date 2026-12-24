@@ -1,0 +1,22 @@
+{
+  "seeds_with_all_five": 8,
+  "seeds_transformer_smallest": 7,
+  "largest_per_seed": {
+    "0": "odernn",
+    "1": "odernn",
+    "2": "tcn",
+    "3": "odernn",
+    "4": "odernn",
+    "5": "tcn",
+    "6": "tcn",
+    "7": "tcn"
+  },
+  "E13.1": true,
+  "E13.2": false,
+  "E13.3": false,
+  "E13.4_auroc_cost": {
+    "transformer_noclock": 0.013297531376683436,
+    "gru_clock": -1.1795038003303837e-05
+  },
+  "E13.4": true
+}

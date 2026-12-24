@@ -26,3 +26,5 @@ names `docs/current/labels.md`. Loose files at this level are the GRU-era protoc
 | `contributions/` | the page of our three contributions, in plain words | all | `matteo/risk-checks` |
 | `observation_shift/` | E11 (Parthiv's P2): training on records thinned to hospital-2 rates; rate, count and co-observation diagnostics | RQ3 | `main` (PR #18) |
 | `metrics_beyond_auroc/` | E12: calibration, alarm precision and the challenges' own scores under thinning, five models, both tasks | RQ2 | `main` |
+| `architecture_evidence/` | E13: the five-model comparison on 8 training seeds and the clock ablation | RQ2 | `main` |
+| `recalibration/` | E14: label-free threshold and logistic recalibration against the alarm loss under thinning | RQ2 | `main` |

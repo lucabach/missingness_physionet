@@ -1,0 +1,50 @@
+{
+  "none": {
+    "E14.1_alarm_loss_undone": {
+      "gru": false,
+      "grud": false,
+      "odernn": false,
+      "transformer": false,
+      "tcn": false
+    },
+    "E14.2_oe_in_0.9_1.1": {
+      "gru": false,
+      "grud": true,
+      "odernn": false,
+      "transformer": false,
+      "tcn": false
+    }
+  },
+  "label_free": {
+    "E14.1_alarm_loss_undone": {
+      "gru": true,
+      "grud": false,
+      "odernn": true,
+      "transformer": true,
+      "tcn": false
+    },
+    "E14.2_oe_in_0.9_1.1": {
+      "gru": false,
+      "grud": true,
+      "odernn": false,
+      "transformer": false,
+      "tcn": false
+    }
+  },
+  "recalibrated": {
+    "E14.1_alarm_loss_undone": {
+      "gru": false,
+      "grud": false,
+      "odernn": false,
+      "transformer": false,
+      "tcn": false
+    },
+    "E14.2_oe_in_0.9_1.1": {
+      "gru": true,
+      "grud": true,
+      "odernn": true,
+      "transformer": true,
+      "tcn": true
+    }
+  }
+}
