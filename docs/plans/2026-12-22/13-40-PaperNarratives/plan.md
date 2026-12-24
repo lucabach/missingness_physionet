@@ -64,9 +64,10 @@ planted habit worth 0.005-0.026 AUROC. *(E3, E7)*
 
 **4. The type of network changes how much it reacts, not how much it gains.** All five networks
 gain about the same from the pattern. But when the pattern is thinned, the Transformer's risk
-falls only 5-12% in every training run, while the others fall 15% or more. We had predicted the
-opposite for the Transformer and the TCN, and wrote that down before the runs; those predictions
-failed. *(D31, E9)*
+falls only 4-12% (mean 7%) across 8 training runs, while the others fall 16-25% on average; it
+is the smallest in 7 of 8 runs. We had predicted the opposite for the Transformer and the TCN,
+and wrote that down before the runs; those predictions failed. Our guess for why (its built-in
+clock) was also wrong: without the clock it still shifts little. *(D31, E9, E13)*
 
 **5. Training the habit away also removes what it was good for.** We tried two training fixes.
 Deleting random measurements during training did not stop the risk from dropping. A loss that
@@ -173,8 +174,9 @@ Brier score, understate the sensitivity of clinical risk models to measurement c
 **Missing.** (i) Drafted 24 Dec as D33 (proposed): C_ff, O/E and alarm sensitivity as the RQ2
 readouts beside AUROC; the group confirms. (ii) Done: E12 gives
 calibration and alarm precision for all five models (24 Dec); the challenge utility falls in all
-five but its interval excludes 0 in only 2. (iii) Ideally recalibration as a simple fix (would
-it undo the alarm loss?), **not run**, about half a day. (iv) Wording: Parthiv's diagnostics
+five but its interval excludes 0 in only 2. (iii) Done 24 Dec (E14): a label-free threshold
+re-set on unlabelled records at the new rates recovers about two thirds of the alarm loss (7-11
+→ 3-4 points); full recalibration fixes O/E but overshoots the alarm (more alarms, lower PPV). (iv) Wording: Parthiv's diagnostics
 (E11) show that thinning keeps the rates but breaks the panels (Hct with Hgb 97.9% to 47.4%), so
 the setup must say "thinned to hospital-2 rates", never "measured like hospital 2".
 
@@ -233,7 +235,7 @@ much it shifts when the pattern changes?
 
 **Story.** This is the deep-learning paper Sarah asked for: why should each model be more or
 less sensitive? All five gain alike, but they react differently to a shifted pattern; the
-Transformer gains as much as the ODE-RNN and shifts a quarter as much. We wrote predictions
+Transformer is the most accurate and shifts least, in 7 of 8 training seeds. We wrote predictions
 before the runs (H1-H4) and report which failed.
 
 **Draft abstract.** Models built for irregular clinical time series encode the measurement
@@ -243,27 +245,33 @@ explicit clock, and a TCN sees a finite window. We compare these five architectu
 on PhysioNet 2012 mortality and 2019 sepsis under one tuning and evaluation protocol. All gain
 similarly from the measurement pattern (Δmask +0.03 to +0.05 on sepsis), and all pick up a
 planted habit. Yet when the pattern alone is thinned to another hospital's rates, the
-Transformer's predicted risk falls by 5-12% in every training seed and every other model's by 15%
-or more. Pre-registered predictions that the Transformer and TCN would be most sensitive failed.
-Gaining from the pattern does not imply depending on it.
+Transformer's predicted odds fall by 4-12% across eight training seeds (mean 7%), against means
+of 16-25% for the other four; it is the least sensitive in 7 of 8 seeds, with seed-level
+intervals excluding zero against each. Pre-registered predictions that the Transformer and TCN
+would be most sensitive failed, and so did our explanation: removing the Transformer's hour
+encoding leaves its shift small, and giving a GRU the hour does not reduce its shift. Gaining
+from the pattern does not imply depending on it, and the architecture matters in a way that
+current explanations do not capture.
 
 **Sections and material.**
 1. Intro: inductive biases for irregular sampling.
 2. Models, how each sees m and δ (D25, D26, D30), protocol.
 3. Gain: E2 across 5 models (`five_models.csv`).
-4. Shift: C_ff per model and seed (E9.1), mechanism δ vs m per model (E9.2).
+4. Shift: C_ff per model on 8 seeds (E13, `results/architecture_evidence/`), mechanism δ vs m
+   per model (E9.2, E13).
 5. Pre-registered H1-H4 and outcomes (D31).
 6. Gain vs shift figure (rho -0.50, n = 5, exploratory).
-7. Discussion: why the Transformer shifts less (hypotheses: absolute clock replaces δ; attention averages over many past measurements).
+7. Clock ablation (E13): the clock is not the reason. Discussion: remaining hypotheses (attention
+   averages over many past hours; it reacts less to δ and its mask part partly cancels).
 
-**Missing.** (i) An explanation that goes beyond a hypothesis: an ablation of the Transformer's
-time encoding, or a Transformer without δ, **not run** (about a day on Modal). (ii) Seed spread:
-which model shifts most changes with the seed, so only the Transformer claim stands; more seeds
-would help. (iii) LSTM stays a pilot.
+**Missing.** (i) Done 24 Dec (E13): the clock ablation ran and refuted the clock explanation;
+the "why" is still open (an attention ablation was not run). (ii) Done 24 Dec (E13): 8 seeds per
+model; the Transformer claim holds by the pre-registered rule E13.1. Which model shifts most
+still depends on the seed (ODE-RNN or TCN). (iii) LSTM stays a pilot.
 
 **Strengths.** Squarely deep learning; uses Giulio's models and Matteo's runs; honest
 pre-registration story. **Risks.** n = 5 architectures, overlapping Δmask intervals, a claim
-that rests on one model; without the ablation the "why" is speculation.
+that rests on one model; the "why" is open (the clock is ruled out).
 
 ---
 
@@ -323,9 +331,9 @@ to lead a paper; better as a section of N1 or N4.
 | | Headline | Evidence | DL focus (Sarah) | Fits proposal | Work left | Main risk |
 | --- | --- | --- | --- | --- | --- | --- |
 | N1 | usable, little added, risk moves, no clear transfer link | broad, all solid but each thin | medium | best | writing only | diffuse; weakest result (RQ3) last |
-| N2 | AUROC hides the shift; alarms miss | strongest single effect, every seed | low-medium | RQ2 reworded | D33; recalibration (½ day, optional) | SOFA link; evaluation, not DL |
+| N2 | AUROC hides the shift; alarms miss | strongest single effect, every seed; E12 metrics, E14 fix | low-medium | RQ2 reworded | group OK on D33 | SOFA link; evaluation, not DL |
 | N3 | the standard check is blind; use a ruler | very strong, rules fixed before | low | RQ2 method | D-number for the margin | artificial habits; methods paper |
-| N4 | gain without dependence across 5 architectures | moderate (n = 5, seed spread) | high | RQ1-RQ3 per model | time-encoding ablation (1 day) | rests on the Transformer alone |
+| N4 | gain without dependence across 5 architectures | high for "the Transformer shifts least" (8 seeds, E13.1); the "why" is open | high | RQ1-RQ3 per model | writing; optional attention ablation | rests on the Transformer alone |
 | N5 | training it away costs the information | three negatives (E8, E10, E11) | highest | new angle | E8b, E11 on 4 more models (1 day each), plot | E11 is GRU only, one draw |
 
 ### What I would pick
