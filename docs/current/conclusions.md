@@ -1,7 +1,7 @@
 # Findings: everything the group ran, what it found, what goes in the report
 
 *Kind: living (update the row of an experiment in the same commit as its results). Map of all
-docs: [docs/README.md](../README.md). Last update: 2026-12-22 (Luca: E11 from Parthiv's PR #18). Replaces the version of
+docs: [docs/README.md](../README.md). Last update: 2026-12-24 (Luca: E12). Replaces the version of
 19 Nov (GRU only): `git show a195285:docs/current/conclusions.md` for its text.*
 
 This is the one overview of the project's results. One row per experiment, grouped by research
@@ -61,6 +61,7 @@ pattern's useful information.
 | E11 diagnostics | what rate thinning does to the joint pattern | Parthiv | support | thinning matches the marginal rates but not the panels: P(Hct observed given Hgb observed) falls from 97.9% to 47.4% (97.9% at hospital 2), and measurements per hour fall to 5.9 against 7.0 (hospital 1) and 6.5 (hospital 2), because 10 variables hospital 2 measures more cannot be added. Caveat for every thinning result (E4, E7 part D) | `results/observation_shift/distribution_diagnostics/` |
 | E9 | checks without training: C_ff per seed, the mask and the gaps apart, alarms at a fixed threshold | Matteo | support (proposed: E9.4 into the report) | an alarm set at 80% flags 67-73% of pre-sepsis hours after thinning of m and δ only, AUROC -0.020 to -0.027; the gaps δ carry the fall (mask alone -7% to +4% odds); the Transformer shifts least in every seed (-5% to -12%, others -15% or more), which model shifts most changes with the seed | `results/risk_checks/` (branch `matteo/risk-checks`) |
 | E10 | invariance training: a loss that asks for the same risk when only m and δ are thinned, 5 models x weights 1, 10, 100 (deep-learning angle) | Matteo | report, as a negative (proposed) | removes the shift (at w = 1 6-49% of it is left, at w = 10 at most 8%) but costs 0.009-0.033 hospital-1 AUROC and most of the gain from the pattern (13-70% kept), and hospital-2 AUROC falls in every model: by rules E10.1-E10.3 it does not work (only the GRU meets all three) | `results/invariance_training/` (branch `matteo/risk-checks`) |
+| E12 | metrics beyond AUROC: O/E, Brier, slope, alarm sensitivity and PPV at a validation threshold, 2019 utility; 2012 Event 1 and H; five models, retrained in the cloud (30 runs, `all` only) | Luca | report (proposed) | sepsis, only m and δ thinned: AUROC −0.015 to −0.021, but O/E +0.20 to +0.50 in all five (calibrated → under-predicting by 9-44%), alarm sensitivity −7 to −11 points, PPV almost unchanged (1.7% → 1.8%), Brier unchanged; utility falls in all five, interval below 0 in 2 (rule E12.3 fails); Transformer least on every metric. At the real hospital 2 four of five over-predict (O/E 0.56-0.92): thinning does not reproduce hospital 2's calibration. Mortality: same AUROC (0.864-0.873) hides O/E 0.81-1.56 and H 17-115 | `results/metrics_beyond_auroc/` |
 
 ## RQ3 (exploratory): do models that gain more from the pattern shift more, also at the other hospital?
 

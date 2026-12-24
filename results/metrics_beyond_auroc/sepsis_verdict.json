@@ -1,0 +1,10 @@
+{
+  "n_models": 5,
+  "E12.1_oe_up": 5,
+  "E12.1_holds": true,
+  "E12.2_sensitivity_down": 5,
+  "E12.2_ppv_up_more_than_0.01": [],
+  "E12.2_holds": true,
+  "E12.3_utility_down": 2,
+  "E12.3_holds": false
+}

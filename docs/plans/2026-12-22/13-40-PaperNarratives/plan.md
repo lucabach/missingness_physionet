@@ -50,7 +50,8 @@ value changes, a new test was taken. *(E2, E6)*
 **2. When a hospital tests less, AUROC hardly moves, but the risk numbers drop.** We took
 hospital-1 patients and thinned their measurements to hospital 2's rates. We changed only the
 "when" inputs; the model still read the original results. The ranking got only a little worse
-(AUROC down 0.02), but the predicted risk of sepsis fell by 9-30%. An alarm set to catch 80% of
+(AUROC down 0.02), but the predicted risk of sepsis fell by 9-30%: models that were calibrated
+now predict 9-44% less risk than actually occurs (E12). An alarm set to catch 80% of
 patients before sepsis now caught only 67-73%. The cause is the gap δ: the models read "no test
 for a long time" as "the patient is fine". *(E7, E9)*
 
@@ -151,21 +152,27 @@ measurement process changes. Using PhysioNet 2019 sepsis prediction, we thin the
 hospital-1 patients to the testing rates of a second hospital while keeping every value, and feed
 the perturbed pattern through a channel that leaves the values untouched. Across five
 architectures AUROC falls by only 0.020-0.027, yet the predicted odds of sepsis fall by 9-30%,
-calibration degrades, and an alarm tuned to catch 80% of pre-sepsis hours catches 67-73%. The
-time-since-last-measurement inputs, not the mask, carry the fall. Rank metrics alone understate
-the sensitivity of clinical risk models to measurement changes.
+and observed ÷ predicted risk rises from about 1 to 1.1-1.8: calibrated models start to
+under-predict. An alarm set on validation data to catch 80% of pre-sepsis hours misses 7-11
+points more, with almost no gain in precision, while the Brier score does not move. The
+time-since-last-measurement inputs, not the mask, carry the fall. Rank metrics, and even the
+Brier score, understate the sensitivity of clinical risk models to measurement changes.
 
 **Sections and material.**
 1. Intro: robustness is measured with AUROC; clinicians use thresholds.
 2. Setup: channel arm (D29), thinning to hospital-2 rates, readouts C_ff, calibration, alarms.
-3. Result 1: AUROC vs odds vs alarms, five models (`results/removal_calibration/`, `results/risk_checks/` E9.4).
+3. Result 1: AUROC vs calibration vs alarms, five models: one table from E12
+   (`results/metrics_beyond_auroc/`: O/E, sensitivity and PPV at a validation threshold, the
+   2019 utility, Brier), with E7's odds and E9.4's alarms.
 4. Result 2: mechanism, δ vs m (E9.2), which variables (blood gases), where in the risk range (E7).
 5. Result 3: size against a planted ruler (at most a habit worth 0.006-0.016 AUROC).
-6. Mortality as the cleaner contrast (C_ff smaller, E7 part A).
+6. Mortality as the cleaner contrast (C_ff smaller, E7 part A), and E12's second finding: the
+   same mortality AUROC (0.864-0.873) hides O/E from 0.81 to 1.56.
 7. Discussion: what it means for deployment; limits (SOFA, values kept is an idealisation).
 
-**Missing.** (i) A D-number making the risk readout the RQ2 measure (D33). (ii) Alarm results
-are E9 "support", proposed into the report. (iii) Ideally recalibration as a simple fix (would
+**Missing.** (i) A D-number making the risk readout the RQ2 measure (D33). (ii) Done: E12 gives
+calibration and alarm precision for all five models (24 Dec); the challenge utility falls in all
+five but its interval excludes 0 in only 2. (iii) Ideally recalibration as a simple fix (would
 it undo the alarm loss?), **not run**, about half a day. (iv) Wording: Parthiv's diagnostics
 (E11) show that thinning keeps the rates but breaks the panels (Hct with Hgb 97.9% to 47.4%), so
 the setup must say "thinned to hospital-2 rates", never "measured like hospital 2".
