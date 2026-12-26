@@ -65,6 +65,8 @@ Most entries of an intensive-care record are missing, and which entries are pres
 
 How much should this worry us? Robustness to missingness is usually reported as a change of AUROC. AUROC only scores the order of patients, however, while a deployed early-warning system acts on predicted risks through a fixed alarm threshold. A model can keep its ranking and still misestimate risk; calibration is a separate property \citep{vancalster2019calibration}, and external evaluations of deployed sepsis models report low recall and precision at their operating threshold \citep{wong2021epic}.
 
+\textbf{Related work.} Beyond these models, attention- and set-based architectures read irregular observations directly \citep{horn2020seft,shukla2021mtan,zhang2022raindrop}. This line of work shows that the pattern helps prediction; it does not ask how predictions change when the pattern changes. Closer to our question, \citet{zhou2023dams} formalise domain adaptation under a change of the missingness mechanism, and \citet{jeanselme2022deepjoint} model the observation process jointly with the outcome to be robust to changes in clinical presence. We propose no method; we measure the size and the channel of the change in standard architectures. A further difficulty is that forward filling, the usual input to these models, leaks measurement times into the values, and no imputation removes the pattern's information in general \citep{lemorvan2021imputation}. We therefore perturb the pattern inputs of one model while keeping its value inputs fixed, rather than compare against a values-only model alone (\cref{sec:method}).
+
 We study this question on public data, with five sequence models trained under one protocol, by changing only the measurement process of the same test patients. Our questions are:
 \begin{itemize}
   \item[\textbf{RQ1}] How much predictive information does the measurement pattern carry on its own, and how much does it add to the values?
@@ -79,17 +81,10 @@ Our contributions are modest and empirical:
 (iv) an architecture comparison on eight training seeds per model, in which the causal Transformer changes least, and two predictions we wrote before the runs fail (\cref{sec:arch}).
 
 %=====================================================================================
-\section{Related Work}
-\label{sec:related}
+\section{Methods}
+\label{sec:methods}
 
-\textbf{Learning from missingness.} Adding the mask to the inputs of a recurrent network improves clinical classification \citep{lipton2016missing}. GRU-D decays inputs and hidden state with the time since the last measurement \citep{che2018grud}; ODE-RNN evolves its state between observations \citep{rubanova2019latentode}; attention and set-based models read irregular observations directly \citep{horn2020seft,shukla2021mtan,zhang2022raindrop}. These works report that the pattern helps prediction; they do not ask how predictions change when the pattern changes.
-
-\textbf{Missingness shift.} \citet{zhou2023dams} formalise domain adaptation when the missingness mechanism differs between source and target. \citet{jeanselme2022deepjoint} model the observation process jointly with survival to be robust to changes in clinical presence. We do not propose a method; we measure the size and the channel of the change in standard architectures.
-
-\textbf{Imputation and the pattern.} Forward filling, the default for these models, leaks measurement times into the values, and no imputation can remove the pattern's information in general \citep{lemorvan2021imputation}. We therefore never compare against a ``values-only'' model alone, but perturb the pattern inputs of the same model while keeping its value inputs fixed (\cref{sec:method}).
-
-%=====================================================================================
-\section{Data, Tasks and Models}
+\subsection{Data, Tasks and Models}
 \label{sec:setup}
 
 \textbf{Sepsis.} PhysioNet 2019 \citep{reyna2020sepsis,goldberger2000physionet} contains 40,336 ICU stays with 34 hourly variables (8 vital signs, 26 laboratory values) and 5 static covariates from two hospital systems, Beth Israel Deaconess Medical Center and Emory University Hospital \citep{reyna2020sepsis}; we call them hospital~1 and hospital~2. The hourly label is positive from 6\,h before the Sepsis-3 onset \citep{singer2016sepsis3,reyna2020sepsis}. Almost no stay without sepsis continues past ICU hour 59 (hospital~1: 644 stays with sepsis and 8 without), so the length of stay alone predicts the label; we cut every record at hour 59, which lowers the AUROC of the hour alone from 0.67 to 0.51. Models are trained on hospital~1 only (70/15/15 patient-level split). The hospital-1 test split has 3,051 patients (175 with a positive hour), the hospital-2 test split 3,000 (121). Sepsis results are reported on the hours before onset; patients positive from their first hour are excluded from that subset.
@@ -102,8 +97,7 @@ Our contributions are modest and empirical:
 
 \textbf{Statistics.} Unless stated otherwise, numbers are means over training seeds with 95\% intervals from 1,000 paired bootstrap resamples of test \emph{patients}, not hours. Where we compare architectures we use training seeds as the unit (\cref{sec:arch}). The decision rules used in \cref{sec:check,sec:risk,sec:arch} were committed to the repository before the runs they apply to; one change, computing calibration on all hours rather than on the hours before onset, was made after inspecting a single model and is documented there.
 
-%=====================================================================================
-\section{Changing Only the Measurement Process}
+\subsection{Changing Only the Measurement Process}
 \label{sec:method}
 
 \textbf{Thinning to another hospital's rates.} For each variable that hospital~1 measures more often than hospital~2 (23 of 34), we keep each hospital-1 test measurement with probability $r_2/r_1$, the ratio of the two hospitals' per-variable measurement rates, which removes about 15\% of the values. Thinning only removes observations; it never adds, moves or changes one. The thinned and recorded test sets contain exactly the same patients, hours and labels, which we verify for every perturbed set. Thinning matches the hospitals' marginal rates, not their joint pattern: it breaks panels that are measured together (Hct is observed with Hgb in 97.9\% of hours before thinning and in 47.4\% after, against 97.9\% at hospital~2), and it cannot add the 11 variables that hospital~2 measures more often. We therefore say ``thinned to hospital-2 rates'', not ``measured like hospital~2''.
@@ -243,9 +237,6 @@ For the same patients and the same values, a change to another hospital's testin
 \label{sec:conclusion}
 
 When only the measurement process of the same ICU patients changes, five sequence models keep most of their ranking but under-predict risk and miss alarms. The removal check does not detect this, a change of predicted log-odds calibrated against planted habits does, and a label-free re-setting of the threshold recovers part of the loss. We recommend reporting calibration and a fixed-threshold alarm next to AUROC whenever robustness to missingness is evaluated.
-
-\section*{Contributions}
-Luca Bachmann: data pipeline, classical baselines, the cut at ICU hour 59, the busy-hour removal, the check on the label's variables, the leak audit, the pattern-free views and channel arm, the predictions for the extension models, the calibration and alarm metrics, the eight-seed and clock-ablation runs, and the report draft. Matteo Pelossi: GRU runs, protocol, planted-habit calibration of the removal check and the risk readout, sepsis risk and calibration under thinning, Transformer and TCN through the protocol, training interventions (random removal, consistency loss). Giulio Rebuffo: GRU-D, ODE-RNN, Transformer, TCN and LSTM implementations, GRU-D and ODE-RNN runs. Parthiv Kangsabanik: training on records thinned to hospital-2 rates and the diagnostics of what thinning changes. \emph{(Draft: to be checked by each author.)}
 
 \bibliography{references}
 \bibliographystyle{ethdl2026}
