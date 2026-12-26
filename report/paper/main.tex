@@ -1,0 +1,299 @@
+%%%%%%%% Deep Learning HS26 project report (ETH DL 2026 template) %%%%%%%%
+%%%%%%%% Draft of 26 Dec 2026. Numbers: results/*/README.md of the repository. %%%%%%%%
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+\usepackage[accepted]{ethdl2026}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=*}
+\usepackage{multirow}
+
+% No affiliation/correspondence footnote: tell the template it is intentionally omitted.
+\makeatletter\global\icml@noticeprintedtrue\makeatother
+\newcommand{\teamauthor}[2]{\mbox{\textbf{#1}~{\normalfont\ttfamily(#2)}}\addtofullauthorlist{#1}}
+
+% Notation used throughout.
+\newcommand{\Cshift}{C}            % change of predicted log-odds, only m and delta perturbed
+\newcommand{\dmask}{\Delta_{\mathrm{mask}}}
+\newcommand{\OEr}{O/E}
+
+\icmltitlerunning{Values or Habits? Measurement-Process Changes Move Risk and Alarms More Than AUROC}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Values or Habits? When Only the Measurement Process Changes,\\
+             ICU Sequence Models Keep Their Ranking but Not Their Risk Estimates}
+
+  \begin{icmlauthorlist}
+    \teamauthor{Parthiv Kangsabanik}{pkangsabanik}\qquad
+    \teamauthor{Matteo Pelossi}{mpelossi}\qquad
+    \teamauthor{Giulio Rebuffo}{grebuffo}\qquad
+    \teamauthor{Luca Bachmann}{lucbachmann}
+  \end{icmlauthorlist}
+
+  \icmlkeywords{Clinical time series, informative missingness, measurement shift, calibration, GRU-D, ODE-RNN, Transformer}
+
+  \vskip 0.12in
+  \begin{center}
+    \textbf{Advisor TA:} Sarah Martinson \qquad
+    \textbf{Topic:} Deep Time-Series Models under Observation Shift
+  \end{center}
+  \vskip 0.2in
+]
+
+\begin{abstract}
+In intensive-care records, whether and when a variable is measured depends on how sick the patient appears, so sequence models can learn from the measurement pattern as well as from the measured values. We ask how the predictions of five such models (GRU, GRU-D, ODE-RNN, a causal Transformer and a causal TCN) change when only the measurement process changes, for the same patients and the same values. On hourly sepsis prediction (PhysioNet 2019), thinning the measurements of hospital-1 test patients to the per-variable rates of a second hospital, and passing the thinned pattern to the model while keeping the original values, lowers AUROC by 0.015--0.021 but raises the ratio of observed to predicted cases by 0.20--0.50 and lowers the recall of an alarm fixed on validation data by 7--11 percentage points, in all five models; the Brier score does not change. A common check, which removes the measurements of busy hours, finds no effect on these models, and it also misses a planted testing habit worth 0.17 AUROC, whereas the change of the predicted log-odds detects planted habits worth about 0.01 AUROC. Across eight training seeds the Transformer's predicted odds fall the least (by 7\% on average, against 16--25\% for the other models), which its hour encoding does not explain. In this setting, rank-based evaluation alone understates how sensitive the models are to measurement changes.
+\end{abstract}
+
+%=====================================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Most entries of an intensive-care record are missing, and which entries are present reflects clinical decisions: patients who appear sicker are tested more often \citep{agniel2018biases,groenwold2020informative}. A model can therefore predict an outcome partly from \emph{whether} and \emph{when} a variable was measured. Sequence models for clinical time series are often built to use this signal, through an explicit missingness mask \citep{lipton2016missing}, through time since the last measurement \citep{che2018grud}, or through continuous-time dynamics \citep{rubanova2019latentode}. The measurement pattern is a property of the hospital as much as of the patient. When a model is moved to a site that tests less, the pattern changes even if the patients do not, a form of dataset shift that clinicians are asked to watch for \citep{finlayson2021datasetshift}.
+
+How much should this worry us? Robustness to missingness is usually reported as a change of AUROC. AUROC only scores the order of patients, however, while a deployed early-warning system acts on predicted risks through a fixed alarm threshold. A model can keep its ranking and still misestimate risk; calibration is a separate property \citep{vancalster2019calibration}, and external evaluations of deployed sepsis models report low recall and precision at their operating threshold \citep{wong2021epic}.
+
+\textbf{Related work.} Beyond these models, attention- and set-based architectures read irregular observations directly \citep{horn2020seft,shukla2021mtan,zhang2022raindrop}. This line of work shows that the pattern helps prediction; it does not ask how predictions change when the pattern changes. Closer to our question, \citet{zhou2023dams} formalise domain adaptation under a change of the missingness mechanism, and \citet{jeanselme2022deepjoint} model the observation process jointly with the outcome to be robust to changes in clinical presence. We propose no method; we measure the size and the channel of the change in standard architectures. A further difficulty is that forward filling, the usual input to these models, leaks measurement times into the values, and no imputation removes the pattern's information in general \citep{lemorvan2021imputation}. We therefore perturb the pattern inputs of one model while keeping its value inputs fixed, rather than compare against a values-only model alone (\cref{sec:method}).
+
+We study this question on public data, with five sequence models trained under one protocol, by changing only the measurement process of the same test patients. Our questions are:
+\begin{itemize}
+  \item[\textbf{RQ1}] How much predictive information does the measurement pattern carry on its own, and how much does it add to the values?
+  \item[\textbf{RQ2}] When only the measurement process changes, for the same patients with the same values, how do a model's ranking, predicted risk and alarms change?
+  \item[\textbf{RQ3}] Do architectures that gain more from the pattern also change more when it changes? (exploratory)
+\end{itemize}
+
+Our contributions are modest and empirical:
+(i) a protocol that changes only the measurement inputs of the same patients, by removal only, and reads the change of predicted risk next to AUROC, calibration and alarm metrics (\cref{sec:method});
+(ii) evidence, with planted testing habits of known strength, that a common state-dependent removal check cannot detect a strong habit while the risk readout detects weak ones (\cref{sec:check});
+(iii) a measurement on five architectures that a change to another hospital's testing rates leaves AUROC nearly unchanged while calibration and alarm recall move in every model (\cref{sec:risk});
+(iv) an architecture comparison on eight training seeds per model, in which the causal Transformer changes least, and two predictions we wrote before the runs fail (\cref{sec:arch}).
+
+%=====================================================================================
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Data, Tasks and Models}
+\label{sec:setup}
+
+\textbf{Sepsis.} PhysioNet 2019 \citep{reyna2020sepsis,goldberger2000physionet} contains 40,336 ICU stays with 34 hourly variables (8 vital signs, 26 laboratory values) and 5 static covariates from two hospital systems, Beth Israel Deaconess Medical Center and Emory University Hospital \citep{reyna2020sepsis}; we call them hospital~1 and hospital~2. The hourly label is positive from 6\,h before the Sepsis-3 onset \citep{singer2016sepsis3,reyna2020sepsis}. Almost no stay without sepsis continues past ICU hour 59 (hospital~1: 644 stays with sepsis and 8 without), so the length of stay alone predicts the label; we cut every record at hour 59, which lowers the AUROC of the hour alone from 0.67 to 0.51. Models are trained on hospital~1 only (70/15/15 patient-level split). The hospital-1 test split has 3,051 patients (175 with a positive hour), the hospital-2 test split 3,000 (121). Sepsis results are reported on the hours before onset; patients positive from their first hour are excluded from that subset.
+
+\textbf{Mortality.} PhysioNet 2012 \citep{silva2012mortality,goldberger2000physionet}: in-hospital death from the first 48\,h of 11,988 stays (14.2\% died), 37 variables on an hourly grid, the same split scheme (1,800 test stays). Unlike the sepsis label, which is computed from laboratory values, this label is not defined from measurements, which makes it the cleaner contrast.
+
+\textbf{Inputs.} Each record gives forward-filled values $x_t$ (z-scored on the training split), the mask $m_t$ (variable measured in hour $t$) and $\delta_t=\log(1+\text{hours since the last measurement})$. Every model is trained in three input variants: \emph{values} ($x$ and static covariates), \emph{pattern} ($m,\delta$) and \emph{all}. Predictions are causal: the output at hour $t$ uses data up to $t$.
+
+\textbf{Models.} A GRU \citep{cho2014gru} on the concatenated inputs; GRU-D \citep{che2018grud}, whose \emph{values} variant is a plain GRU; an ODE-RNN \citep{rubanova2019latentode} with one Euler step per hour, which reads $m$ but not $\delta$; a one-layer causal Transformer \citep{vaswani2017attention} with a sinusoidal encoding of the ICU hour; and a causal TCN \citep{bai2018tcn} with five residual dilated convolutions (receptive field 63\,h). Each model was tuned on validation AUROC over 8 configurations (hidden size, learning rate, weight decay) and trained with Adam \citep{kingma2015adam}, early stopping and three seeds unless stated otherwise (\cref{app:protocol}).
+
+\textbf{Statistics.} Unless stated otherwise, numbers are means over training seeds with 95\% intervals from 1,000 paired bootstrap resamples of test \emph{patients}, not hours. Where we compare architectures we use training seeds as the unit (\cref{sec:arch}). The decision rules used in \cref{sec:check,sec:risk,sec:arch} were committed to the repository before the runs they apply to; one change, computing calibration on all hours rather than on the hours before onset, was made after inspecting a single model and is documented there.
+
+\subsection{Changing Only the Measurement Process}
+\label{sec:method}
+
+\textbf{Thinning to another hospital's rates.} For each variable that hospital~1 measures more often than hospital~2 (23 of 34), we keep each hospital-1 test measurement with probability $r_2/r_1$, the ratio of the two hospitals' per-variable measurement rates, which removes about 15\% of the values. Thinning only removes observations; it never adds, moves or changes one. The thinned and recorded test sets contain exactly the same patients, hours and labels, which we verify for every perturbed set. Thinning matches the hospitals' marginal rates, not their joint pattern: it breaks panels that are measured together (Hct is observed with Hgb in 97.9\% of hours before thinning and in 47.4\% after, against 97.9\% at hospital~2), and it cannot add the 11 variables that hospital~2 measures more often. We therefore say ``thinned to hospital-2 rates'', not ``measured like hospital~2''.
+
+\textbf{Pattern channel only.} Thinning removes physiological information as well as changing the pattern, so a drop in performance cannot be attributed to the pattern by itself. We separate the two by feeding the model the \emph{recorded} values $x$ together with the \emph{thinned} $m$ and $\delta$. No value is lost in this arm, so any change of the prediction comes through the pattern inputs. One caveat: under forward filling, $x$ can still change in an hour that $m$ marks as unmeasured. A second view in which values are aggregated on a coarse common schedule and the hourly pattern is added back has no such mismatch; it gives the same direction and similar sizes (\cref{app:extra}).
+
+\textbf{Readouts.} For a model with predicted probability $p_t$ we report, between the recorded and the perturbed test set:
+\begin{itemize}
+  \item the risk readout $\Cshift$: the mean over patients of the mean over their hours of $\operatorname{logit} p_t^{\text{pert}}-\operatorname{logit} p_t^{\text{rec}}$, shown as the change of the odds, $e^{\Cshift}-1$;
+  \item AUROC on the hours before onset (sepsis) or on stays (mortality);
+  \item calibration in the large, $\mathrm{O/E}=\sum_t y_t/\sum_t p_t$ over all hours ($\mathrm{O/E}>1$: risk is under-predicted), the Brier score \citep{brier1950verification}, and the slope of a logistic recalibration \citep{cox1958binary};
+  \item an alarm at a fixed threshold: per run, the threshold that flags 80\% of the positive hours before onset in the hospital-1 \emph{validation} set; on test data we report its recall (the share of positive pre-onset hours flagged, clinically called sensitivity), its precision (PPV) and the share of all pre-onset hours flagged;
+  \item the normalised utility score of the 2019 challenge \citep{reyna2020sepsis}, with its threshold also chosen on validation data. Because records are cut at hour 59 it is not the leaderboard score.
+\end{itemize}
+
+\textbf{The removal check and planted habits.} A common test of sensitivity to the pattern removes measurements where the patient's state suggests they were taken for a reason (here: the extra measurements in hours busier than the patient's median), compares with removing the same number of each variable at random hours, and reports the extra AUROC loss of the \emph{all} model over the \emph{values} model. We call this the removal check. To learn what the check and the risk readout can detect, we plant testing habits of known strength $s$ into the records by removal only: in the mortality data, the non-routine measurements of a busy hour are kept together with probability $0.8$ for patients who died and $0.8/s$ for the others; in the sepsis data, the 26 laboratory values of an hour are kept or deleted together with probabilities $0.8$ and $0.8/s$. The habit's worth is the AUROC the model loses, beyond the \emph{values} model, when the habit is switched off at test time.
+
+%=====================================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{The pattern is usable on its own but adds little to the values (RQ1)}
+\label{sec:rq1}
+
+\begin{table*}[t]
+\caption{Test AUROC by input variant (mean of 3 seeds) and $\dmask=\mathrm{AUROC}(\textit{all})-\mathrm{AUROC}(\textit{values})$ with 95\% patient interval. Sepsis: hospital~1, hours before onset. For GRU-D the \emph{values} variant is a plain GRU. $\dmask$ is a lower bound on the pattern's added information, because forward-filled values reveal measurement times.}
+\label{tab:rq1}
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Mortality} & \multicolumn{2}{c}{Sepsis (hospital 1, before onset)} \\
+ & \textit{pattern} / \textit{values} / \textit{all} & $\dmask$ & \textit{pattern} / \textit{values} / \textit{all} & $\dmask$ \\
+\midrule
+GRU & .770 / .861 / .870 & $+$.009 [.002, .017] & .713 / .729 / .758 & $+$.029 [.005, .055] \\
+GRU-D & .758 / .860 / .872 & $+$.012 [.004, .021] & .712 / .728 / .755 & $+$.026 [.003, .051] \\
+ODE-RNN & .735 / .858 / .862 & $+$.004 [$-$.004, .012] & .706 / .715 / .757 & $+$.043 [.022, .064] \\
+Transformer & .767 / .865 / .871 & $+$.006 [$-$.003, .015] & .715 / .731 / .767 & $+$.036 [.013, .059] \\
+TCN & .750 / .865 / .864 & $-$.001 [$-$.010, .009] & .720 / .713 / .760 & $+$.047 [.022, .072] \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+A model that sees only $m$ and $\delta$ reaches AUROC 0.735--0.770 for mortality and 0.706--0.720 for sepsis (\cref{tab:rq1}), so the pattern is usable on its own. Added to the values it gains little: $\dmask$ is at most 0.012 for mortality and 0.026--0.047 for sepsis, with overlapping intervals across models. These gains are lower bounds. In the test sets, 81--88\% of measurements show up as a change of the forward-filled value, and a GRU that only sees $m$ and $\delta$ reconstructed from the filled values reaches 0.757 against 0.770 with the true pattern (mortality, one seed). Part of the sepsis gain is expected by construction, since the label is computed from laboratory values; hiding the pattern of the five variables the label is built from costs 0.009--0.019 AUROC before onset. All five models learn a planted heart-rate habit as weak as $s=1.1$, while their \emph{values} variants do not (\cref{app:extra}).
+
+\subsection{The removal check cannot see a planted habit; the risk readout can}
+\label{sec:check}
+
+\begin{table}[t]
+\caption{Mortality, planted busy-hour habit. Removal check: extra AUROC loss of \emph{all} over \emph{values} under state-dependent minus random removal of 10\% of values, at strength $s=2$ (seeds 0--2). Risk readout: $\Cshift$ under 10\% random removal of $m,\delta$ only, at $s=1$ (no habit) and $s=1.1$ (seeds 3--5). Worth: AUROC lost when the habit is switched off.}
+\label{tab:check}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Removal check, $s=2$} & \multicolumn{2}{c}{Risk readout $\Cshift$} \\
+ & worth & check & $s=1$ & $s=1.1$ \\
+\midrule
+GRU & .178 & $+$.004 [$-$.002, .009] & $-$.030 & $-$.244 \\
+GRU-D & .170 & $+$.005 [$-$.000, .010] & $+$.029 & $-$.129 \\
+ODE-RNN & .180 & $+$.004 [$-$.002, .010] & $+$.019 & $-$.014 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On the real records the removal check is near zero for all five models and both tasks; every interval lies within $-0.007$ and $+0.010$ AUROC. This could mean that the models are insensitive to measurement changes, or that the check cannot detect sensitivity. Planted habits separate the two (\cref{tab:check}). A busy-hour habit worth 0.17--0.18 AUROC leaves the check inside its noise in all three recurrent models, also when 35--50\% of the values are removed. Two facts explain this. First, removing a similar share of measurements from every patient preserves their order: the number of blood draws per stay predicts death with AUROC 0.794 under the planted habit, and still 0.782 after 75\% of each patient's draws are removed. Second, both arms of the check remove the same number of values per variable, and both lower the planted model's log-odds by about 1.0, so their difference cancels a shift that large.
+
+The risk readout $\Cshift$ does not take this difference and does not rely on ranking. In the channel arm it detects the habit at $s=1.1$ in all three recurrent models (excess over the $s=1$ control below 0), where switching the habit off costs only 0.004--0.010 AUROC. Placed on this ruler, every real model, including Transformer and TCN, changes less under 10\% random removal than a model with a planted habit worth 0.005--0.026 AUROC (range over models and both channel views). In the sepsis data, a planted laboratory habit gives the same kind of bound: the real models' change under thinning is at most that of a habit worth 0.006--0.016 AUROC. A null result of the removal check is therefore not evidence of insensitivity, and the risk readout gives an upper bound in units of a planted habit. The bound is of the same order as $\dmask$, so it says the models' sensitivity is modest, not that it is absent.
+
+\subsection{Thinning to another hospital's rates moves risk and alarms, not ranking (RQ2)}
+\label{sec:risk}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_metrics.pdf}
+  \caption{Sepsis, hospital-1 test patients, only $m$ and $\delta$ thinned to hospital-2 rates (values as recorded). Change of AUROC (hours before onset), of observed/expected cases (all hours), of the recall of an alarm fixed at 80\% on validation data, and of the Brier score (all hours). Means of 3 training seeds and 3 thinning draws; 95\% paired patient intervals.}
+  \label{fig:metrics}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Sepsis, recorded $\rightarrow$ thinned (only $m,\delta$). O/E over all hours; recall, PPV and share flagged at the validation threshold, hours before onset. Changes of O/E and recall: every 95\% interval excludes 0.}
+\label{tab:risk}
+\centering
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lcccc}
+\toprule
+ & AUROC & O/E & recall & PPV (\%) \\
+\midrule
+GRU & .758$\to$.740 & 1.03$\to$1.35 & .82$\to$.71 & 1.73$\to$1.83 \\
+GRU-D & .758$\to$.737 & 0.84$\to$1.10 & .85$\to$.75 & 1.70$\to$1.82 \\
+ODE-RNN & .750$\to$.735 & 0.98$\to$1.33 & .83$\to$.73 & 1.65$\to$1.77 \\
+Transf. & .767$\to$.750 & 1.06$\to$1.27 & .83$\to$.76 & 1.73$\to$1.80 \\
+TCN & .758$\to$.739 & 1.28$\to$1.78 & .83$\to$.72 & 1.67$\to$1.84 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{fig:metrics,tab:risk} show the main result. When the hospital-1 test patients' pattern is thinned to hospital-2 rates and their values are kept, AUROC falls by 0.015--0.021 in all five models (every interval below 0, upper ends $-0.004$ to $-0.008$). The predicted risk falls much more: O/E rises by 0.20 to 0.50 (every interval above 0), so that after thinning all five models predict 9--44\% fewer positive hours than occur (O/E 1.10--1.78). The alarm fixed on validation data flags 7--11 percentage points fewer of the positive pre-onset hours. It also flags fewer hours overall (36--39\% against 44--47\% of pre-onset hours), but its precision barely improves (from about 1.7\% to 1.8\%), so the alarm misses cases without becoming more precise. The challenge utility falls in all five models, with an interval below 0 for two of them (GRU-D, TCN). The Brier score does not change in any model (changes within $\pm 1\times10^{-4}$ around 0.014): with hourly labels and 1.5\% positive hours it is dominated by the many negative hours and cannot see this shift. Thinning the values as well gives nearly the same changes, so the effect does not depend on the channel arm.
+
+\textbf{The change comes through the time since the last measurement.} Thinning only $\delta$ reproduces most of the fall of the odds in four models, while thinning only $m$ changes their odds by $-7\%$ to $+4\%$; the ODE-RNN, which does not read $\delta$, changes only through $m$ (separate runs under the same protocol, \cref{app:extra}). Thinning only the values, with the recorded pattern, raises the odds slightly (by 3--10\% in four models), so the fall is not caused by lost physiological information. Nine variables whose rates differ more than threefold between the hospitals, mostly the blood-gas panel, carry 76--120\% of the fall in the three recurrent models while accounting for 52\% of the removed values. The fall is largest in the hours the model rates as high risk: in the top decile of recorded risk the odds of the recurrent \emph{all} models fall by 32--39\%, against 15--18\% for the \emph{values} models under the same full thinning. Read together, these results are consistent with the models treating a long time since the last blood gas as a sign of lower risk.
+
+\textbf{Thinning does not reproduce hospital~2.} At the real hospital~2, four of the five models \emph{over}-predict (O/E 0.56--0.92), the opposite of the thinned hospital-1 patients, and AUROC is 0.69--0.73. Hospital~2 differs in its patients and its joint measurement pattern, not only in its rates, so thinning isolates one component of the shift rather than simulating the other site. The TCN's hospital-2 results are affected by a variable (EtCO2) that hospital~1 never measures and are not interpreted (\cref{app:extra}).
+
+\textbf{A simple fix recovers part of the alarm.} If a site re-sets the alarm threshold on its own \emph{unlabelled} records, so that the thinned validation set is flagged as often as the recorded one, the recall loss shrinks from 7--11 to 3--4 percentage points in all five models, at the same share of flagged hours and the same precision. A logistic recalibration fitted with labels on the thinned validation set restores O/E to 0.95--0.97 in all five models, but with the original threshold it overshoots: recall rises 3--12 points above the recorded level, the share of flagged hours rises by 12--32 points and precision falls by about a quarter. Neither fix restores the recorded alarm exactly.
+
+\textbf{Mortality.} Removing 10\% of $m$ and $\delta$ at random changes mortality predictions little (AUROC within 0.005, O/E within $-0.02$ to $+0.12$). The recorded models nevertheless illustrate the same point without any perturbation: all five reach AUROC 0.864--0.873, while O/E ranges from 0.81 to 1.56 and the Hosmer--Lemeshow statistic \citep{hosmer1980goodness} from 17 to 115.
+
+\subsection{Architectures: gain alike, change differently (RQ3, exploratory)}
+\label{sec:arch}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig_seeds.pdf}
+  \caption{Sepsis, only $m$ and $\delta$ thinned to hospital-2 rates: change of the predicted odds of every training seed (dots; 8 per model) and their mean (bar). Orange: the Transformer without its hour encoding and the GRU with the hour as an extra input.}
+  \label{fig:seeds}
+\end{figure}
+
+Before the Transformer and TCN runs we predicted that the Transformer, which attends over all past hours, would gain at least as much from the pattern as the GRU and change at least as much under thinning, and that the TCN would show the largest removal-check and thinning losses. Only the first part of the first prediction is compatible with the data. The gains do not separate the architectures: the $\dmask$ intervals of all five overlap (\cref{tab:rq1}). Their changes under thinning do separate them. With three seeds, which model changed most depended on the seed (ODE-RNN or TCN), so we trained five more seeds per model (40 runs in total) and fixed the reading in advance: the Transformer changes least if it has the smallest change in at least 7 of 8 seeds and its mean change is smaller than every other model's with a seed-level interval excluding 0.
+
+This holds (\cref{fig:seeds}). The Transformer's odds fall by 4--12\% per seed (mean 7\%), against means of 16\% (GRU, GRU-D), 23\% (ODE-RNN) and 25\% (TCN). It changes least in 7 of 8 seeds, and the difference in $|\Cshift|$ to each other model has a seed-level interval above 0 (GRU $+0.10$ [0.07, 0.14], GRU-D $+0.10$ [0.05, 0.15], ODE-RNN $+0.20$ [0.12, 0.27], TCN $+0.21$ [0.15, 0.26]; 10,000 bootstrap resamples of seeds). It also has the highest AUROC (0.768 mean of 8 seeds). In mortality, under 10\% random removal of $m$ and $\delta$, its odds change by $-2.7\%$, against $+2.8\%$ to $-8.8\%$ for the other four. Single seeds of other models can be small (GRU-D seed 7: $-2\%$; ODE-RNN seed 6: $+8\%$), so the claim is about the Transformer, not a ranking of the other four. Across the five models, the gain $\dmask$ and the change $\Cshift$ are not clearly related (Spearman $\rho=-0.50$, $n=5$).
+
+\textbf{The hour encoding does not explain it.} Our hypothesis was that the Transformer's sinusoidal encoding of the ICU hour, which thinning leaves unchanged, replaces the information in $\delta$. Removing the encoding leaves the change small (mean $-10\%$; difference to the Transformer in $|\Cshift|$ $+0.03$ [$-0.01$, $+0.07$]) at a cost of 0.013 AUROC, and giving the GRU the hour as an extra input does not reduce its change ($-18\%$; difference $-0.01$ [$-0.06$, $+0.03$]). Both readings were fixed in advance, and both reject the hypothesis. What we can say is descriptive: the Transformer reacts less to thinned gaps than the GRU ($-13\%$ against $-17\%$ of the odds) and its mask-only change is slightly more positive ($+4.5\%$ against $+2.3\%$), so the two parts partly cancel. Why attention over all past hours would weaken the response to $\delta$ we did not test.
+
+%=====================================================================================
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+For the same patients and the same values, a change to another hospital's testing rates moved the predicted risk and the alarm of every model we tested, while AUROC changed by about 0.02 and the Brier score not at all. An evaluation of robustness to missingness that reports only rank metrics would miss what a clinician using a fixed threshold would see. Because a planted habit worth only about 0.01 AUROC already moves the risk this much, the size of the shift in AUROC terms is small; its size in the quantities used at the bedside is not. Three attempts to remove the sensitivity in training, which we report as negative results in \cref{app:extra}, did not help: random removal during training left the change of risk unchanged; a loss that asks for the same risk under thinning removed it but cost 0.009--0.033 AUROC and most of the gain from the pattern; and training on records thinned to hospital-2 rates did not improve AUROC at hospital~2 ($-0.004$ [$-0.017$, $+0.008$], GRU only).
+
+\textbf{Limitations.} (1) The sepsis label is computed from laboratory values, so measurement and label are partly linked by construction; the mortality task, whose label is not, shows smaller changes under a smaller perturbation. (2) Thinning matches marginal rates only and breaks panels; it is one controlled component of a site change, and at the real hospital~2 the calibration error has the opposite sign. (3) The channel arm keeps values that would in reality be missing; with forward filling it also gives the model inconsistent inputs, which the add-back view avoids. (4) One pair of hospital systems, one task with a site shift, and hourly labels with 1.5\% positive hours, so PPV is low at any threshold and one operating point is reported. (5) $\dmask$ is a lower bound, and for GRU-D the \emph{values} variant is a plain GRU. (6) The architecture comparison rests on one model (the Transformer) with eight seeds and one hyperparameter configuration per model; the explanation is open. (7) The association between gain and change across five architectures (RQ3) is exploratory and not a predictive claim.
+
+%=====================================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+When only the measurement process of the same ICU patients changes, five sequence models keep most of their ranking but under-predict risk and miss alarms. The removal check does not detect this, a change of predicted log-odds calibrated against planted habits does, and a label-free re-setting of the threshold recovers part of the loss. We recommend reporting calibration and a fixed-threshold alarm next to AUROC whenever robustness to missingness is evaluated.
+
+\bibliography{references}
+\bibliographystyle{ethdl2026}
+
+%=====================================================================================
+\newpage
+\appendix
+\onecolumn
+
+\section{Protocol}
+\label{app:protocol}
+
+\begin{itemize}
+  \item \textbf{Splits:} patient-level 70/15/15, fixed and committed. Test splits are used only after tuning.
+  \item \textbf{Tuning:} hidden size $\{64,128\}\times$ learning rate $\{10^{-3},3\cdot10^{-4}\}\times$ weight decay $\{0,10^{-5}\}$, seed 0, \emph{all} inputs, validation AUROC; the chosen configuration is used for every variant and seed.
+  \item \textbf{Training:} Adam, batch 64, at most 30 epochs, early stopping on validation AUROC (patience 5), gradient clipping at 1.0, no class weights. Sepsis loss on every hour; mortality on the last observed hour.
+  \item \textbf{Runs:} each model through 64 protocol runs (tuning, three input variants $\times$ two tasks $\times$ three seeds, a 25-variable contrast, a planted heart-rate habit), plus the experiment-specific runs below. CPU only.
+  \item \textbf{Perturbations} only set values to missing and recompute $m$ and $\delta$; every perturbed set is checked to contain the same patients, hours and labels, with only observations removed.
+  \item \textbf{Code and tables:} \url{https://github.com/lucabach/missingness_physionet}; each number in this report comes from a \texttt{results/<folder>/README.md} listed in \cref{tab:index}.
+\end{itemize}
+
+\begin{table}[h]
+\caption{Where each result is in the repository.}
+\label{tab:index}
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Result & Section & Repository folder \\
+\midrule
+Information ablation, five models & \ref{sec:rq1} & \texttt{results/extension\_models/} \\
+Leak of the pattern into forward-filled values & \ref{sec:rq1} & \texttt{results/leak\_audit/} \\
+Removal check, planted habits, risk readout & \ref{sec:check} & \texttt{results/removal\_calibration/} \\
+Calibration, alarm and utility under thinning & \ref{sec:risk} & \texttt{results/metrics\_beyond\_auroc/} \\
+Gaps versus mask, alarms, EtCO2 & \ref{sec:risk} & \texttt{results/risk\_checks/} \\
+Label-free threshold and recalibration & \ref{sec:risk} & \texttt{results/recalibration/} \\
+Eight seeds and clock ablation & \ref{sec:arch} & \texttt{results/architecture\_evidence/} \\
+Training with random removal & \ref{sec:discussion} & \texttt{results/removal\_calibration/} \\
+Consistency loss & \ref{sec:discussion} & \texttt{results/invariance\_training/} \\
+Training on thinned records; thinning diagnostics & \ref{sec:method}, \ref{sec:discussion} & \texttt{results/observation\_shift/} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Additional Results}
+\label{app:extra}
+
+\textbf{Planted heart-rate habit.} Heart rate kept with probability 0.8 for patients who died and $0.8/s$ for the others (mortality). Gain of the \emph{all} model at $s=1.1$: GRU $+0.015$, GRU-D $+0.007$, ODE-RNN $+0.003$ (interval includes 0), Transformer $+0.008$, TCN $+0.005$; \emph{values} models $0.000$ in all five. Switching the habit off at $s=1.2$ costs the \emph{all} models 0.064--0.142 AUROC.
+
+\textbf{Add-back view.} Values aggregated on a common schedule (vital signs 4\,h, laboratory values 24\,h, variables present in at least 95\% of bins), hourly $m$ and $\delta$ added back. Sepsis, only $m,\delta$ thinned, change of the odds: GRU $-16\%$, GRU-D $-16\%$, ODE-RNN $-34\%$, Transformer $-7\%$, TCN $-19\%$ (forward fill: $-16\%$, $-19\%$, $-30\%$, $-9\%$, $-23\%$).
+
+\textbf{Mask versus gaps} (sepsis, change of the odds, mean of 3 seeds): only $\delta$ thinned: GRU $-17\%$, GRU-D $-12\%$, ODE-RNN $0\%$ (does not read $\delta$), Transformer $-13\%$, TCN $-21\%$; only $m$ thinned: $+2\%$, $-7\%$, $-30\%$, $+4\%$, $-1\%$.
+
+\textbf{Hospital 2 as recorded} (pre-onset AUROC / O/E): GRU .698 / 0.83, GRU-D .692 / 0.76, ODE-RNN .703 / 0.56, Transformer .726 / 0.92, TCN .650 / 1.51. Hospital~1 never measures EtCO2, so its normaliser leaves hospital-2 EtCO2 values unscaled, reaching input weights that were never trained (16\% of hospital-2 test patients). Removing EtCO2 at test time recovers about 40\% of the TCN \emph{values} model's AUROC loss at hospital~2 and changes the other models by at most 0.011.
+
+\textbf{Training interventions} (sepsis, trained at hospital~1). (a) Random removal of a share $p\sim U(0,0.3)$ of each patient's values in every epoch (GRU, GRU-D, ODE-RNN): the change of the odds under thinning stays ($-16\%\to-17\%$, $-19\%\to-17\%$, $-30\%\to-24\%$). (b) A consistency loss that penalises the change of the logit when $m,\delta$ are thinned, weights 1, 10, 100 (five models): it removes most of the change (at weight 10 at most 8\% remains) but costs 0.009--0.033 hospital-1 AUROC, keeps 13--70\% of $\dmask$ and lowers hospital-2 AUROC in every model. (c) Training on records thinned to hospital-2 rates (GRU, one thinning draw): hospital-2 pre-onset AUROC 0.694 against 0.698 with recorded training.
+
+\textbf{Label-free threshold and recalibration} (alarm recall on thinned hospital-1 test data; recorded / no fix / label-free / recalibrated): GRU .815 / .710 / .787 / .921; GRU-D .846 / .747 / .808 / .878; ODE-RNN .833 / .725 / .807 / .914; Transformer .827 / .758 / .798 / .931; TCN .834 / .719 / .797 / .953.
+
+\end{document}

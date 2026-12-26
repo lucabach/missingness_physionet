@@ -57,6 +57,12 @@ Brier stays at 0.014 in every model (change within ±0.0002); log loss rises by 
 calibration slope falls by 0.03-0.06. Thinning everything (values too) gives nearly the same
 changes (`sepsis_changes.csv`, `thinned_all`): the fall comes through m and δ, as in E7.
 
+**Addendum, 26 Dec (AUROC interval).** The AUROC change above was a point estimate. Same rows,
+runs and patient resamples (`scripts/e12_auroc_ci.py`, `sepsis_auroc_changes.csv`): GRU −0.018
+[−0.031, −0.006], GRU-D −0.021 [−0.033, −0.008], ODE-RNN −0.015 [−0.027, −0.004], Transformer
+−0.017 [−0.029, −0.006], TCN −0.019 [−0.032, −0.008]. So the ranking does get worse in every model,
+by a small amount.
+
 ## Rules (`sepsis_verdict.json`)
 
 - **E12.1 holds:** O/E rises with the interval above 0 in 5 of 5 models.
